@@ -1047,7 +1047,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 28/11/2026 · 14h45 · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 28/11/2026 · 19h45 · 🎄</p>
   </div>
 </section>
 
@@ -7570,6 +7570,64 @@ const POSTO={x:-22.6,z:0.6,pistas:[-23.55,-21.65],parada:2.0,visores:[[],[]],fre
 POSTO.tCompra=rnd(70,140);
 const ladoBomba=k=>POSTO.pistas[k]+(k===0?-1:1)*0.95;
 function caminhoFrentistaVolta(F){ const V=(x,z)=>new THREE.Vector3(x,0,z); return [FORA_PORTA.clone(),V(-9,6.0),V(ENTRADA_POSTO_X,6.3),V(ENTRADA_POSTO_X,4.9),F.base.clone()]; }
+// ================= Santo Forno: motoboys esperando a pizza e fila de quem veio retirar =================
+// Até 3 motoboys: chegam pela Milton Martins Moura, estacionam na calçada em frente à pizzaria (sem ocupar a pista),
+// esperam a pizza, buscam na porta e saem pela Felice dando a preferência. Na fachada, uma fila de 2 a 4 clientes.
+const PORTA_SANTO=new THREE.Vector3(14.6,0,13.95), Z_MOTO=12.25, Z_MOTOBOY=13.15;
+const MB={vagas:[15.3,16.4,17.5].map(x=>({x,estado:'livre'})),fila:[],tFila:rnd(12,20),tChega:4};
+const pizzariaAberta=()=>{ const h=horaAgora(); return h>=18||h<0.01; };
+function caixaPizza(){ const g=new THREE.Group(); contorno(malha(new THREE.BoxGeometry(0.46,0.08,0.46),toon(0xF4F1EA),g,0,0,0),0.012);
+  malha(new THREE.BoxGeometry(0.3,0.01,0.3),toon(0xC8302B),g,0,0.045,0,false); return g; }
+function segurar(p,item){ const u=p.g?p.g.userData:p.userData; if(u.item){ u.corpo.remove(u.item); u.item=null; }
+  if(item){ item.position.set(0,0.52,0.3); u.corpo.add(item); u.item=item; u.bD.rotation.x=u.bE.rotation.x=-1.1; } else { u.bD.rotation.set(0,0,0.14); u.bE.rotation.set(0,0,-0.14); } }
+function motoboyPessoa(){ const p=montarPop({pele:pega(POP_PELES),cabelo:'careca',corCab:0x2A1A12,estilo:'moletom',roupa:pega([0x1A1A1A,0x2A3A55,0x3A3D42]),calca:0x22345A});
+  const c=malha(ESF,toon(pega([0xE8433A,0x2F6FD8,0xF2F2F2,0x1A1A1A,0xFFC93C])),p.userData.corpo,0,POP_HC+0.04,0); c.scale.set(0.4,0.37,0.4); contorno(c,0.02);
+  const vis=malha(ESF,toon(0x1E2A33),p.userData.corpo,0,POP_HC-0.02,0.2,false); vis.scale.set(0.3,0.16,0.2); return p; }
+function motoComBau(){ const g=new THREE.Group(), rodas=[], cor=pega([0xE8433A,0x1A1A1A,0x2F6FD8,0xF2F2F2]);
+  contorno(malha(geoArred(1.0,0.35,0.3,0.1),toon(cor),g,0,0.55,0),0.02);
+  contorno(malha(geoArred(0.4,0.38,0.4,0.05),toon(0xC8302B),g,-0.42,0.98,0),0.02);   // baú de entrega
+  [-0.4,0.4].forEach(x=>{ const r=malha(new THREE.CylinderGeometry(0.2,0.2,0.1,12),toon(0x22252A),g,x,0.2,0); r.rotation.x=Math.PI/2; rodas.push(r); });
+  malha(new THREE.BoxGeometry(0.05,0.1,0.12),FAROL,g,0.52,0.65,0,false); return {g,rodas,moto:true}; }
+function montarNaMoto(v,p){ p.scale.setScalar(0.8); p.position.set(-0.05,0.25,0); p.rotation.set(0,Math.PI/2,0); const u=p.userData; u.pE.rotation.x=u.pD.rotation.x=-1.2; v.g.add(p); v.piloto=p; }
+function descerDaMoto(v){ const p=v.piloto; if(!p) return null; v.g.remove(p); p.scale.setScalar(1); const u=p.userData; u.pE.rotation.x=u.pD.rotation.x=0; v.piloto=null; scene.add(p); return p; }
+function soltarNoTransito(v,pts,manobra){ const ini=pts[0]; v.caminhaoBR=false; v.base=rnd(7.5,9); v.spd=v.base*(ini.k||0.4); v.felice=true; v.manobra=manobra||null; v.posto=null;
+  v.rota={pts:pts.slice(1),i:0}; v.g.position.copy(ini); const nx=pts[1]; v.g.rotation.y=-Math.atan2(nx.z-ini.z,nx.x-ini.x); if(!v.g.parent) scene.add(v.g); TRANSITO.push(v); return v; }
+function chegarMotoboy(vg){ const v=motoComBau(), p=motoboyPessoa(); montarNaMoto(v,p);
+  const pts=R.miltonSai().concat(R.miltonDireita(),[V3(vg.x-2.4,FZ_SOBE,0.45),V3(vg.x-0.9,11.65,0.3),V3(vg.x,Z_MOTO,0.2)]);
+  v.aoChegar=()=>{ v.g.position.set(vg.x,0,Z_MOTO); v.g.rotation.y=0; const q=descerDaMoto(v); q.position.set(vg.x-0.15,0,Z_MOTOBOY); q.rotation.y=Math.PI;
+    vg.v=v; vg.p={g:q,caminho:[],vel:1.5,passo:0}; vg.estado='esperando'; vg.t=rnd(14,32); };
+  soltarNoTransito(v,pts,'VM'); vg.estado='chegando'; }
+function sairMotoboy(vg){ const v=vg.v; scene.remove(vg.p.g); segurar(vg.p,null); montarNaMoto(v,vg.p.g); v.aoChegar=null;
+  const x=vg.x, pts=[V3(x,Z_MOTO,0.3),V3(x+1.3,11.55,0.3,()=>TRANSITO.some(o=>o!==v&&!o.aoChegar&&o.g.position.x>x-11&&o.g.position.x<x+1.2&&o.g.position.z>9.8&&o.g.position.z<11.8)||especiais().some(g=>g.position.x>x-11&&g.position.x<x+1.2&&g.position.z>9.8&&g.position.z<11.8)),V3(x+3.2,FZ_SOBE,0.6),V3(F_X1,FZ_SOBE,1.0)];
+  soltarNoTransito(v,pts,null); vg.v=null; vg.p=null; vg.estado='livre'; vg.esfria=rnd(6,14); }
+function posFila(i){ return new THREE.Vector3(14.25-0.62*i,0,13.72); }
+function atualizarMotoboys(dt){
+  const aberta=pizzariaAberta();
+  // motoboys
+  MB.tChega-=dt;
+  MB.vagas.forEach(vg=>{
+    if(vg.esfria>0) vg.esfria-=dt;
+    if(vg.estado==='livre'){ if(aberta&&MB.tChega<=0&&!(vg.esfria>0)&&horaAgora()<23.5){ chegarMotoboy(vg); MB.tChega=rnd(6,16); } return; }
+    if(vg.estado==='esperando'){ vg.t-=dt; const u=vg.p.g.userData; u.bD.rotation.x=Math.sin(performance.now()/900+vg.x)>0.6?-1.2:0;   // olha o celular de vez em quando
+      if(vg.t<=0){ vg.estado='buscar'; vg.p.caminho=[new THREE.Vector3(vg.x-0.2,0,13.55),PORTA_SANTO.clone()]; u.bD.rotation.x=0; } return; }
+    if(vg.estado==='buscar'){ if(mover(vg.p,dt)){ vg.estado='pegando'; vg.t=1.2; vg.p.g.rotation.y=0; } return; }
+    if(vg.estado==='pegando'){ vg.t-=dt; if(vg.t<=0){ segurar(vg.p,caixaPizza()); vg.estado='voltar'; vg.p.caminho=[new THREE.Vector3(vg.x-0.2,0,13.55),new THREE.Vector3(vg.x-0.1,0,12.75)]; } return; }
+    if(vg.estado==='voltar'){ if(mover(vg.p,dt)) sairMotoboy(vg); return; }
+  });
+  // fila de quem veio retirar a pizza
+  const alvoFila=aberta?(MB.alvo||(MB.alvo=2+Math.floor(Math.random()*3))):0;
+  if(aberta&&MB.fila.filter(f=>f.estado!=='saindo').length<alvoFila&&!MB.fila.some(f=>f.estado==='chegando')){
+    const g=pessoa(); g.position.set(RUA_FIM,0,12.9); scene.add(g); MB.fila.push({g,estado:'chegando',caminho:[],vel:rnd(1.3,1.7),passo:rnd(0,6)}); }
+  MB.tFila-=dt;
+  if(MB.tFila<=0){ MB.tFila=rnd(14,26); MB.alvo=2+Math.floor(Math.random()*3);
+    const f=MB.fila.find(x=>x.estado==='fila'&&x.i===0); if(f){ segurar(f,caixaPizza()); f.estado='saindo';
+      f.caminho=Math.random()<0.6?[new THREE.Vector3(11.6,0,13.0),new THREE.Vector3(11.6,0,34)]:[new THREE.Vector3(13.6,0,12.9),new THREE.Vector3(RUA_FIM,0,12.9)]; } }
+  let i=0;
+  for(let k=MB.fila.length-1;k>=0;k--){ const f=MB.fila[k]; if(f.estado==='saindo'&&mover(f,dt)){ scene.remove(f.g); MB.fila.splice(k,1); } }
+  MB.fila.forEach(f=>{ if(f.estado==='saindo') return; f.i=i; const alvo=posFila(i); i++;
+    if(f.g.position.distanceTo(alvo)>0.05){ const ch=alvo.x.toFixed(2); if(f.alvoAtual!==ch){ f.caminho=[new THREE.Vector3(alvo.x,0,12.9),alvo.clone()]; if(f.g.position.z>13.3) f.caminho=[alvo.clone()]; f.alvoAtual=ch; } mover(f,dt); }
+    else { f.estado='fila'; const u=f.g.userData; u.pE.rotation.x=u.pD.rotation.x=0; u.corpo.position.y=0; f.g.rotation.y=lerpAng(f.g.rotation.y,0,0.1); } });
+}
 // ---------- atendimento na bomba: bico e mangueira, tampa do tanque, óleo e para-brisa ----------
 const _v1=new THREE.Vector3(), _v2=new THREE.Vector3();
 const matMangueira=new THREE.MeshLambertMaterial({color:0x1E1E22});
@@ -7860,14 +7918,15 @@ function livreAFrente(v,pos,hd){ // distância até o próximo veículo na mesma
 // devolve a distância, pelo trajeto, até o primeiro veículo que ocupa esse caminho.
 const _a=new THREE.Vector3(), _b=new THREE.Vector3();
 function caminhoLivre(v,p){
-  const outros=TRANSITO.filter(o=>o!==v).map(o=>[o.g.position,o.caminhaoBR?1.5:1.25]).concat(especiais().map(g=>[g.position,1.7]),pedestresNaRua().map(g=>[g.position,1.1]));
+  const outros=TRANSITO.filter(o=>o!==v).map(o=>[o.g.position,o.caminhaoBR?1.5:1.25,o]).concat(especiais().map(g=>[g.position,1.7,null]),pedestresNaRua().map(g=>[g.position,1.1,null]));
+  v.bloq=null;
   let s=0, x=p.x, z=p.z, i=v.rota.i; const pts=v.rota.pts;
   let hx=Math.cos(-v.g.rotation.y), hz=Math.sin(-v.g.rotation.y); if(i<pts.length){ const q=pts[i], L=Math.hypot(q.x-p.x,q.z-p.z); if(L>0.05){ hx=(q.x-p.x)/L; hz=(q.z-p.z)/L; } }
   while(s<7&&i<pts.length){ const q=pts[i], dx=q.x-x, dz=q.z-z, L=Math.hypot(dx,dz);
     if(L<1e-4){ i++; continue; } const passo=Math.min(0.4,L); x+=dx/L*passo; z+=dz/L*passo; s+=passo; if(passo>=L) i++;
-    for(const [o,raio] of outros){ if(Math.hypot(o.x-x,o.z-z)<raio){ const ox=o.x-p.x, oz=o.z-p.z, dd=Math.hypot(ox,oz);
+    for(const [o,raio,ref] of outros){ if(Math.hypot(o.x-x,o.z-z)<raio){ const ox=o.x-p.x, oz=o.z-p.z, dd=Math.hypot(ox,oz);
         if(dd<0.05||ox*hx+oz*hz<0.35*dd) continue;   // do lado ou atrás: não é "quem está na frente" (evita os dois esperarem um pelo outro)
-        return s; } } }
+        v.bloq=ref||'ext'; return s; } } }   // 'ext': pedestre, ônibus, caminhão da loja… (sempre voltam a andar)
   return 99; }
 // distância, pelo caminho, até a faixa com pedestre (99 se nenhuma faixa ativa no caminho)
 function faixaNoCaminho(v,p){
@@ -7934,7 +7993,7 @@ let tTransito=1, tPed=1;
 function atualizarTransito(dt){
   const h=horaAgora(), mov=FLUXO_HORA[Math.floor(h)];
   for(let i=TRANSITO.length-1;i>=0;i--){ const v=TRANSITO[i], p=v.g.position, r=v.rota;
-    if(r.i>=r.pts.length){ scene.remove(v.g); TRANSITO.splice(i,1); continue; }
+    if(r.i>=r.pts.length){ if(v.aoChegar){ v.aoChegar(v); TRANSITO.splice(i,1); continue; } scene.remove(v.g); TRANSITO.splice(i,1); continue; }
     p.z-=v.dz||0;   // volta à posição na faixa; o desvio é somado depois de andar
     const alvo=r.pts[r.i]; _hd.subVectors(alvo,p); _hd.y=0; const dd=_hd.length(); if(dd>1e-4) _hd.multiplyScalar(1/dd); else _hd.set(Math.cos(-v.g.rotation.y),0,Math.sin(-v.g.rotation.y));
     let alvoV=v.base*alvo.k;
@@ -7955,7 +8014,10 @@ function atualizarTransito(dt){
       if(dc>0&&dc<4){ if(!v.entrou&&!(v.forca>0)&&!podeEntrar(v,p,_hd)){ alvoV=Math.min(alvoV,Math.max(0,(dc-0.6)*2.2)); if(dc<1.6){ v.naLinha=true; v.espBox=(v.espBox||0)+dt; } } else if(dc<1.2){ v.entrou=true; if(v.manobra[0]==='V') CRUZ.dono=v; } }
       else if(dc===0){ v.entrou=true; if(v.manobra[0]==='V'&&!CRUZ.dono) CRUZ.dono=v; }
       if(naCaixa(p)) v.jaDentro=true; else if(v.jaDentro&&!naCaixa(p,0.8)&&CRUZ.dono===v) CRUZ.dono=null; }
-    if(alvoV<0.05&&!esperandoPare&&!v.naFaixa&&!(v.naLinha&&(v.espBox||0)<20)) v.parado=(v.parado||0)+dt;   // esperar a vez no cruzamento não é travar else if(alvoV>=0.05) v.parado=0;   // nunca atravessa outro veículo: espera
+    // espera com motivo: PARE, faixa de pedestre, vez no cruzamento, abastecendo, ou na fila atrás de quem espera com motivo
+    v.legit=alvoV<0.05&&(esperandoPare||v.naFaixa||(v.naLinha&&(v.espBox||0)<20)||(gap<7&&v.bloq&&v.bloq!==v&&(v.bloq==='ext'||v.bloq.legit||v.bloq.abastecendo)));
+    v.espTotal=alvoV<0.05?(v.espTotal||0)+dt:0;
+    if(alvoV<0.05&&(!v.legit||v.espTotal>45)) v.parado=(v.parado||0)+dt; else if(alvoV>=0.05) v.parado=0;   // parado de verdade (ou esperando demais) conta para a rede de segurança; nunca atravessa outro veículo
     v.spd+=Math.max(-14*dt,Math.min(6*dt,alvoV-v.spd));
     const antes=r.i; andarRota(v.g,r,v.spd,dt); if(r.i!==antes) v.liberado=false;
     v.dz=(v.felice&&p.x>-27&&Math.abs(p.z-FZ_DESCE)<0.3)?desvioZ(p.x,p.z,null):0; p.z+=v.dz;
@@ -7963,7 +8025,7 @@ function atualizarTransito(dt){
       if(Math.abs(_hd.z)<0.2) v.g.rotation.y=-Math.atan2(s*dir,dir); }
     v.rodas.forEach(w=>w.rotation.y-=dt*v.spd*3);
     v.naFelice=v.felice&&p.x>-28.6&&p.z>7.6&&p.z<12; }
-  atualizarPosto(dt);
+  atualizarPosto(dt); atualizarMotoboys(dt);
   FAROL.color.setHex(ehNoite(h)?0xFFF6C8:0xD9DDE0);
   tTransito-=dt;
   if(tTransito<=0){ tTransito=rnd(0.9,2.2)/Math.max(0.35,mov);
@@ -8033,7 +8095,7 @@ let tGuarda=0;
 function atualizarGuardaChuvas(dt){
   tGuarda+=dt; if(tGuarda<0.25) return; tGuarda=0;
   const chove=choveAgora();
-  const lista=clientes.map(c=>c.g).concat(PEDESTRES.map(p=>p.g));
+  const lista=clientes.map(c=>c.g).concat(PEDESTRES.map(p=>p.g),MB.fila.map(f=>f.g));
   lista.forEach(g=>{ const abre=chove&&naRua(g.position);
     if(abre){ const u=guardaChuva(g); if(!u.visible){ u.visible=true; u.scale.setScalar(0.3); } if(u.scale.x<1) u.scale.setScalar(Math.min(1,u.scale.x+0.35)); if(g.userData.fechado) g.userData.fechado.visible=false; }
     else if(g.userData.guarda){ g.userData.guarda.visible=false; const f=guardaFechado(g); if(f) f.visible=true; } });   // na loja: fechado, na mão
