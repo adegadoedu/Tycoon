@@ -1047,7 +1047,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 28/11/2026 · 21h30 · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 28/11/2026 · 22h00 · 🎄</p>
   </div>
 </section>
 
@@ -1390,6 +1390,7 @@ const FAIXA_FELICE_X=1.6, FAIXA_MILTON_Z=15.0;   // faixas de pedestre: em frent
 for(let x=-26.5;x<=RUA_FIM-1;x+=2.2) if(Math.abs(x-MILTON_X)>2.4&&Math.abs(x-FAIXA_FELICE_X)>1.5) malha(new THREE.BoxGeometry(1.0,0.06,0.16),toon(0xF2F2F2),scene,x,0.0,9.8,false);
 for(let z=8.05;z<11.7;z+=0.55) malha(new THREE.BoxGeometry(1.6,0.06,0.3),toon(0xF4F4F0),scene,FAIXA_FELICE_X,0.005,z,false);   // zebra na Felice
 // calçada do outro lado (lojas e Santo Forno), cortada pela Rua Milton Martins Moura
+malha(new THREE.BoxGeometry(3.0,0.1,2.2),toon(0xD8D2C4),scene,RUA_FIM+1.5,0.0,12.9,false).receiveShadow=true;   // segue um pouco além do fim da rua, até o portão da escola
 [[-28.5,MILTON_X-1.5],[MILTON_X+1.5,RUA_FIM]].forEach(([a,b])=>malha(new THREE.BoxGeometry(b-a,0.1,2.2),toon(0xD8D2C4),scene,(a+b)/2,0.0,12.9,false).receiveShadow=true);
 // Rua Milton Martins Moura (sai da Felice Del Paggio, do lado da Santo Forno)
 malha(new THREE.BoxGeometry(3,0.05,30),rua.material,scene,MILTON_X,-0.01,26.8,false);
@@ -6889,7 +6890,7 @@ function ajustar(){
 }
 // Limites da câmera medidos na direção da tela (direita/esquerda e cima/baixo), cobrindo a rua inteira:
 // da BR-116 até o terreno ao lado da Adega, e da loja até as lojas do outro lado.
-const MUNDO={x0:-36,x1:36,z0:-5.5,z1:27};
+const MUNDO={x0:-36,x1:58,z0:-5.5,z1:31};
 const DIR_D=new THREE.Vector3(1,0,-1).normalize(), DIR_F=new THREE.Vector3(-1,0,-1).normalize();
 const LIM_UV=(()=>{ const us=[],vs=[]; [[MUNDO.x0,MUNDO.z0],[MUNDO.x0,MUNDO.z1],[MUNDO.x1,MUNDO.z0],[MUNDO.x1,MUNDO.z1]].forEach(([x,z])=>{ us.push(x*DIR_D.x+z*DIR_D.z); vs.push(x*DIR_F.x+z*DIR_F.z); });
   return {u0:Math.min(...us),u1:Math.max(...us),v0:Math.min(...vs),v1:Math.max(...vs)}; })();
@@ -7527,7 +7528,8 @@ casaTelhado(-7.2,17.6,0xF4D9C4,Math.PI,4.2,3.6);
   VIZINHOS.push({o:{x:-11.4,janelas:1},vitrine:vj,porta:null}); })();
 // casas atrás das lojas, na Milton Martins Moura
 [[MILTON_X-4.6,22.4,0xF6E7A1],[MILTON_X+4.6,23,0xDDEFE6],[MILTON_X+4.6,28.4,0xF4B8A8],[MILTON_X-4.6,27.8,0xC7E8B5]].forEach(([x,z,c])=>{ const g=vizinho({x,z,w:3.4,d:3,h:2.1,cor:c,janelas:2}); g.rotation.y=x<MILTON_X?Math.PI/2:-Math.PI/2; });
-// lado da Adega: entre o posto e a Adega fica a escola (construída mais abaixo, na seção dos prédios do bairro)
+// lado da Adega: duas casas entre o posto e a Adega
+[[-14.2,0xA8D8F4],[-9.9,0xF4B8A8]].forEach(([x,c])=>vizinho({x,z:2.2,w:3.6,d:3,h:2.2,cor:c,janelas:2}));
 // ---------- Posto 1001, esquina com a BR-116 ----------
 // Movimento do posto: carros do trânsito que entram, abastecem e saem pela BR-116 (sem fila: no máximo um por pista)
 const POSTO={x:-22.6,z:0.6,pistas:[-23.55,-21.65],parada:2.0,visores:[[],[]],frentistas:[]};
@@ -8063,9 +8065,9 @@ function caminhaoBR(){ const g=new THREE.Group(), rodas=[], cor=pega([0xE8433A,0
   malha(new THREE.PlaneGeometry(0.62,0.62),new THREE.MeshBasicMaterial({map:t,transparent:true}),scene,MM_SAI+1.55,2.05,MM_BOCA+0.25,false); })();
 // casas no alto da rua (para o trânsito sumir longe, e não no meio do nada)
 [[21.6,0xA8D8F4],[26,0xF6E7A1],[30.4,0xC7E8B5],[34.6,0xF4B8A8],[45.6,0xF6E7A1],[50,0xC7E8B5]].forEach(([x,c])=>vizinho({x,z:2.2,w:3.6,d:3,h:2.2,cor:c,janelas:2}));
-[[24.4,0xF4B8A8],[38.6,0xE6C8F2],[43,0xDDEFE6],[47.4,0xF6E7A1],[51.8,0xA8D8F4]].forEach(([x,c])=>{ const o={x,z:16.2,w:3.6,d:3.2,h:2.2,cor:c,janelas:2}; const g=vizinho(o); g.rotation.y=Math.PI; fundosLoja(g,o,VIZINHOS[VIZINHOS.length-1].vitrine); });
+[[24.4,0xF4B8A8],[38.6,0xE6C8F2],[43,0xDDEFE6]].forEach(([x,c])=>{ const o={x,z:16.2,w:3.6,d:3.2,h:2.2,cor:c,janelas:2}; const g=vizinho(o); g.rotation.y=Math.PI; fundosLoja(g,o,VIZINHOS[VIZINHOS.length-1].vitrine); });
 // ================= Prédios do bairro (nomes genéricos) =================
-// Academia na esquina da BR com a Carlos Marques Teixeira; a escola no começo da Felice, entre o Posto 1001 e a Adega; mais acima, a loja de luminárias de vidro.
+// Academia na esquina da BR com a Carlos Marques Teixeira; a loja de luminárias de vidro mais acima; e a escola no fim da rua, do lado de baixo.
 const PRED={gente:[],acad:{},esc:{},loja:{},tA:1,tE:1,tL:4,noite:null};
 function letreiroTex(txt,sub,fundo,cor,icone){ return texCanvas(1024,256,(c,w,h)=>{ c.fillStyle=fundo; c.fillRect(0,0,w,h); c.strokeStyle='rgba(0,0,0,.35)'; c.lineWidth=14; c.strokeRect(7,7,w-14,h-14);
   let x0=50; if(icone){ c.save(); c.translate(130,128); icone(c); c.restore(); x0=250; }
@@ -8119,34 +8121,35 @@ const CMT={zA:21.2,xB:-16.6};
   arvore(CMT.xB-3.2,CMT.zA+14,0.95); arvore(-27.2,CMT.zA+3.6,0.9);
 })();
 
-// ---------- Escola (no começo da rua, entre o Posto 1001 e a Adega; a frente dá para a calçada da Felice) ----------
-(function(){ const E=PRED.esc, W=9.4, D=4.4, H=4.8, X=-11.1, Z=1.2, g=new THREE.Group(); g.position.set(X,0,Z); scene.add(g); E.g=g;
+// ---------- Escola (no fim da rua, do lado de baixo, depois das casinhas; o prédio é comprido e entra no quarteirão) ----------
+(function(){ const E=PRED.esc, W=10, D=4.4, H=4.8, X=48.0, Z=20.3, g=new THREE.Group(); g.position.set(X,0,Z); g.rotation.y=Math.PI/2; scene.add(g); E.g=g;
   bloco(W,H,D,toon(0xF3E6C4),g,0,H/2,0,0.04,0.025);
   bloco(W+0.2,0.2,D+0.2,toon(0x8E8A84),g,0,H+0.1,0,0.03,0.02);
   bloco(W+0.04,0.35,0.08,toon(0x2F6FD8),g,0,2.4,D/2+0.02);
-  const jan=new THREE.MeshBasicMaterial({color:0x7FA3B5}); E.jan=jan;
-  [1.35,3.45].forEach(y=>{ for(let i=0;i<6;i++){ const x=-W/2+0.95+i*(W-1.9)/5; if(y<2&&Math.abs(x)<1.1) continue; malha(new THREE.PlaneGeometry(1.0,0.8),jan,g,x,y,D/2+0.01,false); bloco(1.1,0.06,0.1,toon(0xFFFFFF),g,x,y-0.43,D/2+0.04); } });
-  malha(new THREE.PlaneGeometry(1.5,2.0),new THREE.MeshLambertMaterial({color:0x2F6FD8}),g,0,1.0,D/2+0.01,false);
-  bloco(1.9,0.12,0.9,toon(0x2F6FD8),g,0,2.15,D/2+0.45);   // marquise da entrada
-  [-1,1].forEach(s=>{ for(let i=0;i<2;i++) [1.35,3.45].forEach(y=>{ malha(new THREE.PlaneGeometry(0.9,0.8),jan,g,s*(W/2+0.01),y,-0.9+i*1.8,false).rotation.y=s*Math.PI/2; }); });   // laterais
+  const jan=new THREE.MeshBasicMaterial({color:0x7FA3B5}); E.jan=jan; const xPorta=Z-18.2;
+  [1.35,3.45].forEach(y=>{ for(let i=0;i<6;i++){ const x=-W/2+0.95+i*1.62; if(y<2&&Math.abs(x-xPorta)<1.1) continue; malha(new THREE.PlaneGeometry(1.0,0.8),jan,g,x,y,D/2+0.01,false); bloco(1.1,0.06,0.1,toon(0xFFFFFF),g,x,y-0.43,D/2+0.04); } });
+  malha(new THREE.PlaneGeometry(1.5,2.0),new THREE.MeshLambertMaterial({color:0x2F6FD8}),g,xPorta,1.0,D/2+0.01,false);
+  bloco(1.9,0.12,0.9,toon(0x2F6FD8),g,xPorta,2.15,D/2+0.45);   // marquise da entrada
+  for(let i=0;i<2;i++) [1.35,3.45].forEach(y=>malha(new THREE.PlaneGeometry(0.9,0.8),jan,g,-W/2-0.01,y,-0.9+i*1.8,false).rotation.y=-Math.PI/2);   // fundos, que a câmera vê
   const ic=c=>{ c.fillStyle='#FFFFFF'; c.beginPath(); c.moveTo(-85,-50); c.quadraticCurveTo(-40,-70,0,-45); c.lineTo(0,60); c.quadraticCurveTo(-40,35,-85,55); c.closePath(); c.fill();
     c.beginPath(); c.moveTo(85,-50); c.quadraticCurveTo(40,-70,0,-45); c.lineTo(0,60); c.quadraticCurveTo(40,35,85,55); c.closePath(); c.fill(); c.strokeStyle='#2F6FD8'; c.lineWidth=6; c.beginPath(); c.moveTo(0,-45); c.lineTo(0,60); c.stroke(); };
-  malha(new THREE.PlaneGeometry(3.6,0.9),new THREE.MeshBasicMaterial({map:letreiroTex('ESCOLA ESTADUAL','ensino fundamental e médio','#2F6FD8','#FFFFFF',ic)}),g,0,H-0.5,D/2+0.02,false);
-  // pátio da frente, com muro baixo e portão para a calçada da Felice
-  const ZW=4.95, zB=Z+D/2, xa=X-W/2-0.2, xb=X+W/2+0.2, gx=X, gw=0.9;
-  bloco(xb-xa,0.06,ZW-zB,toon(0xCFC8B8),scene,(xa+xb)/2,0.03,(zB+ZW)/2);
-  [[xa,gx-gw],[gx+gw,xb]].forEach(([a,b])=>{ bloco(b-a,1.0,0.16,toon(0xF3E6C4),scene,(a+b)/2,0.5,ZW,0.02,0.02); bloco(b-a+0.04,0.08,0.22,toon(0x2F6FD8),scene,(a+b)/2,1.03,ZW); });
-  [xa,xb].forEach(x=>{ bloco(0.16,1.0,ZW-zB,toon(0xF3E6C4),scene,x,0.5,(zB+ZW)/2,0.02,0.02); bloco(0.22,0.08,ZW-zB,toon(0x2F6FD8),scene,x,1.03,(zB+ZW)/2); });
-  [-1,1].forEach(l=>bloco(0.22,1.3,0.22,toon(0x2F6FD8),scene,gx+l*gw,0.65,ZW,0.02,0.02));
-  E.folhas=[-1,1].map(l=>{ const piv=new THREE.Group(); piv.position.set(gx+l*(gw-0.1),0,ZW); scene.add(piv);
+  malha(new THREE.PlaneGeometry(3.6,0.9),new THREE.MeshBasicMaterial({map:letreiroTex('ESCOLA ESTADUAL','ensino fundamental e médio','#2F6FD8','#FFFFFF',ic)}),g,-1.2,H-0.55,D/2+0.02,false);
+  // pátio lateral com muro e portão para a Felice
+  const xa=X+D/2, xb=xa+3.8, zM=14.3, zF=Z+W/2, gx=xa+1.9, gw=0.9;
+  bloco(xb-xa,0.06,zF-zM,toon(0xCFC8B8),scene,(xa+xb)/2,0.03,(zM+zF)/2);
+  [[X-D/2-0.2,gx-gw],[gx+gw,xb]].forEach(([a,b])=>{ bloco(b-a,1.0,0.16,toon(0xF3E6C4),scene,(a+b)/2,0.5,zM,0.02,0.02); bloco(b-a+0.04,0.08,0.22,toon(0x2F6FD8),scene,(a+b)/2,1.03,zM); });
+  bloco(0.16,1.0,zF-zM,toon(0xF3E6C4),scene,xb,0.5,(zM+zF)/2,0.02,0.02); bloco(0.22,0.08,zF-zM,toon(0x2F6FD8),scene,xb,1.03,(zM+zF)/2);
+  bloco(xb-xa,1.0,0.16,toon(0xF3E6C4),scene,(xa+xb)/2,0.5,zF,0.02,0.02);
+  [-1,1].forEach(l=>bloco(0.22,1.3,0.22,toon(0x2F6FD8),scene,gx+l*gw,0.65,zM,0.02,0.02));
+  E.folhas=[-1,1].map(l=>{ const piv=new THREE.Group(); piv.position.set(gx+l*(gw-0.1),0,zM); scene.add(piv);
     for(let i=0;i<5;i++) bloco(0.04,1.05,0.04,toon(0x1F4D8C),piv,-l*(0.1+i*0.16),0.6,0); bloco(0.8,0.06,0.05,toon(0x1F4D8C),piv,-l*0.4,1.1,0); bloco(0.8,0.06,0.05,toon(0x1F4D8C),piv,-l*0.4,0.15,0);
     return {piv,l}; });
-  const xm=xb-0.7, zm=ZW-0.8;
-  bloco(0.06,2.6,0.06,toon(0xBFC3C6),scene,xm,1.3,zm);   // mastro com bandeira
+  bloco(0.06,2.6,0.06,toon(0xBFC3C6),scene,xb-0.5,1.3,zM+0.8);   // mastro com bandeira
   const ban=texCanvas(96,64,(c)=>{ c.fillStyle='#1E9E4A'; c.fillRect(0,0,96,64); c.fillStyle='#F2D21B'; c.beginPath(); c.moveTo(48,6); c.lineTo(90,32); c.lineTo(48,58); c.lineTo(6,32); c.fill(); c.fillStyle='#1F4D8C'; c.beginPath(); c.arc(48,32,14,0,7); c.fill(); });
-  malha(new THREE.PlaneGeometry(0.75,0.5),new THREE.MeshBasicMaterial({map:ban,side:THREE.DoubleSide}),scene,xm-0.4,2.3,zm,false);
+  malha(new THREE.PlaneGeometry(0.75,0.5),new THREE.MeshBasicMaterial({map:ban,side:THREE.DoubleSide}),scene,xb-0.5,2.3,zM+0.8+0.4,false).rotation.y=Math.PI/2;
   E.gate=gx; E.aberto=0; const V=(x,z)=>new THREE.Vector3(x,0,z);
-  E.entrar=[V(gx,ZW),V(gx,zB+0.5),V(gx,zB-0.2)];   // do portão até a porta (e para dentro)
+  E.entrar=[V(gx,zM),V(gx-0.3,17.4),V(xa+0.5,18.2),V(xa-0.3,18.2)];
+  arvore(xb+0.9,zF-1.5,0.85);
 })();
 
 // ---------- Loja de luminárias (prédio de vidro, mais acima na Felice) ----------
@@ -8193,7 +8196,8 @@ const escolaEntrada=h=>diaUtil()&&((h>=6.7&&h<7.15)||(h>=12.65&&h<13.1));
 const escolaPais=h=>diaUtil()&&((h>=11.55&&h<12.2)||(h>=17.05&&h<17.7));
 const escolaSaida=h=>diaUtil()&&((h>=11.8&&h<12.25)||(h>=17.3&&h<17.75));
 const lojaAberta=h=>{ const ds=diaSemana(diaAgora()); if(ds===6||feriado(diaAgora())) return false; return ds===5?(h>=9&&h<13):(h>=9&&h<18); };
-const ladoRua=()=>({x:RUA_FIM-rnd(0,1.5),z0:null});   // vêm do alto do bairro, pela calçada (sem cruzar entrada de carro)
+const ladoRua=()=>({x:RUA_FIM-rnd(0,1.5),z0:null});
+const ladoEscola=()=>({x:RUA_FIM+7+rnd(0,2),z0:null});   // a escola fica no fim da rua: o pessoal vem de depois dela   // vêm do alto do bairro, pela calçada (sem cruzar entrada de carro)
 function caminhoCalcada(lado,z,xAlvo){ const V=(x,zz)=>new THREE.Vector3(x,0,zz); return lado.z0!=null?[V(lado.x,lado.z0),V(lado.x,z),V(xAlvo,z)]:[V(lado.x,z),V(xAlvo,z)]; }
 function atualizarPredios(dt){
   const h=horaAgora(), noite=ehNoite(h), A=PRED.acad, E=PRED.esc, Lj=PRED.loja, nVivos=PRED.gente.length;
@@ -8214,28 +8218,27 @@ function atualizarPredios(dt){
     if(fl&&nVivos<26){ const zz=56, V=(x,z)=>new THREE.Vector3(x,0,z);
       if(Math.random()<0.5) novaGente(roupaTreino(),[V(A.calcX,zz),V(A.calcX,A.fora.z),A.fora.clone(),A.porta.clone()],rnd(1.3,1.7),sumir);
       else novaGente(roupaTreino(),[A.porta.clone(),A.fora.clone(),V(A.calcX,A.fora.z),V(A.calcX,zz)],rnd(1.2,1.6),sumir); } }
-  // escola: portão abre nos horários de entrada e saída (calçada de cima da Felice: criança z 6,35 · adulto 6,05 · pais 6,15)
-  const ZE={k:6.35,a:6.05,p:6.15,espera:5.55,saida:5.9};
+  // escola: portão abre nos horários de entrada e saída
   const portaoAb=escolaEntrada(h)||escolaSaida(h)||escolaPais(h);
-  E.aberto+=((portaoAb?1:0)-E.aberto)*Math.min(1,dt*2); E.folhas.forEach(f=>f.piv.rotation.y=-f.l*1.45*E.aberto);
+  E.aberto+=((portaoAb?1:0)-E.aberto)*Math.min(1,dt*2); E.folhas.forEach(f=>f.piv.rotation.y=f.l*1.45*E.aberto);
   PRED.tE-=dt;
   if(PRED.tE<=0&&nVivos<26){ PRED.tE=rnd(1.6,3.2);
     if(escolaEntrada(h)){   // criança chega (às vezes com um adulto), entra, e o adulto vai embora
-      const lado=ladoRua(), sozinha=Math.random()<0.3, k=crianca();
-      novaGente(k,caminhoCalcada(lado,ZE.k,E.gate+rnd(-0.3,0.3)).concat(E.entrar.map(v=>v.clone())),1.35,sumir);
-      if(!sozinha){ const a=pessoa(), za=ZE.a, pts=caminhoCalcada(lado,za,E.gate+0.6).concat([new THREE.Vector3(E.gate+0.6,0,ZE.espera)]);
+      const lado=ladoEscola(), sozinha=Math.random()<0.3, k=crianca(), zk=12.75;
+      novaGente(k,caminhoCalcada(lado,zk,E.gate+rnd(-0.3,0.3)).concat(E.entrar.map(v=>v.clone())),1.35,sumir);
+      if(!sozinha){ const a=pessoa(), za=13.2, pts=caminhoCalcada(lado,za,E.gate+0.6).concat([new THREE.Vector3(E.gate+0.6,0,13.75)]);
         novaGente(a,pts,1.35,p=>{ p.espera=rnd(1.5,3); p.depois=()=>{ p.caminho=caminhoCalcada(lado,za,E.gate+0.5).reverse(); p.aoFim=sumir; }; }); } }
     else if(escolaPais(h)&&!escolaSaida(h)&&PRED.gente.filter(p=>p.esperaFilho&&!p.morto).length<7){   // pais chegam antes e esperam no portão
-      const lado=ladoRua(), a=pessoa(), za=ZE.p, xw=E.gate+(Math.random()<0.5?-1:1)*rnd(1.2,3.2), pts=caminhoCalcada(lado,za,xw).concat([new THREE.Vector3(xw,0,ZE.espera)]);
-      const p=novaGente(a,pts,rnd(1.2,1.5),p=>{ p.parado=true; p.g.rotation.y=Math.PI; }); p.esperaFilho=true; p.lado=lado; }
+      const lado=ladoEscola(), a=pessoa(), za=13.1, xw=E.gate+(Math.random()<0.5?-1:1)*rnd(1.2,3.2), pts=caminhoCalcada(lado,za,xw).concat([new THREE.Vector3(xw,0,13.7)]);
+      const p=novaGente(a,pts,rnd(1.2,1.5),p=>{ p.parado=true; p.g.rotation.y=0; }); p.esperaFilho=true; p.lado=lado; }
     else if(escolaSaida(h)){   // criança sai e vai com quem estava esperando
       const pai=PRED.gente.find(p=>p.esperaFilho&&p.parado&&!p.morto&&!p.comFilho), k=crianca();
-      const lado=pai?pai.lado:ladoRua(), xk=pai?pai.g.position.x+0.45:E.gate;
-      const kp=novaGente(k,E.entrar.map(v=>v.clone()).reverse().concat([new THREE.Vector3(xk,0,ZE.saida)],caminhoCalcada(lado,ZE.k,xk).reverse()),1.3,sumir);
+      const lado=pai?pai.lado:ladoEscola(), xk=pai?pai.g.position.x+0.45:E.gate;
+      const kp=novaGente(k,E.entrar.map(v=>v.clone()).reverse().concat([new THREE.Vector3(xk,0,13.4)],caminhoCalcada(lado,12.75,xk).reverse()),1.3,sumir);
       if(pai){ pai.comFilho=true; const xp=pai.g.position.x;
-        pai.espera=(1.75+Math.hypot(xk-E.gate,0.95))/1.3; pai.parado=false; pai.depois=()=>{ pai.caminho=[new THREE.Vector3(xp,0,ZE.p)].concat(caminhoCalcada(lado,ZE.p,xp).reverse()); pai.vel=1.3; pai.aoFim=sumir; }; } } }
+        pai.espera=(0.8+1.3+3.1+Math.hypot(xk-E.gate,0.9))/1.3; pai.parado=false; pai.depois=()=>{ pai.caminho=[new THREE.Vector3(xp,0,13.1)].concat(caminhoCalcada(lado,13.1,xp).reverse()); pai.vel=1.3; pai.aoFim=sumir; }; } } }
   // quem ainda esperava quando o horário acabou vai embora sozinho
-  if(!escolaPais(h)&&!escolaSaida(h)) PRED.gente.forEach(p=>{ if(p.esperaFilho&&p.parado&&!p.morto){ p.parado=false; p.caminho=caminhoCalcada(p.lado,ZE.p,p.g.position.x).reverse(); p.aoFim=sumir; } });
+  if(!escolaPais(h)&&!escolaSaida(h)) PRED.gente.forEach(p=>{ if(p.esperaFilho&&p.parado&&!p.morto){ p.parado=false; p.caminho=caminhoCalcada(p.lado,13.1,p.g.position.x).reverse(); p.aoFim=sumir; } });
   // loja de luminárias: um cliente de vez em quando
   PRED.tL-=dt;
   if(PRED.tL<=0){ PRED.tL=rnd(14,30);
