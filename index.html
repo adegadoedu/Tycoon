@@ -7324,18 +7324,21 @@ const naPistaFelice=q=>q.z>7.6&&q.z<12;
 const naPistaMilton=q=>q.z>12&&q.x>MILTON_X-1.7&&q.x<MILTON_X+1.7;
 const naEntradaPosto=q=>(q.z>5.0&&q.z<7.8&&q.x>ENTRADA_POSTO_X-1.7&&q.x<ENTRADA_POSTO_X+1.7)||(q.x>-28.7&&q.x<-27.0&&q.z>-3.2&&q.z<6.5);
 const pedestresNaRua=()=>pessoasRua().filter(p=>{ const q=p.g.position; return naPistaFelice(q)||naPistaMilton(q)||naEntradaPosto(q); }).map(p=>p.g);
-const faixaAtiva=f=>pessoasRua().some(p=>p.aguarda===f||(f==='felice'?naPistaFelice(p.g.position)&&Math.abs(p.g.position.x-FAIXA_FELICE_X)<1.3:naPistaMilton(p.g.position)&&Math.abs(p.g.position.z-FAIXA_MILTON_Z)<1.3));
+const faixaAtiva=f=>pessoasRua().some(p=>p.aguarda===f||(f==='felice'?naPistaFelice(p.g.position)&&Math.abs(p.g.position.x-FAIXA_FELICE_X)<1.3:f==='posto'?naPistaFelice(p.g.position)&&Math.abs(p.g.position.x-FAIXA_POSTO_X)<1.3:naPistaMilton(p.g.position)&&Math.abs(p.g.position.z-FAIXA_MILTON_Z)<1.3));
 // pontos da faixa onde os carros precisam parar (um por mão)
-const pontosFaixa=f=>f==='felice'?[[FAIXA_FELICE_X,FZ_DESCE],[FAIXA_FELICE_X,FZ_SOBE]]:[[MM_ENTRA,FAIXA_MILTON_Z],[MM_SAI,FAIXA_MILTON_Z]];   // função: as constantes da rua vêm depois
+const pontosFaixa=f=>f==='felice'?[[FAIXA_FELICE_X,FZ_DESCE],[FAIXA_FELICE_X,FZ_SOBE]]:f==='posto'?[[FAIXA_POSTO_X,FZ_DESCE],[FAIXA_POSTO_X,FZ_SOBE]]:[[MM_ENTRA,FAIXA_MILTON_Z],[MM_SAI,FAIXA_MILTON_Z]];   // função: as constantes da rua vêm depois
 // o pedestre só espera quem já está em cima da faixa, ou quem vem rápido demais para frear; carro parado antes da faixa não segura ninguém
-function felicaLivre(){ const x0=FAIXA_FELICE_X;
+function felicaLivre(){ return pistaLivre(FAIXA_FELICE_X); }
+function postoLivre(){ return pistaLivre(FAIXA_POSTO_X); }
+function pistaLivre(x0){
   if(TRANSITO.some(o=>{ const q=o.g.position; if(!naPistaFelice(q)) return false; const d=Math.abs(q.x-x0); return d<(o.caminhaoBR?2.4:1.6)||(d<4&&o.spd>3.5&&Math.sign(x0-q.x)===Math.sign(Math.cos(-o.g.rotation.y))); })) return false;
   return !especiais().some(g=>naPistaFelice(g.position)&&Math.abs(g.position.x-x0)<3.4); }
 function miltonLivre(){ const z0=FAIXA_MILTON_Z;
   return !TRANSITO.some(o=>{ const q=o.g.position; if(Math.abs(q.x-MILTON_X)>1.8) return false; const d=Math.abs(q.z-z0); return d<1.6||(d<4&&o.spd>3.5&&Math.sign(z0-q.z)===Math.sign(Math.sin(-o.g.rotation.y))); }); }
 // veículos da loja (ônibus, caminhão, van, carro do Edu) também param antes da faixa
-function segurarNaFaixa(x,z,dir,meia){ if(!naPistaFelice({x,z})||!faixaAtiva('felice')) return false;
-  const frente=x+dir*meia, xf=FAIXA_FELICE_X; return dir<0?(frente>xf+1.0&&frente<xf+3.6):(frente<xf-1.0&&frente>xf-3.6); }
+function segurarNaFaixa(x,z,dir,meia){ if(!naPistaFelice({x,z})) return false;
+  const frente=x+dir*meia;
+  return [['felice',FAIXA_FELICE_X],['posto',FAIXA_POSTO_X]].some(([f,xf])=>faixaAtiva(f)&&(dir<0?(frente>xf+1.0&&frente<xf+3.6):(frente<xf-1.0&&frente>xf-3.6))); }
 // anda com as esperas na guia: enquanto espera, avisa que quer atravessar (os carros param)
 function moverPed(p,dt){
   const w=p.esperas&&p.esperas.find(e=>!e.foi&&p.caminho.length===e.n);
@@ -7936,7 +7939,7 @@ function caminhoLivre(v,p){
   return 99; }
 // distância, pelo caminho, até a faixa com pedestre (99 se nenhuma faixa ativa no caminho)
 function faixaNoCaminho(v,p){
-  const ativos=[]; ['felice','milton'].forEach(f=>{ if(faixaAtiva(f)) pontosFaixa(f).forEach(q=>{ if(Math.hypot(q[0]-p.x,q[1]-p.z)>2.0) ativos.push(q); }); });   // quem já está em cima da faixa segue
+  const ativos=[]; ['felice','posto','milton'].forEach(f=>{ if(faixaAtiva(f)) pontosFaixa(f).forEach(q=>{ if(Math.hypot(q[0]-p.x,q[1]-p.z)>2.0) ativos.push(q); }); });   // quem já está em cima da faixa segue
   if(!ativos.length) return 99;
   let s=0, x=p.x, z=p.z, i=v.rota.i; const pts=v.rota.pts;
   while(s<8&&i<pts.length){ const q=pts[i], dx=q.x-x, dz=q.z-z, L=Math.hypot(dx,dz);
@@ -8050,11 +8053,11 @@ function atualizarTransito(dt){
       if(d<0) pts=[new THREE.Vector3(PONTO_X+2.1,0,z),new THREE.Vector3(PONTO_X+1.7,0,6.25),new THREE.Vector3(PONTO_X-1.6,0,6.25),new THREE.Vector3(PONTO_X-2.0,0,z),new THREE.Vector3(-28.0,0,z),new THREE.Vector3(-28.0,0,-40)];
       let esperas=null;
       if(Math.random()<0.4){   // atravessa pela faixa da Felice e segue pela calçada de lá, cruzando a Milton pela outra faixa
-        const V=(x,z)=>new THREE.Vector3(x,0,z), xf=FAIXA_FELICE_X, zo=12.9, xm0=MILTON_X-2.3, xm1=MILTON_X+2.3;
+        const V=(x,z)=>new THREE.Vector3(x,0,z), noPosto=Math.random()<0.5, xf=noPosto?FAIXA_POSTO_X:FAIXA_FELICE_X, okF=noPosto?postoLivre:felicaLivre, fxF=noPosto?'posto':'felice', zo=12.9, xm0=MILTON_X-2.3, xm1=MILTON_X+2.3;
         if(d>0){ pts=[V(-28.0,z),V(xf,z),V(xf,7.45),V(xf,12.1),V(xf,zo),V(xm0,zo),V(xm0,FAIXA_MILTON_Z),V(xm1,FAIXA_MILTON_Z),V(xm1,zo),V(RUA_FIM,zo)];
-          esperas=[{n:pts.length-3,ok:felicaLivre,faixa:'felice'},{n:pts.length-7,ok:miltonLivre,faixa:'milton'}]; g.position.set(-28.0,0,-40); }
+          esperas=[{n:pts.length-3,ok:okF,faixa:fxF},{n:pts.length-7,ok:miltonLivre,faixa:'milton'}]; g.position.set(-28.0,0,-40); }
         else { pts=[V(RUA_FIM,zo),V(xm1,zo),V(xm1,FAIXA_MILTON_Z),V(xm0,FAIXA_MILTON_Z),V(xm0,zo),V(xf,zo),V(xf,12.1),V(xf,7.45),V(xf,z),V(-28.0,z),V(-28.0,-40)];
-          g.position.set(RUA_FIM,0,zo); esperas=[{n:pts.length-3,ok:miltonLivre,faixa:'milton'},{n:pts.length-7,ok:felicaLivre,faixa:'felice'}]; } }
+          g.position.set(RUA_FIM,0,zo); esperas=[{n:pts.length-3,ok:miltonLivre,faixa:'milton'},{n:pts.length-7,ok:okF,faixa:fxF}]; } }
       PEDESTRES.push({g,caminho:pts,vel:rnd(1.3,1.8),passo:rnd(0,6),esperas}); } }
 }
 function caminhaoBR(){ const g=new THREE.Group(), rodas=[], cor=pega([0xE8433A,0x2F6FD8,0xF2F2F2,0xF2C31B,0x3CB371]);
