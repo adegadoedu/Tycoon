@@ -7599,7 +7599,10 @@ function chegarMotoboy(vg){ const v=motoComBau(), p=motoboyPessoa(); montarNaMot
     vg.v=v; vg.p={g:q,caminho:[],vel:1.5,passo:0}; vg.estado='esperando'; vg.t=rnd(14,32); };
   soltarNoTransito(v,pts,'VM'); vg.estado='chegando'; }
 function sairMotoboy(vg){ const v=vg.v; scene.remove(vg.p.g); segurar(vg.p,null); montarNaMoto(v,vg.p.g); v.aoChegar=null;
-  const x=vg.x, pts=[V3(x,Z_MOTO,0.3),V3(x+1.3,11.55,0.3,()=>TRANSITO.some(o=>o!==v&&!o.aoChegar&&o.g.position.x>x-11&&o.g.position.x<x+1.2&&o.g.position.z>9.8&&o.g.position.z<11.8)||especiais().some(g=>g.position.x>x-11&&g.position.x<x+1.2&&g.position.z>9.8&&g.position.z<11.8)),V3(x+3.2,FZ_SOBE,0.6),V3(F_X1,FZ_SOBE,1.0)];
+  const x=vg.x, casa=Math.random()<0.85?pega(ENTREGAS_CASAS):null;
+  let pts=[V3(x,Z_MOTO,0.3),V3(x+1.3,11.55,0.3,cedMoto(v,x)),V3(x+3.2,FZ_SOBE,0.6)];
+  if(casa){ pts=pts.concat([V3(casa.sx-2.4,FZ_SOBE,0.7),V3(casa.sx-1.0,11.65,0.3),V3(casa.sx,Z_MOTO,0.2)]); v.aoChegar=()=>entregarPizza(v,casa); }
+  else pts.push(V3(F_X1,FZ_SOBE,1.0));
   soltarNoTransito(v,pts,null); vg.v=null; vg.p=null; vg.estado='livre'; vg.esfria=rnd(6,14); }
 function posFila(i){ return new THREE.Vector3(14.25-0.62*i,0,13.72); }
 function atualizarMotoboys(dt){
@@ -7845,8 +7848,8 @@ function atualizarVizinhos(){
 // ---------- trânsito ----------
 const CORES_CARRO=[0xE8433A,0x2F6FD8,0xF2F2F2,0x2A2A2E,0x9AA3A8,0xF2C31B,0x3CB371,0x7A2C8F];
 const FAROL=new THREE.MeshBasicMaterial({color:0xFFF6C8}), LANTERNA=new THREE.MeshBasicMaterial({color:0xE8433A});
-function veiculoRua(){
-  const g=new THREE.Group(), rodas=[], moto=Math.random()<0.2, cor=pega(CORES_CARRO);
+function veiculoRua(soCarro){
+  const g=new THREE.Group(), rodas=[], moto=!soCarro&&Math.random()<0.2, cor=pega(CORES_CARRO);
   if(moto){
     contorno(malha(geoArred(1.0,0.35,0.3,0.1),toon(cor),g,0,0.55,0),0.02);
     const p=pessoa(); p.scale.setScalar(0.8); p.position.set(-0.1,0.25,0); p.rotation.y=Math.PI/2; g.add(p);
@@ -8026,7 +8029,7 @@ function atualizarTransito(dt){
       if(Math.abs(_hd.z)<0.2) v.g.rotation.y=-Math.atan2(s*dir,dir); }
     v.rodas.forEach(w=>w.rotation.y-=dt*v.spd*3);
     v.naFelice=v.felice&&p.x>-28.6&&p.z>7.6&&p.z<12; }
-  atualizarPosto(dt); atualizarMotoboys(dt); atualizarPredios(dt);
+  atualizarPosto(dt); atualizarMotoboys(dt); atualizarPredios(dt); atualizarBairro(dt);
   FAROL.color.setHex(ehNoite(h)?0xFFF6C8:0xD9DDE0);
   tTransito-=dt;
   if(tTransito<=0){ tTransito=rnd(0.9,2.2)/Math.max(0.35,mov);
@@ -8182,20 +8185,20 @@ const CMT={zA:21.2,xB:-16.6};
 // ---------- quem anda por lá ----------
 const roupaTreino=()=>montarPop({pele:pega(POP_PELES),cabelo:pega(['curto','coque','cacheado','careca','bone']),corCab:pega(POP_CABELOS),estilo:'blusa',
   roupa:pega([0xF28C28,0x2F8FD8,0xE8433A,0x3CB371,0x1A1A1A,0xF06292,0x9B5DE5]),calca:pega([0x1A1A1A,0x22345A]),bermuda:Math.random()<0.7,cilios:Math.random()<0.4});
-function crianca(){ const c=pessoa(); c.scale.setScalar(0.72); const cor=pega([0xE8433A,0x2F8FD8,0xFFC93C,0x3CB371,0x9B5DE5,0xF06292]);
+function crianca(maior){ const c=pessoa(); c.scale.setScalar(maior?0.92:(Math.random()<0.35?0.86:0.72)); const cor=pega([0xE8433A,0x2F8FD8,0xFFC93C,0x3CB371,0x9B5DE5,0xF06292]);
   bloco(0.32,0.36,0.14,toon(cor),c.userData.corpo,0,0.6,-0.22,0.04,0.02); return c; }
 function novaGente(g,pts,vel,aoFim){ g.position.copy(pts[0]); scene.add(g); const p={g,caminho:pts.slice(1),vel,passo:Math.random()*6,espera:0,aoFim}; PRED.gente.push(p); return p; }
 function sumir(p){ scene.remove(p.g); p.morto=true; }
 // horários (hora do jogo, dia de verdade)
-const diaUtil=()=>diaSemana(diaAgora())<5&&!feriado(diaAgora());
-function fluxoAcademia(h){ const ds=diaSemana(diaAgora());
-  if(ds===6) return h>=8&&h<12?10:0;                         // domingo: só de manhã
-  if(ds===5) return h>=8&&h<14?7:0;                          // sábado até 14h
-  if(h<6||h>=23) return 0; return (h<9||(h>=17&&h<21))?4:11; }   // pico cedo e no fim do dia
-const escolaEntrada=h=>diaUtil()&&((h>=6.7&&h<7.15)||(h>=12.65&&h<13.1));
+const TESTE_BAIRRO=(()=>{ try{ const m=location.search.match(/[?&]bairro=(util|sab|dom)/); return m?m[1]:null; }catch(e){ return null; } })();
+const dsBairro=()=>TESTE_BAIRRO==='util'?2:TESTE_BAIRRO==='sab'?5:TESTE_BAIRRO==='dom'?6:diaSemana(diaAgora());
+let _duT=-1e9,_duV=true;
+const diaUtil=()=>{ if(TESTE_BAIRRO) return TESTE_BAIRRO==='util'; const n=performance.now(); if(n-_duT>1000){ _duT=n; _duV=diaSemana(diaAgora())<5&&!feriado(diaAgora()); } return _duV; };
+function fluxoAcademia(h){ return 1; }   // aberta 24 horas: o movimento de verdade vem do módulo do bairro
+const escolaEntrada=h=>diaUtil()&&((h>=6.7&&h<7.15)||(h>=12.65&&h<13.1)||(h>=18.7&&h<19.15));
 const escolaPais=h=>diaUtil()&&((h>=11.55&&h<12.2)||(h>=17.05&&h<17.7));
-const escolaSaida=h=>diaUtil()&&((h>=11.8&&h<12.25)||(h>=17.3&&h<17.75));
-const lojaAberta=h=>{ const ds=diaSemana(diaAgora()); if(ds===6||feriado(diaAgora())) return false; return ds===5?(h>=9&&h<13):(h>=9&&h<18); };
+const escolaSaida=h=>diaUtil()&&((h>=11.8&&h<12.25)||(h>=17.3&&h<17.75)||(h>=22.1&&h<22.55));
+const lojaAberta=h=>{ const ds=dsBairro(); if(ds===6||(!TESTE_BAIRRO&&feriado(diaAgora()))) return false; return ds===5?(h>=9&&h<13):(h>=9&&h<18); };
 const ladoRua=()=>({x:RUA_FIM-rnd(0,1.5),z0:null});
 const ladoEscola=()=>({x:RUA_FIM+7+rnd(0,2),z0:null});   // a escola fica no fim da rua: o pessoal vem de depois dela   // vêm do alto do bairro, pela calçada (sem cruzar entrada de carro)
 function caminhoCalcada(lado,z,xAlvo){ const V=(x,zz)=>new THREE.Vector3(x,0,zz); return lado.z0!=null?[V(lado.x,lado.z0),V(lado.x,z),V(xAlvo,z)]:[V(lado.x,z),V(xAlvo,z)]; }
@@ -8208,23 +8211,17 @@ function atualizarPredios(dt){
     Lj.fundo.material=noite?Lj.fundoNoite:Lj.fundoDia; Lj.vidros.forEach(v=>v.material=noite?Lj.vidroNoite:Lj.vidroDia); Lj.lamp.color.setHex(noite||lojaAb?0xFFE27A:0xD9D4C4);
     E.jan.color.setHex(noite?0x3A4248:0x7FA3B5); }
   // academia: esteiras e halteres
-  const nEst=!acadAberta?0:(fl<=4?3:(h%2<1?2:1));
+  const nEst=Math.min(3,BAIRRO.acad.dentro);
   A.esteiras.forEach((e,i)=>{ e.p.visible=i<nEst; if(!e.p.visible) return; e.fase+=dt*13; const s=Math.sin(e.fase), u=e.p.userData;
     u.pE.rotation.x=s*0.7; u.pD.rotation.x=-s*0.7; u.bE.rotation.x=-s*0.6; u.bD.rotation.x=s*0.6; u.corpo.position.y=Math.abs(s)*0.05; });
-  A.halter.visible=acadAberta; if(acadAberta){ const u=A.halter.userData, k=(Math.sin(performance.now()/650)+1)/2; u.bE.rotation.x=u.bD.rotation.x=-0.2-k*1.7; }
-  // academia: alunos chegando e saindo pela calçada da Carlos Marques Teixeira
-  PRED.tA-=dt;
-  if(PRED.tA<=0){ PRED.tA=fl?rnd(fl*0.7,fl*1.3):8;
-    if(fl&&nVivos<26){ const zz=56, V=(x,z)=>new THREE.Vector3(x,0,z);
-      if(Math.random()<0.5) novaGente(roupaTreino(),[V(A.calcX,zz),V(A.calcX,A.fora.z),A.fora.clone(),A.porta.clone()],rnd(1.3,1.7),sumir);
-      else novaGente(roupaTreino(),[A.porta.clone(),A.fora.clone(),V(A.calcX,A.fora.z),V(A.calcX,zz)],rnd(1.2,1.6),sumir); } }
+  const halt=BAIRRO.acad.dentro>=4; A.halter.visible=halt; if(halt){ const u=A.halter.userData, k=(Math.sin(performance.now()/650)+1)/2; u.bE.rotation.x=u.bD.rotation.x=-0.2-k*1.7; }
   // escola: portão abre nos horários de entrada e saída
-  const portaoAb=escolaEntrada(h)||escolaSaida(h)||escolaPais(h);
+  const portaoAb=escolaPortao(h);
   E.aberto+=((portaoAb?1:0)-E.aberto)*Math.min(1,dt*2); E.folhas.forEach(f=>f.piv.rotation.y=f.l*1.45*E.aberto);
   PRED.tE-=dt;
   if(PRED.tE<=0&&nVivos<26){ PRED.tE=rnd(1.6,3.2);
     if(escolaEntrada(h)){   // criança chega (às vezes com um adulto), entra, e o adulto vai embora
-      const lado=ladoEscola(), sozinha=Math.random()<0.3, k=crianca(), zk=12.75;
+      const lado=ladoEscola(), sozinha=Math.random()<0.3||h>=18, k=crianca(h>=18), zk=12.75;
       novaGente(k,caminhoCalcada(lado,zk,E.gate+rnd(-0.3,0.3)).concat(E.entrar.map(v=>v.clone())),1.35,sumir);
       if(!sozinha){ const a=pessoa(), za=13.2, pts=caminhoCalcada(lado,za,E.gate+0.6).concat([new THREE.Vector3(E.gate+0.6,0,13.75)]);
         novaGente(a,pts,1.35,p=>{ p.espera=rnd(1.5,3); p.depois=()=>{ p.caminho=caminhoCalcada(lado,za,E.gate+0.5).reverse(); p.aoFim=sumir; }; }); } }
@@ -8232,19 +8229,13 @@ function atualizarPredios(dt){
       const lado=ladoEscola(), a=pessoa(), za=13.1, xw=E.gate+(Math.random()<0.5?-1:1)*rnd(1.2,3.2), pts=caminhoCalcada(lado,za,xw).concat([new THREE.Vector3(xw,0,13.7)]);
       const p=novaGente(a,pts,rnd(1.2,1.5),p=>{ p.parado=true; p.g.rotation.y=0; }); p.esperaFilho=true; p.lado=lado; }
     else if(escolaSaida(h)){   // criança sai e vai com quem estava esperando
-      const pai=PRED.gente.find(p=>p.esperaFilho&&p.parado&&!p.morto&&!p.comFilho), k=crianca();
+      const pai=PRED.gente.find(p=>p.esperaFilho&&p.parado&&!p.morto&&!p.comFilho), k=crianca(h>=18);
       const lado=pai?pai.lado:ladoEscola(), xk=pai?pai.g.position.x+0.45:E.gate;
       const kp=novaGente(k,E.entrar.map(v=>v.clone()).reverse().concat([new THREE.Vector3(xk,0,13.4)],caminhoCalcada(lado,12.75,xk).reverse()),1.3,sumir);
       if(pai){ pai.comFilho=true; const xp=pai.g.position.x;
         pai.espera=(0.8+1.3+3.1+Math.hypot(xk-E.gate,0.9))/1.3; pai.parado=false; pai.depois=()=>{ pai.caminho=[new THREE.Vector3(xp,0,13.1)].concat(caminhoCalcada(lado,13.1,xp).reverse()); pai.vel=1.3; pai.aoFim=sumir; }; } } }
   // quem ainda esperava quando o horário acabou vai embora sozinho
   if(!escolaPais(h)&&!escolaSaida(h)) PRED.gente.forEach(p=>{ if(p.esperaFilho&&p.parado&&!p.morto){ p.parado=false; p.caminho=caminhoCalcada(p.lado,13.1,p.g.position.x).reverse(); p.aoFim=sumir; } });
-  // loja de luminárias: um cliente de vez em quando
-  PRED.tL-=dt;
-  if(PRED.tL<=0){ PRED.tL=rnd(14,30);
-    if(lojaAb&&nVivos<26){ const lado=ladoRua(), z=6.5, a=pessoa();
-      novaGente(a,caminhoCalcada(lado,z,Lj.fora.x).concat([Lj.fora.clone(),Lj.porta.clone()]),rnd(1.2,1.5),p=>{ p.g.visible=false; p.espera=rnd(18,40);
-        p.depois=()=>{ p.g.visible=true; p.caminho=[Lj.fora.clone()].concat(caminhoCalcada(ladoRua(),z,Lj.fora.x).reverse()); p.aoFim=sumir; }; }); } }
   // andar
   for(const p of PRED.gente){
     if(p.morto) continue;
@@ -8254,6 +8245,265 @@ function atualizarPredios(dt){
   }
   if(PRED.gente.some(p=>p.morto)) PRED.gente=PRED.gente.filter(p=>!p.morto);
 }
+// ================= Movimento do bairro =================
+// Escola, academia, loja de luminárias, lojinhas da Felice e entregas da pizzaria.
+// Tudo segue a hora do jogo e o dia da semana de verdade. Para testar sem esperar o relógio:
+// abra o jogo com ?bairro=util (dia de semana), ?bairro=sab ou ?bairro=dom.
+const BAIRRO={atores:[],tm:[],pronto:false,off:false,erros:0,
+  acad:{vagas:[],dentro:0,t:2,inst:[],semeado:false},
+  esc:{tCar:5,tProf:2,tFam:4,carro:null,rec:'',guarda:null,fams:0},
+  luz:{t:4,staff:[],ini:false},
+  lojas:[]};
+const LIM_ATORES=()=>graficoAlto()?34:20;
+const nAt=()=>{ let n=0; for(const a of BAIRRO.atores) if(a.g.visible&&!a.fixo) n++; return n; };   // só quem está à vista pesa no limite
+const depois=(seg,fn)=>{ BAIRRO.tm.push({t:seg,fn}); };
+
+// ---------- mini roteiro: cada pessoa segue uma lista de passos ----------
+// passo: {pos, y, rot, vis, vel, interno, item, ir:[pontos], espera:s|fn, fn:a=>...}
+function ator(g,passos,opc){
+  const a=Object.assign({g,passos:passos.slice(),caminho:[],vel:1.4,passo:Math.random()*6,espera:0,fim:false},opc||{});
+  if(!g.parent) scene.add(g);
+  BAIRRO.atores.push(a); proxPasso(a); return a; }
+function proxPasso(a){
+  const s=a.passos.shift(); if(!s){ a.fim=true; return; }
+  const g=a.g;
+  if(s.pos) g.position.copy(s.pos);
+  if(s.y!=null) g.position.y=s.y;
+  if(s.rot!=null) g.rotation.y=s.rot;
+  if(s.vis!=null) g.visible=s.vis;
+  if(s.vel) a.vel=s.vel;
+  if(s.interno!=null) a.interno=s.interno;
+  if(s.item!==undefined) segurar(g,s.item?s.item():null);
+  if(s.ir) a.caminho=s.ir.map(p=>p.clone());
+  if(s.espera!=null) a.espera=typeof s.espera==='function'?s.espera():s.espera;
+  if(s.fn) s.fn(a); }
+function atualizarAtores(dt){
+  const L=BAIRRO.atores;
+  for(let i=0;i<L.length;i++){ const a=L[i]; if(a.fim) continue;
+    if(a.espera>0){ a.espera-=dt; if(!a.livre){ const u=a.g.userData; u.pE.rotation.x=u.pD.rotation.x=0; u.corpo.position.y=0; } if(a.espera<=0) proxPasso(a); continue; }
+    if(a.caminho.length){ if(mover(a,dt)) proxPasso(a); } else proxPasso(a); }
+  for(let i=L.length-1;i>=0;i--){ const a=L[i]; if(a.fim){ if(!a.mantem&&a.g.parent) a.g.parent.remove(a.g); L.splice(i,1); } } }
+// ficar zanzando dentro de um retângulo (pátio da escola, salão da academia, loja...)
+function iniciarVagar(a,rect,seg,vel){ a.rect=rect; a.tFim=performance.now()/1000+seg; a.vVagar=vel; a.passos.unshift({fn:vagarStep}); }
+function vagarStep(a){
+  if(performance.now()/1000>=a.tFim) return;
+  const r=a.rect;
+  a.passos.unshift({fn:vagarStep}); a.passos.unshift({espera:()=>rnd(0.3,2.2)}); a.passos.unshift({ir:[V0(rnd(r.x0,r.x1),rnd(r.z0,r.z1))],vel:a.vVagar}); }
+const itemCaixa=(w,h,d,cor)=>()=>{ const g=new THREE.Group(); contorno(malha(geoA(w,h,d,0.03),tc(cor),g,0,0,0),0.01); return g; };
+
+// ---------- carros do bairro (entram no trânsito de verdade) ----------
+function brLivre(){ const ini=V3(BR_SUL[1],BR_Z1); return !TRANSITO.some(o=>o.g.position.distanceTo(ini)<9); }
+function lancar(v,pts,manobra,aoChegar,felice){ v.aoChegar=aoChegar||null; soltarNoTransito(v,pts,manobra||null); v.felice=!!felice; return v; }
+
+// ---------- pessoas ----------
+function popProfessor(){ const fem=Math.random()<0.55, cab=fem?pega(['coque','cacheado','curto']):pega(['curto','curto','careca']);
+  return montarPop({pele:pega(POP_PELES),cabelo:cab,corCab:pega(POP_CABELOS),estilo:pega(['camisa','polo','blusa']),roupa:pega([0x1E2E55,0xF5F5F5,0x8E4A6B,0x2F7D3B,0xC9A06A,0x3A6FB0]),
+    calca:pega([0x1A1A1A,0x22345A,0x5B4636]),cinto:true,oculos:Math.random()<0.35,cilios:fem&&cab==='coque',item:Math.random()<0.5?'prancheta':null}); }
+
+// ================= Academia (24 horas) =================
+const ACAD_X_CAL=-18.8, ACAD_X_CARRO=-16.0, ACAD_X_FAIXA=-17.4;
+function intervaloAcademia(h){ const ds=dsBairro();
+  if(h>=22||h<5) return rnd(26,42);
+  if(ds===6) return h>=8&&h<13?rnd(9,15):rnd(20,32);
+  if(ds===5) return h>=8&&h<15?rnd(9,15):rnd(18,30);
+  if(h<9||(h>=17&&h<21)) return rnd(5,9);
+  return rnd(11,18); }
+const instrPresente=(i,h)=>{ if(i===2) return true; const ds=dsBairro(); if(ds===6) return h>=8&&h<13; if(ds===5) return h>=7&&h<15; return h>=6&&h<22; };
+function rotaAcadIda(vaga){ const xb=BR_SUL[1], zp=vaga.z, z0=Math.max(zp-3.9,24.4), pts=[V3(xb,BR_Z1,1.4),V3(xb,34,1.2),V3(xb,26.4,0.7)];
+  curva(V3(xb,26.4),V3(xb,21.95),V3(xb+2.9,21.95),8,0.5).forEach(p=>pts.push(p));
+  pts.push(V3(-20.5,21.95,0.7));
+  curva(V3(-20.5,21.95),V3(ACAD_X_FAIXA,21.95),V3(ACAD_X_FAIXA,24.2),8,0.45).forEach(p=>pts.push(p));
+  pts.push(V3(ACAD_X_FAIXA,z0,0.5));
+  for(let i=1;i<=5;i++){ const t=i/5, s=t*t*(3-2*t); pts.push(V3(ACAD_X_FAIXA+(ACAD_X_CARRO-ACAD_X_FAIXA)*s,z0+(zp-0.4-z0)*t,0.4)); }
+  pts.push(V3(ACAD_X_CARRO,zp,0.2)); return pts; }
+function rotaAcadVolta(vaga){ const zp=vaga.z, pts=[V3(ACAD_X_CARRO,zp,0.3)];
+  for(let i=1;i<=5;i++){ const t=i/5, s=t*t*(3-2*t); pts.push(V3(ACAD_X_CARRO+(ACAD_X_FAIXA-ACAD_X_CARRO)*s,zp+3.6*t,0.45)); }
+  pts.push(V3(ACAD_X_FAIXA,zp+7,0.8),V3(ACAD_X_FAIXA,58,1.0)); return pts; }
+function sairCarroAcad(vaga){ const v=vaga.v; if(!v){ vaga.ocupada=false; return; }
+  vaga.v=null; lancar(v,rotaAcadVolta(vaga),null,null,false); depois(3.5,()=>{ vaga.ocupada=false; }); }
+// um aluno: chega a pé ou de carro, treina um tempo e vai embora
+function academiaVisita(inicial,vagaIni){
+  const A=PRED.acad, ac=BAIRRO.acad; let vaga=vagaIni||null;
+  if(!inicial&&Math.random()<0.5){ const l=ac.vagas.filter(x=>!x.ocupada); if(l.length&&brLivre()) vaga=pega(l); }
+  const tempo=rnd(70,200), g=roupaTreino(), porta=A.porta.clone(), fora=A.fora.clone(), cal=z=>V0(ACAD_X_CAL,z);
+  const ida=vaga?[V0(ACAD_X_CARRO-0.85,vaga.z),cal(vaga.z),fora.clone(),porta.clone()]:[V0(ACAD_X_CAL,56+rnd(0,2)),fora.clone(),porta.clone()];
+  const volta=vaga?[fora.clone(),cal(vaga.z),V0(ACAD_X_CARRO-0.85,vaga.z)]:[fora.clone(),V0(ACAD_X_CAL,58)];
+  const dentro=[{vis:false},{fn:()=>{ ac.dentro++; }},{espera:tempo},{fn:()=>{ ac.dentro=Math.max(0,ac.dentro-1); }},{pos:porta.clone()},{vis:true},{ir:volta,vel:rnd(1.3,1.7)}];
+  if(vaga) dentro.push({vis:false},{fn:()=>sairCarroAcad(vaga)});
+  const andar=[{pos:ida[0]},{vis:true,vel:rnd(1.3,1.7)},{ir:ida.slice(1)}].concat(dentro);
+  if(inicial){
+    if(vaga){ const v=veiculoRua(true); v.g.position.set(ACAD_X_CARRO,0,vaga.z); v.g.rotation.y=-Math.PI/2; scene.add(v.g); vaga.v=v; vaga.ocupada=true; }
+    ator(g,[{vis:false},{pos:porta.clone()}].concat(dentro)); return; }
+  if(vaga){ const v=veiculoRua(true); vaga.ocupada=true; vaga.v=v;
+    lancar(v,rotaAcadIda(vaga),null,()=>{ ator(g,andar); },false); }
+  else ator(g,andar); }
+function atualizarAcademiaB(dt,h){
+  const ac=BAIRRO.acad;
+  if(!ac.semeado){ ac.semeado=true; const n=h>=22||h<5?1:(dsBairro()===6?2:3);
+    ac.vagas.slice().sort(()=>Math.random()-0.5).slice(0,n).forEach(vg=>academiaVisita(true,vg)); }
+  ac.t-=dt;
+  if(ac.t<=0){ ac.t=intervaloAcademia(h)*(graficoAlto()?1:1.6); if(nAt()<LIM_ATORES()-2) academiaVisita(false); }
+  ac.inst.forEach((a,i)=>{ a.g.visible=instrPresente(i,h); }); }
+
+// ================= Escola =================
+const ESC_ZM=14.3, ESC_STOP_X=48.6, ESC_UC=50.35;
+const escolaAula=h=>diaUtil()&&((h>=7.1&&h<11.9)||(h>=13.1&&h<17.4)||(h>=19.1&&h<22.2));
+const escolaProfChega=h=>diaUtil()&&((h>=6.1&&h<6.75)||(h>=12.1&&h<12.7)||(h>=18.1&&h<18.7));
+const escolaProfSai=h=>diaUtil()&&((h>=12.1&&h<12.55)||(h>=17.5&&h<18.05)||(h>=22.4&&h<22.9));
+const escolaFamilia=h=>dsBairro()>=5&&h>=9&&h<17;   // sábado e domingo: Escola da Família
+const escolaRecreio=h=>{ if(!diaUtil()) return 0; if(h>=9.5&&h<9.9) return 9.9; if(h>=15.2&&h<15.6) return 15.6; return 0; };
+const escolaPortao=h=>escolaEntrada(h)||escolaSaida(h)||escolaPais(h)||escolaProfChega(h)||escolaProfSai(h)||escolaFamilia(h);
+const RECT_PATIO={x0:50.9,x1:53.4,z0:19.8,z1:24.5};
+const dentroEscola=()=>PRED.esc.entrar.map(v=>v.clone());
+function professorChega(){ const E=PRED.esc, lado=ladoEscola(), z=12.75+rnd(0,0.5), pts=caminhoCalcada(lado,z,E.gate+rnd(-0.4,0.4)).concat(dentroEscola());
+  ator(popProfessor(),[{pos:pts[0]},{vis:true,vel:rnd(1.3,1.6)},{ir:pts.slice(1)},{vis:false}]); }
+function professorSai(){ const E=PRED.esc, ini=dentroEscola().reverse(), x=RUA_FIM+8+rnd(0,2);
+  ator(popProfessor(),[{vis:false},{pos:ini[0]},{vis:true,vel:rnd(1.3,1.6)},{ir:ini.slice(1).concat([V0(E.gate,13.4),V0(E.gate+rnd(-0.3,0.3),12.9),V0(x,12.9)])}]); }
+// pais e professores de carro: o carro vem pela Felice, para um instante na frente da escola, faz o retorno no fim da rua e vai embora
+function carroEscola(modo,quem){
+  const E=PRED.esc, S_=BAIRRO.esc;
+  if(S_.carro||!brLivre()||nAt()>LIM_ATORES()-4) return false;
+  const v=veiculoRua(true), sv={chegou:false,liberar:false};
+  const chegou=()=>{ const sx=v.g.position.x+0.5, q=quem();
+    if(modo==='deixar'){ ator(q,[{pos:V0(sx-0.1,11.6)},{vis:true,vel:1.5},{espera:0.5},{ir:[V0(sx,12.6),V0(E.gate+rnd(-0.3,0.3),12.9),V0(E.gate,13.6)].concat(dentroEscola())},{vis:false}]); depois(1.5,()=>{ sv.liberar=true; }); }
+    else { ator(q,[{pos:V0(E.gate,16.0)},{vis:true,vel:1.8},{ir:[V0(E.gate,13.4),V0(sx+0.2,12.6),V0(sx,11.7)]},{vis:false},{fn:()=>{ sv.liberar=true; }}]); } };
+  const stop=V3(ESC_STOP_X,FZ_SOBE,0.3,()=>{ if(!sv.chegou){ sv.chegou=true; chegou(); } return !sv.liberar; });
+  const U=[]; for(let i=1;i<=8;i++){ const th=Math.PI*i/8; U.push(V3(ESC_UC+1.025*Math.sin(th),9.775+1.025*Math.cos(th),0.35)); }
+  U[0].ced=()=>{ v.manobra='D'; v.entrou=false; v.jaDentro=false; return false; };
+  const pts=R.brParaFelice().concat([V3(ESC_STOP_X-5,FZ_SOBE,0.7),stop],U,[V3(ESC_UC-3.5,FZ_DESCE,0.8)],R.feliceParaBR());
+  lancar(v,pts,'S',null,true); S_.carro=v; return true; }
+function recreio(fim){
+  const E=PRED.esc, ini=dentroEscola().reverse().slice(0,3), seg=Math.max(15,(fim-horaAgora())*SEG_HORA-8), volta=ini.slice().reverse();
+  const n=Math.max(0,Math.min(8,LIM_ATORES()-nAt()-4));
+  const mk=(prof,i)=>{ const g=prof?popProfessor():crianca(false);
+    ator(g,[{vis:false},{pos:ini[0]},{espera:i*0.6},{vis:true},{ir:[ini[1],ini[2],V0(rnd(RECT_PATIO.x0,RECT_PATIO.x1),rnd(RECT_PATIO.z0,RECT_PATIO.z1))],vel:1.5},
+      {fn:a=>iniciarVagar(a,RECT_PATIO,seg,prof?0.7:rnd(1.6,2.4))},{ir:volta.map(p=>p.clone()),vel:1.4},{vis:false}]); };
+  for(let i=0;i<n;i++) mk(false,i);
+  for(let i=0;i<2;i++) mk(true,i+1); }
+function familiaEscola(){
+  const E=PRED.esc, S_=BAIRRO.esc, lado=ladoEscola(), z=12.9, ad=pessoa(), k=crianca(false), seg=rnd(60,150);
+  S_.fams++; const fim=()=>{ S_.fams=Math.max(0,S_.fams-1); };
+  [ad,k].forEach((g,i)=>{ const dx=i?0.5:0, gx=E.gate+dx*0.6;
+    ator(g,[{pos:V0(lado.x+dx,z)},{vis:true,vel:rnd(1.2,1.5)},{ir:[V0(gx,z),V0(gx,13.7),V0(gx,15.6)]},{fn:a=>iniciarVagar(a,RECT_PATIO,seg,i?1.6:0.8)},
+      {ir:[V0(gx,15.6),V0(gx,13.7),V0(gx,z),V0(lado.x,z)]},{fn:i?fim:null}]); }); }
+function guardaEscola(dt,h,noite){
+  const G=BAIRRO.esc.guarda; if(!G) return;
+  const portaria=escolaPortao(h), ronda=!portaria&&(h>=22.9||h<5.8), quer=portaria?'posto':ronda?'ronda':'oculto';
+  if(G.est!==quer){ G.est=quer; G.g.visible=quer!=='oculto'; G.caminho=[]; G.lanterna.visible=quer==='ronda';
+    if(quer==='posto'){ G.g.position.set(53.1,0,15.2); G.g.rotation.y=Math.PI; } else if(quer==='ronda') G.g.position.set(52.4,0,15.6); }
+  if(quer==='ronda'){ if(!G.caminho.length) G.caminho=[V0(53.1,16.0),V0(53.2,23.8),V0(51.2,24.3),V0(51.0,20.6),V0(52.4,15.6)]; mover(G,dt); } }
+function atualizarEscolaB(dt,h,noite){
+  const E=PRED.esc, S_=BAIRRO.esc;
+  E.jan.color.setHex(noite?(escolaAula(h)?0xFFE6A0:0x3A4248):0x7FA3B5);   // janelas acesas só com aula à noite
+  if(S_.carro&&!TRANSITO.includes(S_.carro)) S_.carro=null;
+  S_.tProf-=dt;
+  if(S_.tProf<=0){ S_.tProf=rnd(7,14); if(nAt()<LIM_ATORES()-3){ if(escolaProfChega(h)) professorChega(); if(escolaProfSai(h)) professorSai(); } }
+  S_.tCar-=dt;
+  if(S_.tCar<=0){ S_.tCar=rnd(14,28);
+    if(escolaEntrada(h)) carroEscola('deixar',()=>crianca(h>=18)); else if(escolaProfChega(h)) carroEscola('deixar',popProfessor);
+    else if(escolaSaida(h)) carroEscola('buscar',()=>crianca(h>=18)); else if(escolaProfSai(h)) carroEscola('buscar',popProfessor); }
+  const fimRec=escolaRecreio(h), chaveRec=fimRec+'|'+diaAgora();
+  if(fimRec&&S_.rec!==chaveRec){ S_.rec=chaveRec; recreio(fimRec); }
+  S_.tFam-=dt;
+  if(S_.tFam<=0){ S_.tFam=rnd(14,26); if(escolaFamilia(h)&&S_.fams<3&&nAt()<LIM_ATORES()-3) familiaEscola(); }
+  guardaEscola(dt,h,noite); }
+
+// ================= Loja de luminárias =================
+const LJ_BROWSE=[[-2.4,0.3],[-1.2,0.6],[0.2,0.1],[1.6,0.5],[-0.5,-0.7],[2.3,0.2]];
+function clienteLuminarias(){
+  const Lj=PRED.loja, lw=(x,z)=>V0(Lj.g.position.x+x,Lj.g.position.z+z), lado=ladoRua(), g=pessoa();
+  const ida=caminhoCalcada(lado,6.5,Lj.fora.x).concat([Lj.fora.clone(),Lj.porta.clone()]);
+  const n=2+Math.floor(Math.random()*3), pool=LJ_BROWSE.slice().sort(()=>Math.random()-0.5), comp=Math.random()<0.5;
+  const passos=[{pos:ida[0]},{vis:true,vel:rnd(1.2,1.5)},{ir:ida.slice(1)},{y:0.06,interno:true,vel:1.0}];
+  for(let i=0;i<n;i++) passos.push({ir:[lw(pool[i][0],pool[i][1])]},{espera:()=>rnd(1.5,4)});
+  passos.push({ir:[Lj.porta.clone()],vel:1.3},{y:0,interno:false},{item:comp?itemCaixa(0.26,0.2,0.2,0xE9C46A):null},{ir:ida.slice().reverse().slice(1),vel:rnd(1.2,1.5)});
+  ator(g,passos); }
+const LJ_STAFF=[{roupa:0xF2C31B,rect:{x0:-2.9,x1:-0.4,z0:-0.4,z1:0.7},ini:8.6},{roupa:0x2B3138,rect:{x0:0.3,x1:2.7,z0:-0.5,z1:0.6},ini:8.75},{roupa:0x1E2E55,camisa:true,rect:{x0:-2.5,x1:-1.3,z0:-1.75,z1:-1.35},ini:8.5}];
+function staffLum(s,chega){
+  const Lj=PRED.loja, g=s.mk(), lado=ladoRua(), ida=caminhoCalcada(lado,6.5,Lj.fora.x).concat([Lj.fora.clone(),Lj.porta.clone()]);
+  if(chega) ator(g,[{pos:ida[0]},{vis:true,vel:rnd(1.2,1.5)},{ir:ida.slice(1)},{vis:false},{fn:()=>{ s.est='dentro'; s.a.g.visible=true; }}]);
+  else ator(g,[{vis:false},{pos:Lj.porta.clone()},{vis:true,vel:rnd(1.2,1.5)},{ir:ida.slice().reverse().slice(1)},{fn:()=>{ s.est='fora'; }}]); }
+function atualizarLuminariasB(dt,h){
+  const LS=BAIRRO.luz, ds=dsBairro(), util=diaUtil(), sab=ds===5&&(!!TESTE_BAIRRO||!feriado(diaAgora()));
+  const base=(util&&h>=8.5&&h<18.35)||(sab&&h>=8.5&&h<13.35);
+  LS.staff.forEach((s,i)=>{
+    const q=base&&!(util&&((i===1&&h>=12.0&&h<12.9)||(i===0&&h>=13.0&&h<13.9)));
+    if(!LS.ini){ s.est=q?'dentro':'fora'; s.a.g.visible=q; return; }
+    if(q&&s.est==='fora'){ s.est='vindo'; staffLum(s,true); }
+    else if(!q&&s.est==='dentro'){ s.est='indo'; s.a.g.visible=false; staffLum(s,false); } });
+  LS.ini=true;
+  LS.t-=dt;
+  if(LS.t<=0){ LS.t=rnd(8,18)*(graficoAlto()?1:1.5); if(lojaAberta(h)&&nAt()<LIM_ATORES()-2) clienteLuminarias(); } }
+
+// ================= Casa de Salgados, Sacolão e Casa de Ração =================
+// A câmera vê o fundo destas lojas (com a porta marrom): a clientela entra por ali, por uma calçadinha nos fundos.
+const Z_FUNDO=19.15, Z_PORTA=18.5;
+function clienteLoja(L){
+  const g=pessoa(), oeste=Math.random()<0.55, xs=L.xd+rnd(-0.15,0.15);
+  const entra=oeste?[V0(-28.2,Z_FUNDO),V0(xs,Z_FUNDO),V0(xs,Z_PORTA)]:[V0(-18.9,44),V0(-18.9,23.2),V0(-18.9,Z_FUNDO),V0(xs,Z_FUNDO),V0(xs,Z_PORTA)];
+  const sai=Math.random()<0.5?[V0(xs,Z_FUNDO),V0(-28.2,Z_FUNDO)]:[V0(xs,Z_FUNDO),V0(-18.9,Z_FUNDO),V0(-18.9,23.2),V0(-18.9,44)];
+  ator(g,[{pos:entra[0]},{vis:true,vel:rnd(1.2,1.6)},{ir:entra.slice(1)},{vis:false},{espera:L.tempo},{pos:V0(xs,Z_PORTA)},{vis:true},{item:Math.random()<0.8?L.item:null},{ir:sai,vel:rnd(1.2,1.6)}]); }
+function cicloDono(a){
+  const L=a.loja, h=horaAgora();
+  if(!(h>=L.abre&&h<L.fecha-0.2)){ a.g.visible=false; a.passos.push({espera:6},{fn:cicloDono}); return; }
+  a.passos.push({pos:V0(L.xd,Z_PORTA)},{vis:true},{ir:[V0(L.xd+1.0,Z_FUNDO)],vel:0.9},{rot:0},{espera:()=>rnd(10,28)},{ir:[V0(L.xd,Z_PORTA)],vel:0.9},{vis:false},{espera:()=>rnd(12,40)},{fn:cicloDono}); }
+function atualizarLojasB(dt,h){
+  BAIRRO.lojas.forEach(L=>{ L.t-=dt;
+    if(L.t<=0){ L.t=L.freq(h)*rnd(0.7,1.3)*(graficoAlto()?1:1.5); if(h>=L.abre&&h<L.fecha-0.1&&nAt()<LIM_ATORES()-1) clienteLoja(L); } }); }
+
+// ---------- preparação (uma vez só) ----------
+function iniciarBairro(){
+  BAIRRO.pronto=true;
+  // calçadinha nos fundos das três lojas
+  malha(new THREE.BoxGeometry(14.2,0.1,1.0),toon(0xD8D2C4),scene,-20.8,0.0,19.1,false).receiveShadow=true;
+  // academia: vagas junto ao meio-fio e quem trabalha lá dentro
+  [28.0,31.2,34.4,37.6,40.8,44.0].forEach(z=>BAIRRO.acad.vagas.push({z,ocupada:false,v:null}));
+  const A=PRED.acad;
+  [[0xF28C28,-2.6,-0.6,{x0:-3.2,x1:0.6,z0:-1.3,z1:0.7},0.9],[0x2F8FD8,1.2,0.2,{x0:-0.5,x1:3.0,z0:-1.2,z1:0.7},0.9],[0x1E2226,3.5,0.5,{x0:3.0,x1:4.0,z0:0.2,z1:1.1},0.5]].forEach(([roupa,x,z,rect,vel])=>{
+    const p=montarPop({pele:pega(POP_PELES),cabelo:pega(['curto','coque','bone']),corCab:pega(POP_CABELOS),estilo:'polo',roupa,calca:0x1A1A1A,bermuda:roupa!==0x1E2226});
+    p.position.set(x,0.06,z); p.visible=false; A.g.add(p);
+    BAIRRO.acad.inst.push(ator(p,[{fn:a=>iniciarVagar(a,rect,Infinity,vel)}],{fixo:true,interno:true})); });
+  // luminárias: balcão e funcionários (os mesmos uniformes saem e entram pela porta)
+  const Lj=PRED.loja;
+  bloco(1.7,0.9,0.5,toon(0x8A6A4A),Lj.g,-1.9,0.51,-1.05,0.03,0.02);
+  LJ_STAFF.forEach(cfg=>{
+    const look={pele:pega(POP_PELES),cabelo:pega(['curto','coque','cacheado']),corCab:pega(POP_CABELOS)};
+    const mk=()=>montarPop(Object.assign({estilo:cfg.camisa?'camisa':'polo',roupa:cfg.roupa,calca:0x1A1A1A,cinto:!!cfg.camisa,item:cfg.camisa?'prancheta':null},look));
+    const p=mk(); p.position.set((cfg.rect.x0+cfg.rect.x1)/2,0.06,(cfg.rect.z0+cfg.rect.z1)/2); p.visible=false; Lj.g.add(p);
+    const s={mk,est:'fora'}; s.a=ator(p,[{fn:a=>iniciarVagar(a,cfg.rect,Infinity,0.8)}],{fixo:true,interno:true}); BAIRRO.luz.staff.push(s); });
+  // escola: vigia
+  const g=montarPop({pele:pega(POP_PELES),cabelo:'bone',corCab:0x1E2E55,estilo:'polo',roupa:0x1E2E55,calca:0x22345A,cinto:true});
+  const lanterna=bloco(0.07,0.07,0.1,new THREE.MeshBasicMaterial({color:0xFFE98A}),g.userData.bD,0,-0.3,0.06); lanterna.visible=false;
+  g.visible=false; scene.add(g); BAIRRO.esc.guarda={g,lanterna,est:'',caminho:[],vel:0.9,passo:0};
+  // lojinhas da Felice
+  const dono=(L)=>{ const p=montarPop({pele:pega(POP_PELES),cabelo:pega(['curto','coque','careca','bone']),corCab:pega(POP_CABELOS),estilo:'polo',roupa:L.cor,calca:0x22345A});
+    p.visible=false; ator(p,[{fn:cicloDono}],{fixo:true,loja:L,interno:true}); };
+  [{xd:-25.2-0.33*4.8,abre:7,fecha:22,cor:0xD98A1E,freq:h=>((h>=6.5&&h<9)||(h>=11.5&&h<14)||(h>=17&&h<20))?8:15,tempo:()=>rnd(8,18),item:itemCaixa(0.2,0.16,0.14,0xE9D6B0)},
+   {xd:-20.0-0.33*4.8,abre:7,fecha:20,cor:0x4F9A2E,freq:h=>((h>=8&&h<12)||(h>=16&&h<19))?9:16,tempo:()=>rnd(16,40),item:itemCaixa(0.3,0.24,0.18,0x6BBF5B)},
+   {xd:-15.3-0.33*4.2,abre:8,fecha:19,cor:0x3A6FB0,freq:()=>14,tempo:()=>rnd(14,34),item:itemCaixa(0.32,0.44,0.14,0xA0612F)}].forEach(L=>{ L.t=rnd(2,9); BAIRRO.lojas.push(L); dono(L); }); }
+function atualizarBairro(dt){
+  if(BAIRRO.off) return;
+  try{
+    if(!BAIRRO.pronto) iniciarBairro();
+    const h=horaAgora(), noite=ehNoite(h);
+    for(let i=BAIRRO.tm.length-1;i>=0;i--){ const m=BAIRRO.tm[i]; m.t-=dt; if(m.t<=0){ BAIRRO.tm.splice(i,1); m.fn(); } }
+    atualizarAcademiaB(dt,h); atualizarEscolaB(dt,h,noite); atualizarLuminariasB(dt,h); atualizarLojasB(dt,h);
+    atualizarAtores(dt);
+    BAIRRO.erros=0;
+  }catch(e){ console.error('Movimento do bairro:',e); if(++BAIRRO.erros>=5){ BAIRRO.off=true; console.error('Movimento do bairro desligado após erros repetidos.'); } } }
+
+// ---------- entrega de pizza: o motoboy sai com a caixa, para numa casa do bairro, entrega e segue viagem ----------
+const ENTREGAS_CASAS=[{sx:24.1,px:23.2},{sx:38.3,px:37.4},{sx:42.7,px:41.8}];
+function cedMoto(v,x){ return ()=>TRANSITO.some(o=>o!==v&&!o.aoChegar&&o.g.position.x>x-11&&o.g.position.x<x+1.2&&o.g.position.z>9.8&&o.g.position.z<11.8)||especiais().some(g=>g.position.x>x-11&&g.position.x<x+1.2&&g.position.z>9.8&&g.position.z<11.8); }
+function voltarMoto(v,sx){ v.aoChegar=null; soltarNoTransito(v,[V3(sx,Z_MOTO,0.3),V3(sx+1.3,11.55,0.3,cedMoto(v,sx)),V3(sx+3.2,FZ_SOBE,0.6),V3(F_X1,FZ_SOBE,1.0)],null); }
+function entregarPizza(v,casa){
+  v.g.rotation.y=0; const q=descerDaMoto(v);
+  if(!q){ voltarMoto(v,casa.sx); return; }
+  q.position.set(casa.sx-0.15,0,Z_MOTOBOY); q.rotation.y=Math.PI; q.visible=true; segurar(q,caixaPizza());
+  ator(q,[{ir:[V0(casa.sx-0.15,13.3),V0(casa.px,13.7),V0(casa.px,14.2)],vel:1.6},{rot:Math.PI},{fn:a=>{ a.livre=true; a.g.userData.bE.rotation.x=-1.5; }},{espera:()=>rnd(2.5,4)},
+    {fn:a=>{ a.livre=false; segurar(a.g,null); }},{espera:0.6},{ir:[V0(casa.px,13.7),V0(casa.sx-0.15,13.2),V0(casa.sx-0.15,12.75)],vel:1.8},
+    {fn:a=>{ a.mantem=true; scene.remove(a.g); montarNaMoto(v,a.g); voltarMoto(v,casa.sx); }}]); }
+
 ruaPronta=true;
 
 
@@ -8284,7 +8534,7 @@ let tGuarda=0;
 function atualizarGuardaChuvas(dt){
   tGuarda+=dt; if(tGuarda<0.25) return; tGuarda=0;
   const chove=choveAgora();
-  const lista=clientes.map(c=>c.g).concat(PEDESTRES.map(p=>p.g),MB.fila.map(f=>f.g),PRED.gente.filter(p=>p.g.visible).map(p=>p.g));
+  const lista=clientes.map(c=>c.g).concat(PEDESTRES.map(p=>p.g),MB.fila.map(f=>f.g),PRED.gente.filter(p=>p.g.visible).map(p=>p.g),BAIRRO.atores.filter(a=>a.g.visible&&!a.interno).map(a=>a.g));
   lista.forEach(g=>{ const abre=chove&&naRua(g.position);
     if(abre){ const u=guardaChuva(g); if(!u.visible){ u.visible=true; u.scale.setScalar(0.3); } if(u.scale.x<1) u.scale.setScalar(Math.min(1,u.scale.x+0.35)); if(g.userData.fechado) g.userData.fechado.visible=false; }
     else if(g.userData.guarda){ g.userData.guarda.visible=false; const f=guardaFechado(g); if(f) f.visible=true; } });   // na loja: fechado, na mão
