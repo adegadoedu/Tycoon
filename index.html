@@ -1106,6 +1106,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt" id="falTexto">Os produtos acabaram e não sobrou dinheiro para fazer um novo pedido ao fornecedor. Sem estoque, não tem venda.</p>
     <div class="cupom"><b>Dica para a próxima:</b> peça reposição antes do estoque zerar e guarde dinheiro para o fornecedor antes de gastar tudo em melhorias.</div>
     <p class="txt" id="falRecorde" style="color:var(--sub)"></p>
+    <button class="btn azul" id="btnFalLicao" type="button" style="margin-bottom:10px">🏁 Entender como uma empresa pode acabar</button>
     <button class="btn" id="btnRecomecar">Abrir nova adega com outro apelido</button>
   </div>
 </section>
@@ -2237,7 +2238,7 @@ function pedir(id,auto){
   const q=qtdPossivel(id), c=Math.round((q*custoUnit(id)+FRETE_PEDIDO)*100)/100;
   if(q<=0) return false;
   if(auto&&q<Math.min(5,faltando(id))) return false;
-  S.din-=c; S.est[id].pedido+=q; S.pedidos=(S.pedidos||0)+1; missaoEvento('repor',1); if(S.pedidos>=6) oferecerLicao('compras');
+  S.din-=c; S.est[id].pedido+=q; S.pedidos=(S.pedidos||0)+1; missaoEvento('repor',1); if(S.pedidos>=6) oferecerLicao('compras'); if(S.pedidos>=12) oferecerLicao('fimEmpresa');
   if(FORN.fila.indexOf(id)<0&&G.lista.indexOf(id)<0) FORN.fila.push(id);
   pop(objEst[id].g.position.clone().setY(2.7),(auto?'Pedido automático 🚚':'Pedido feito 🚚'),'');
   if(!auto&&q<12) setTimeout(()=>toastMissao(`🚚 Frete de ${fmt(FRETE_PEDIDO)} dividido por só ${q} ${q>1?'unidades':'unidade'}: +${fmt(fretePorUn(q))} em cada. Pedido maior dilui o frete!`),300);
@@ -2584,6 +2585,7 @@ function novaAdega(){
   mostrarCadastro(); setTimeout(()=>$('#cadNome').focus(),50);
 }
 $('#btnRecomecar').addEventListener('click',novaAdega);
+$('#btnFalLicao').addEventListener('click',()=>{ $('#telaLicao').style.zIndex=30; abrirLicao('fimEmpresa'); });
 
 // ================= Cupons de desconto =================
 const MOEDAS_POR_REAL=1000, LIMITE_MES_REAIS=10;   // R$ 1.000 no caixa do jogo = R$ 1,00 de cupom
@@ -5707,7 +5709,21 @@ const LICOES={
     certo:'Isso! O refri traz o cliente e os outros produtos pagam as contas. Agora você pode montar combos no balcão. 💛',
     errado:'Quase! Pense no que o cliente leva junto quando vem buscar o refri. Tente de novo.',
     nota:'Margens de exemplo, parecidas com as de uma adega de bairro. Na média, a adega ganha uns 20%.',
-    libera:()=>setoresAbertos()>=3}
+    libera:()=>setoresAbertos()>=3},
+  fimEmpresa:{ic:'🏁',tit:'Como uma empresa pode acabar',
+    falas:['Toda empresa um dia chega ao fim, mas <b>o fim pode ser bem diferente</b> de uma para outra. Existem três caminhos principais: <b>falir</b>, <b>ser vendida</b> ou <b>ser herdada</b>.',
+           '<b>1) Falir.</b> A empresa não consegue pagar o que deve: o estoque acabou, o caixa secou e as contas continuam chegando. Na adega é o que você viu: sem produto e sem dinheiro para repor, <b>não tem venda</b>. O que sobra é usado para pagar quem a empresa deve (fornecedor, banco, funcionários, imposto). Antes disso, dá para tentar salvar o negócio, renegociando as dívidas ou pedindo <b>recuperação judicial</b>.',
+           '<b>2) Ser vendida.</b> O dono passa o negócio adiante em troca de dinheiro. Quem compra leva o <b>ponto</b>, a <b>clientela</b>, a <b>marca</b>, o <b>estoque</b> e os equipamentos. Isso se chama <b>trespasse</b>. Quanto mais a adega vende e mais organizada está, <b>mais ela vale</b>. Empresa que dá lucro é fácil de vender; empresa quebrada, dificilmente.',
+           '<b>3) Ser herdada.</b> Quando o dono falece, o negócio entra na <b>herança</b>. Os herdeiros decidem se vão <b>continuar</b> (a empresa de família), <b>vender</b> ou <b>encerrar</b>. Dá certo quando o dono <b>preparou a sucessão</b>: ensinou o sucessor, deixou as contas em dia e combinou tudo com a família. Sem preparo, a bagunça e as brigas podem levar a empresa a falir.',
+           'O melhor fim é o <b>planejado</b>: quem cuida do caixa e do estoque evita falir, e quem mantém a casa em ordem consegue vender bem ou passar o negócio para a família. 💛'],
+    perg:'Qual opção liga corretamente cada fim da empresa ao que ele significa?',
+    ops:[{t:'Falir: não consegue pagar as dívidas e fecha. Ser vendida: o dono passa o negócio (ponto, clientes, estoque) em troca de dinheiro. Ser herdada: os herdeiros ficam com o negócio quando o dono falece.',ok:true},
+         {t:'Falir: o dono vende a empresa por um bom preço. Ser vendida: a empresa fecha por falta de dinheiro. Ser herdada: o fornecedor fica com a loja.'},
+         {t:'Falir: os herdeiros assumem a empresa. Ser vendida: a empresa para de vender por falta de estoque. Ser herdada: o dono passa o negócio para outra pessoa em troca de dinheiro.'}],
+    certo:'Isso! Falir é não conseguir pagar o que deve, vender é passar o negócio por dinheiro e herdar é a família assumir. 💛',
+    errado:'Quase! Pense em quem fica com o negócio em cada caso e por que a empresa deixa de ser do dono. Tente de novo.',
+    nota:'Na vida real, as regras mudam conforme o tipo de empresa (MEI, Ltda e outras). Numa venda, o contrato costuma proibir o antigo dono de abrir um concorrente por alguns anos. Em casos reais, procure um contador ou advogado.',
+    libera:()=>(S.pedidos||0)>=12}
 };
 const licaoFeita=k=>!!(S&&S.licoes&&S.licoes[k]);
 const licaoDisponivel=k=>!!(S&&LICOES[k]&&!licaoFeita(k)&&LICOES[k].libera());
@@ -5727,7 +5743,7 @@ function abrirLicao(k){
   h+=`<div class="licao-perg">${L.perg}</div><div class="licao-ops">${ops.map(o=>`<button type="button" class="licao-op" data-ok="${o.ok?1:0}">${o.t}</button>`).join('')}</div>`;
   if(L.nota) h+=`<p class="licao-nota">${L.nota}</p>`;
   h+=`<p class="licao-res" id="licaoRes" aria-live="polite"></p>`;
-  h+=feita?'<p class="licao-premio">✔ Você já fez esta lição.</p>':`<p class="licao-premio">Acerte e ganhe ${fmt(premioLicao())}, ⭐ experiência e 100 pontos no 🏆 ranking das lições (+50 se acertar de primeira).</p>`;
+  h+=S.falido?'<p class="licao-premio">📘 A adega já fechou, então esta lição não rende prêmio. Leve o que aprendeu para a próxima!</p>':feita?'<p class="licao-premio">✔ Você já fez esta lição.</p>':`<p class="licao-premio">Acerte e ganhe ${fmt(premioLicao())}, ⭐ experiência e 100 pontos no 🏆 ranking das lições (+50 se acertar de primeira).</p>`;
   $('#licaoTitulo').textContent=L.ic+' Lição do Edu: '+L.tit; $('#licaoConteudo').innerHTML=h; $('#telaLicao').hidden=false; SOM.abrir();
   $('#licaoConteudo').querySelectorAll('.licao-op').forEach(b=>b.addEventListener('click',()=>responderLicao(b)));
 }
@@ -5807,10 +5823,10 @@ function responderLicao(b){
   if(!ok){ licaoErros++; b.classList.add('errada'); b.disabled=true; res.className='licao-res ruim'; res.textContent=L.errado; SOM.erro(); return; }
   $('#licaoConteudo').querySelectorAll('.licao-op').forEach(x=>x.disabled=true); b.classList.add('certa');
   res.className='licao-res bom'; res.textContent=L.certo;
-  if(!licaoFeita(k)){ const p=premioLicao(); S.licoes=S.licoes||{}; S.licoes[k]=true; S.din+=p; somarXP(XP_EVENTO.licao||40);
+  if(!licaoFeita(k)&&!S.falido){ const p=premioLicao(); S.licoes=S.licoes||{}; S.licoes[k]=true; S.din+=p; somarXP(XP_EVENTO.licao||40);
     S.licoesErr=S.licoesErr||{}; S.licoesErr[k]=licaoErros; enviarLicao(k);
     res.textContent+=` +${fmt(p)}`+(licaoErros===0?' · 🏆 +150 pontos (de primeira!)':' · 🏆 +100 pontos'); SOM.marco(); salvar(); atualizarHUD(true); if(typeof atualizarBadgeMapa==='function') atualizarBadgeMapa(); }
-  const pr=$('#licaoConteudo .licao-premio'); if(pr) pr.textContent=`✔ Lição concluída! Você já fez ${licoesFeitasN()} de ${Object.keys(LICOES).length} lições.`;
+  const pr=$('#licaoConteudo .licao-premio'); if(pr) pr.textContent=S.falido?'✔ Boa! Leve isso para a próxima adega.':`✔ Lição concluída! Você já fez ${licoesFeitasN()} de ${Object.keys(LICOES).length} lições.`;
   const fim=document.createElement('div'); fim.className='licao-fim';
   fim.innerHTML='<button class="btn" type="button" id="btnLicaoOk">✔ Concluir</button><button class="btn azul peq" type="button" id="btnLicaoRk">🏆 Ranking das lições</button>';
   $('#licaoConteudo').appendChild(fim);
@@ -5818,7 +5834,7 @@ function responderLicao(b){
   $('#btnLicaoRk').addEventListener('click',()=>{ $('#btnLicaoFechar').click(); abrirRanking('licoes'); });
   setTimeout(()=>fim.scrollIntoView({behavior:'smooth',block:'end'}),60);
 }
-$('#btnLicaoFechar').addEventListener('click',()=>{ $('#telaLicao').hidden=true; if(typeof rf!=='undefined'&&rf&&abaCorr==='rf'&&!$('#telaCorretora').hidden) renderRF(); });
+$('#btnLicaoFechar').addEventListener('click',()=>{ $('#telaLicao').hidden=true; $('#telaLicao').style.zIndex=''; if(typeof rf!=='undefined'&&rf&&abaCorr==='rf'&&!$('#telaCorretora').hidden) renderRF(); });
 setInterval(()=>{ if(S){ checarLicaoPendente(); atualizarBtnFiado(); } },1000);
 
 // ================= Catálogo da Adega do Edu (produtos e preços reais de venda) =================
