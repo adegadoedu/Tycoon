@@ -1387,8 +1387,10 @@ const RUA_INI=-30, RUA_FIM=52, BR_X=-32.2, MILTON_X=9.3;
 const calcada=malha(new THREE.BoxGeometry(RUA_FIM+28.5,0.1,2.6),toon(0xD8D2C4),scene,(RUA_FIM-28.5)/2,0.0,6.5,false); calcada.receiveShadow=true;
 const rua=malha(new THREE.BoxGeometry(RUA_FIM+28.5,0.05,4),toon(0x4A4E55),scene,(RUA_FIM-28.5)/2,-0.01,9.8,false);
 const FAIXA_FELICE_X=1.6, FAIXA_MILTON_Z=15.0;   // faixas de pedestre: em frente à Adega e na Milton Martins Moura
-for(let x=-26.5;x<=RUA_FIM-1;x+=2.2) if(Math.abs(x-MILTON_X)>2.4&&Math.abs(x-FAIXA_FELICE_X)>1.5) malha(new THREE.BoxGeometry(1.0,0.06,0.16),toon(0xF2F2F2),scene,x,0.0,9.8,false);
+const FAIXA_POSTO_X=-24.2;   // faixa de pedestres em frente ao posto
+for(let x=-26.5;x<=RUA_FIM-1;x+=2.2) if(Math.abs(x-MILTON_X)>2.4&&Math.abs(x-FAIXA_FELICE_X)>1.5&&Math.abs(x-FAIXA_POSTO_X)>1.5) malha(new THREE.BoxGeometry(1.0,0.06,0.16),toon(0xF2F2F2),scene,x,0.0,9.8,false);
 for(let z=8.05;z<11.7;z+=0.55) malha(new THREE.BoxGeometry(1.6,0.06,0.3),toon(0xF4F4F0),scene,FAIXA_FELICE_X,0.005,z,false);   // zebra na Felice
+for(let z=8.05;z<11.7;z+=0.55) malha(new THREE.BoxGeometry(1.6,0.06,0.3),toon(0xF4F4F0),scene,FAIXA_POSTO_X,0.005,z,false);   // zebra em frente ao posto
 // calçada do outro lado (lojas e Santo Forno), cortada pela Rua Milton Martins Moura
 malha(new THREE.BoxGeometry(3.0,0.1,2.2),toon(0xD8D2C4),scene,RUA_FIM+1.5,0.0,12.9,false).receiveShadow=true;   // segue um pouco além do fim da rua, até o portão da escola
 [[-28.5,MILTON_X-1.5],[MILTON_X+1.5,RUA_FIM]].forEach(([a,b])=>malha(new THREE.BoxGeometry(b-a,0.1,2.2),toon(0xD8D2C4),scene,(a+b)/2,0.0,12.9,false).receiveShadow=true);
