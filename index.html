@@ -1422,9 +1422,11 @@ const calcada=malha(new THREE.BoxGeometry(RUA_FIM+28.5,0.1,2.6),toon(0xD8D2C4),s
 const rua=malha(new THREE.BoxGeometry(RUA_FIM+28.5,0.05,4),toon(0x4A4E55),scene,(RUA_FIM-28.5)/2,-0.01,9.8,false);
 const FAIXA_FELICE_X=1.6, FAIXA_MILTON_Z=15.0;   // faixas de pedestre: em frente à Adega e na Milton Martins Moura
 const FAIXA_POSTO_X=-24.2;   // faixa de pedestres em frente ao posto
+const FAIXA_CMT_X=-21.4;   // faixa de pedestres na Carlos M. Teixeira, logo depois da entrada pela BR
 for(let x=-26.5;x<=RUA_FIM-1;x+=2.2) if(Math.abs(x-MILTON_X)>2.4&&Math.abs(x-FAIXA_FELICE_X)>1.5&&Math.abs(x-FAIXA_POSTO_X)>1.5) malha(new THREE.BoxGeometry(1.0,0.06,0.16),toon(0xF2F2F2),scene,x,0.0,9.8,false);
 for(let z=8.05;z<11.7;z+=0.55) malha(new THREE.BoxGeometry(1.6,0.06,0.3),toon(0xF4F4F0),scene,FAIXA_FELICE_X,0.005,z,false);   // zebra na Felice
 for(let z=8.05;z<11.7;z+=0.55) malha(new THREE.BoxGeometry(1.6,0.06,0.3),toon(0xF4F4F0),scene,FAIXA_POSTO_X,0.005,z,false);   // zebra em frente ao posto
+for(let z=19.95;z<22.6;z+=0.55) malha(new THREE.BoxGeometry(1.6,0.06,0.3),toon(0xF4F4F0),scene,FAIXA_CMT_X,0.012,z,false);   // zebra na Carlos M. Teixeira
 // calçada do outro lado (lojas e Santo Forno), cortada pela Rua Milton Martins Moura
 malha(new THREE.BoxGeometry(3.0,0.1,2.2),toon(0xD8D2C4),scene,RUA_FIM+1.5,0.0,12.9,false).receiveShadow=true;   // segue um pouco além do fim da rua, até o portão da escola
 [[-28.5,MILTON_X-1.5],[MILTON_X+1.5,RUA_FIM]].forEach(([a,b])=>malha(new THREE.BoxGeometry(b-a,0.1,2.2),toon(0xD8D2C4),scene,(a+b)/2,0.0,12.9,false).receiveShadow=true);
@@ -7560,20 +7562,25 @@ let tRel=0; tempoPronto=true;
 const PEDESTRES=[];
 // Faixas de pedestre: quem está atravessando OU esperando na guia para atravessar tem prioridade (CTB).
 // Os carros param antes da faixa; o pedestre só espera quem já está em cima dela (não dá mais para frear).
-const pessoasRua=()=>PEDESTRES.concat(clientes.filter(c=>c.g&&c.g.parent),POSTO.frentistas.filter(F=>F.fora==='indo'));
+const naPistaCMT=q=>q.z>19.6&&q.z<22.75&&q.x>-28.6&&q.x<-18.0;
+const atoresNaCMT=()=>{ try{ return BAIRRO.atores.filter(a=>a.g.visible&&!a.interno&&(a.aguarda==='cmt'||naPistaCMT(a.g.position))); }catch(e){ return []; } };
+const pessoasRua=()=>PEDESTRES.concat(clientes.filter(c=>c.g&&c.g.parent),POSTO.frentistas.filter(F=>F.fora==='indo'),atoresNaCMT());
 const naPistaFelice=q=>q.z>7.6&&q.z<12;
 const naPistaMilton=q=>q.z>12&&q.x>MILTON_X-1.7&&q.x<MILTON_X+1.7;
 const naEntradaPosto=q=>(q.z>5.0&&q.z<7.8&&q.x>ENTRADA_POSTO_X-1.7&&q.x<ENTRADA_POSTO_X+1.7)||(q.x>-28.7&&q.x<-27.0&&q.z>-3.2&&q.z<6.5);
-const pedestresNaRua=()=>pessoasRua().filter(p=>{ const q=p.g.position; return naPistaFelice(q)||naPistaMilton(q)||naEntradaPosto(q); }).map(p=>p.g);
-const faixaAtiva=f=>pessoasRua().some(p=>p.aguarda===f||(f==='felice'?naPistaFelice(p.g.position)&&Math.abs(p.g.position.x-FAIXA_FELICE_X)<1.3:f==='posto'?naPistaFelice(p.g.position)&&Math.abs(p.g.position.x-FAIXA_POSTO_X)<1.3:naPistaMilton(p.g.position)&&Math.abs(p.g.position.z-FAIXA_MILTON_Z)<1.3));
+const pedestresNaRua=()=>pessoasRua().filter(p=>{ const q=p.g.position; return naPistaFelice(q)||naPistaMilton(q)||naEntradaPosto(q)||naPistaCMT(q); }).map(p=>p.g);
+const faixaAtiva=f=>pessoasRua().some(p=>p.aguarda===f||(f==='cmt'?naPistaCMT(p.g.position)&&Math.abs(p.g.position.x-FAIXA_CMT_X)<1.3:f==='felice'?naPistaFelice(p.g.position)&&Math.abs(p.g.position.x-FAIXA_FELICE_X)<1.3:f==='posto'?naPistaFelice(p.g.position)&&Math.abs(p.g.position.x-FAIXA_POSTO_X)<1.3:naPistaMilton(p.g.position)&&Math.abs(p.g.position.z-FAIXA_MILTON_Z)<1.3));
 // pontos da faixa onde os carros precisam parar (um por mão)
-const pontosFaixa=f=>f==='felice'?[[FAIXA_FELICE_X,FZ_DESCE],[FAIXA_FELICE_X,FZ_SOBE]]:f==='posto'?[[FAIXA_POSTO_X,FZ_DESCE],[FAIXA_POSTO_X,FZ_SOBE]]:[[MM_ENTRA,FAIXA_MILTON_Z],[MM_SAI,FAIXA_MILTON_Z]];   // função: as constantes da rua vêm depois
+const pontosFaixa=f=>f==='cmt'?[[FAIXA_CMT_X,21.95],[FAIXA_CMT_X,20.45]]:f==='felice'?[[FAIXA_FELICE_X,FZ_DESCE],[FAIXA_FELICE_X,FZ_SOBE]]:f==='posto'?[[FAIXA_POSTO_X,FZ_DESCE],[FAIXA_POSTO_X,FZ_SOBE]]:[[MM_ENTRA,FAIXA_MILTON_Z],[MM_SAI,FAIXA_MILTON_Z]];   // função: as constantes da rua vêm depois
 // o pedestre só espera quem já está em cima da faixa, ou quem vem rápido demais para frear; carro parado antes da faixa não segura ninguém
 function felicaLivre(){ return pistaLivre(FAIXA_FELICE_X); }
 function postoLivre(){ return pistaLivre(FAIXA_POSTO_X); }
 function pistaLivre(x0){
   if(TRANSITO.some(o=>{ const q=o.g.position; if(!naPistaFelice(q)) return false; const d=Math.abs(q.x-x0); return d<(o.caminhaoBR?2.4:1.6)||(d<4&&o.spd>3.5&&Math.sign(x0-q.x)===Math.sign(Math.cos(-o.g.rotation.y))); })) return false;
   return !especiais().some(g=>naPistaFelice(g.position)&&Math.abs(g.position.x-x0)<3.4); }
+// faixa da Carlos M. Teixeira: o pedestre só espera quem já está em cima dela ou vem rápido demais para frear
+function cmtLivre(){ const x0=FAIXA_CMT_X; return !TRANSITO.some(o=>{ const q=o.g.position; if(!naPistaCMT(q)&&!(q.x<-28&&q.x>-30.5&&q.z>21&&q.z<26)) return false; const d=Math.hypot(q.x-x0,q.z-21.2);
+  return d<1.8||(d<4.5&&o.spd>3.0); }); }
 function miltonLivre(){ const z0=FAIXA_MILTON_Z;
   return !TRANSITO.some(o=>{ const q=o.g.position; if(Math.abs(q.x-MILTON_X)>1.8) return false; const d=Math.abs(q.z-z0); return d<1.6||(d<4&&o.spd>3.5&&Math.sign(z0-q.z)===Math.sign(Math.sin(-o.g.rotation.y))); }); }
 // veículos da loja (ônibus, caminhão, van, carro do Edu) também param antes da faixa
@@ -8184,7 +8191,7 @@ function caminhoLivre(v,p){
   return 99; }
 // distância, pelo caminho, até a faixa com pedestre (99 se nenhuma faixa ativa no caminho)
 function faixaNoCaminho(v,p){
-  const ativos=[]; ['felice','posto','milton'].forEach(f=>{ if(faixaAtiva(f)) pontosFaixa(f).forEach(q=>{ if(Math.hypot(q[0]-p.x,q[1]-p.z)>2.0) ativos.push(q); }); });   // quem já está em cima da faixa segue
+  const ativos=[]; ['felice','posto','milton','cmt'].forEach(f=>{ if(faixaAtiva(f)) pontosFaixa(f).forEach(q=>{ if(Math.hypot(q[0]-p.x,q[1]-p.z)>2.0) ativos.push(q); }); });   // quem já está em cima da faixa segue
   if(!ativos.length) return 99;
   let s=0, x=p.x, z=p.z, i=v.rota.i; const pts=v.rota.pts;
   while(s<8&&i<pts.length){ const q=pts[i], dx=q.x-x, dz=q.z-z, L=Math.hypot(dx,dz);
@@ -8277,7 +8284,7 @@ function atualizarTransito(dt){
     v.dz=(v.felice&&p.x>-27&&Math.abs(p.z-FZ_DESCE)<0.3)?desvioZ(p.x,p.z,null):0; p.z+=v.dz;
     if(v.dz||v.desviando){ const zf=p.z-v.dz, s=(desvioZ(p.x+0.2,zf,null)-desvioZ(p.x-0.2,zf,null))/0.4, dir=Math.cos(v.g.rotation.y)<0?-1:1; v.desviando=Math.abs(s)>1e-4;
       if(Math.abs(_hd.z)<0.2) v.g.rotation.y=-Math.atan2(s*dir,dir); }
-    v.rodas.forEach(w=>w.rotation.y-=dt*v.spd*3);
+    v.rodas.forEach(w=>w.rotation.y-=dt*v.spd*3); piscaSeta(v,dt);
     v.naFelice=v.felice&&p.x>-28.6&&p.z>7.6&&p.z<12; }
   atualizarPosto(dt); atualizarMotoboys(dt); atualizarPredios(dt); atualizarBairro(dt);
   FAROL.color.setHex(ehNoite(h)?0xFFF6C8:0xD9DDE0);
@@ -8424,13 +8431,13 @@ function predioSegservi(o){
   hit(o.alvo,g,W+0.6,HB+4.8,D+0.6,0,(HB+4.8)/2,0);
   PRED.segs.push(s); return g; }
 // Corretora SEGSERVI (parceira), logo depois da árvore da academia
-predioSegservi({x:CMT.xB-5.6,z:38.9,portaL:1.9,alvo:'segservi',letreiro:texLetreiroSeg(),lado:texPlacaSeg(),ladoH:0.5,
+PRED.corrG=predioSegservi({x:CMT.xB-5.6,z:38.9,portaL:1.9,alvo:'segservi',letreiro:texLetreiroSeg(),lado:texPlacaSeg(),ladoH:0.5,
   interior:(g,W,D)=>{ // mesas de atendimento com computador
-    [-1.4,0.4].forEach(x=>{ bloco(1.3,0.08,0.7,toon(0xF4F1EA),g,x,0.76,-0.9,0.01,0.01); bloco(0.08,0.72,0.6,toon(0x8A9096),g,x-0.55,0.38,-0.9); bloco(0.08,0.72,0.6,toon(0x8A9096),g,x+0.55,0.38,-0.9);
-      bloco(0.5,0.34,0.04,toon(0x1E2226),g,x,1.02,-1.1); bloco(0.46,0.3,0.02,new THREE.MeshBasicMaterial({color:0x5FD3FF}),g,x,1.02,-1.07);
-      bloco(0.45,0.45,0.45,toon(0x0F3C96),g,x,0.25,-0.2,0.04,0.015); }); }});
+    [-1.4,0.4].forEach(x=>{ bloco(1.3,0.08,0.7,toon(0xF4F1EA),g,x,0.76,0.9,0.01,0.01); bloco(0.08,0.72,0.6,toon(0x8A9096),g,x-0.55,0.38,0.9); bloco(0.08,0.72,0.6,toon(0x8A9096),g,x+0.55,0.38,0.9);
+      bloco(0.5,0.34,0.04,toon(0x1E2226),g,x-0.25,1.02,0.85); bloco(0.46,0.3,0.02,new THREE.MeshBasicMaterial({color:0x5FD3FF}),g,x-0.25,1.02,0.82);
+      bloco(0.45,0.45,0.45,toon(0x0F3C96),g,x,0.25,0.15,0.04,0.015); }); }});
 // Banco do bairro, depois da corretora: prédio tradicional, de pedra clara, com escadaria, colunas e frontão
-(function(){ const W=5.6, D=4.6, H=4.4, g=new THREE.Group(); g.position.set(CMT.xB-5.6,0,46.2); g.rotation.y=Math.PI/2; scene.add(g);
+(function(){ const W=5.6, D=4.6, H=4.4, g=new THREE.Group(); g.position.set(CMT.xB-5.6,0,46.2); g.rotation.y=Math.PI/2; scene.add(g); PRED.bancoG=g;
   const PEDRA=toon(0xE9E1CC), PEDRA_ESC=toon(0xCFC4A8), BRANCO=toon(0xF7F5EE), GRANITO=toon(0xA9A9A4), JAN=new THREE.MeshBasicMaterial({color:0x4F6C7C});
   // corpo do prédio, cornija e platibanda
   bloco(W,H,D-0.6,PEDRA,g,0,H/2,-0.3,0.04,0.025);
@@ -8779,9 +8786,10 @@ function atualizarLuminariasB(dt,h){
 const Z_FUNDO=19.15, Z_PORTA=18.5;
 function clienteLoja(L){
   const g=pessoa(), oeste=Math.random()<0.55, xs=L.xd+rnd(-0.15,0.15);
-  const entra=oeste?[V0(-28.2,Z_FUNDO),V0(xs,Z_FUNDO),V0(xs,Z_PORTA)]:[V0(-18.9,44),V0(-18.9,23.2),V0(-18.9,Z_FUNDO),V0(xs,Z_FUNDO),V0(xs,Z_PORTA)];
-  const sai=Math.random()<0.5?[V0(xs,Z_FUNDO),V0(-28.2,Z_FUNDO)]:[V0(xs,Z_FUNDO),V0(-18.9,Z_FUNDO),V0(-18.9,23.2),V0(-18.9,44)];
-  ator(g,[{pos:entra[0]},{vis:true,vel:rnd(1.2,1.6)},{ir:entra.slice(1)},{vis:false},{espera:L.tempo},{pos:V0(xs,Z_PORTA)},{vis:true},{item:Math.random()<0.8?L.item:null},{ir:sai,vel:rnd(1.2,1.6)}]); }
+  const FX=FAIXA_CMT_X;
+  const entra=oeste?[{ir:[V0(xs,Z_FUNDO),V0(xs,Z_PORTA)]}]:[{ir:[V0(-18.9,23.2),V0(FX,23.2)]},{fn:esperarFaixaCMT},{ir:[V0(FX,Z_FUNDO),V0(xs,Z_FUNDO),V0(xs,Z_PORTA)]}];
+  const sai=Math.random()<0.5?[{ir:[V0(xs,Z_FUNDO),V0(-28.2,Z_FUNDO)],vel:rnd(1.2,1.6)}]:[{ir:[V0(xs,Z_FUNDO),V0(FX,Z_FUNDO)],vel:rnd(1.2,1.6)},{fn:esperarFaixaCMT},{ir:[V0(FX,23.2),V0(-18.9,23.2),V0(-18.9,44)]}];
+  ator(g,[{pos:oeste?V0(-28.2,Z_FUNDO):V0(-18.9,44)},{vis:true,vel:rnd(1.2,1.6)}].concat(entra,[{vis:false},{espera:L.tempo},{pos:V0(xs,Z_PORTA)},{vis:true},{item:Math.random()<0.8?L.item:null}],sai)); }
 function cicloDono(a){
   const L=a.loja, h=horaAgora();
   if(!(h>=L.abre&&h<L.fecha-0.2)){ a.g.visible=false; a.passos.push({espera:6},{fn:cicloDono}); return; }
@@ -8826,7 +8834,7 @@ function atualizarBairro(dt){
     if(!BAIRRO.pronto) iniciarBairro();
     const h=horaAgora(), noite=ehNoite(h);
     for(let i=BAIRRO.tm.length-1;i>=0;i--){ const m=BAIRRO.tm[i]; m.t-=dt; if(m.t<=0){ BAIRRO.tm.splice(i,1); m.fn(); } }
-    atualizarAcademiaB(dt,h); atualizarEscolaB(dt,h,noite); atualizarLuminariasB(dt,h); atualizarLojasB(dt,h);
+    atualizarAcademiaB(dt,h); atualizarEscolaB(dt,h,noite); atualizarLuminariasB(dt,h); atualizarLojasB(dt,h); atualizarBancoSegB(dt,h);
     atualizarAtores(dt);
     BAIRRO.erros=0;
   }catch(e){ console.error('Movimento do bairro:',e); if(++BAIRRO.erros>=5){ BAIRRO.off=true; console.error('Movimento do bairro desligado após erros repetidos.'); } } }
@@ -8845,6 +8853,102 @@ function entregarPizza(v,casa){
 
 ruaPronta=true;
 
+
+
+// ================= Banco e Corretora SEGSERVI: clientes chegando e saindo =================
+// Corretora: dias úteis 9h–18h e sábado 9h–13h; quem entra fica na mesa de atendimento (dá para ver pelo vidro).
+// Banco: agência em dias úteis 10h–16h; o caixa eletrônico 24h na calçada funciona sempre (de madrugada, bem pouco).
+// Quem vem do lado da Felice atravessa a Carlos M. Teixeira pela faixa nova, perto da BR.
+const BS={t:{corr:4,banco:3,atm:6},staff:[],pronto:false};
+const corrAberta=h=>{ const ds=dsBairro(); if(ds===6||(!TESTE_BAIRRO&&feriado(diaAgora()))) return false; return ds===5?(h>=9&&h<13):(h>=9&&h<18); };
+const bancoAberto=h=>diaUtil()&&h>=10&&h<16;
+// passo de roteiro: espera na guia até poder atravessar (enquanto espera, os carros param na faixa)
+function esperarFaixaCMT(a){ if(cmtLivre()){ a.aguarda=null; return; } a.aguarda='cmt'; a.passos.unshift({espera:0.25},{fn:esperarFaixaCMT}); }
+// atravessar a Carlos M. Teixeira (trecho que desce) fora da faixa: só com a rua livre dos dois lados
+function esperarRuaCMT(z){ const f=a=>{ const livre=!TRANSITO.some(o=>{ const q=o.g.position; return q.x>-18.4&&q.x<-14.8&&q.z>z-9&&q.z<z+2.5&&(o.spd>0.3||Math.abs(q.z-z)<2); });
+  if(livre) return; a.passos.unshift({espera:0.3},{fn:f}); }; return f; }
+// caminho a pé até a frente de um prédio da Carlos M. Teixeira (ida); a volta é o mesmo caminho ao contrário
+function caminhoAteCMT(zFrente,norte){
+  const x=ACAD_X_CAL, FX=FAIXA_CMT_X;
+  if(norte) return [[V0(-28.2,Z_FUNDO),V0(FX,Z_FUNDO)],'faixa',[V0(FX,23.2),V0(x,23.2),V0(x,zFrente)]];
+  return [[V0(x,56+rnd(0,2)),V0(x,zFrente)]]; }
+function montarIdaVolta(trechos,final){ // trechos: listas de pontos e 'faixa' (espera); final: pontos depois do último trecho
+  const ida=[], volta=[]; let primeiro=null;
+  trechos.forEach(t=>{ if(t==='faixa') ida.push({fn:esperarFaixaCMT}); else { if(!primeiro){ primeiro=t[0]; ida.push({ir:t.slice(1)}); } else ida.push({ir:t}); } });
+  ida.push({ir:final});
+  // volta: tudo ao contrário
+  const pts=[]; trechos.forEach(t=>{ if(t==='faixa') pts.push('faixa'); else t.forEach(p=>pts.push(p)); }); final.forEach(p=>pts.push(p));
+  const rev=pts.slice().reverse(); let cur=[];
+  rev.slice(1).forEach(p=>{ if(p==='faixa'){ volta.push({ir:cur}); volta.push({fn:esperarFaixaCMT}); cur=[]; } else cur.push(p.clone()); });
+  if(cur.length) volta.push({ir:cur});
+  return {ini:primeiro,ida,volta}; }
+function clienteCorretora(){
+  const G=PRED.corrG, porta=naLocal(G,1.9,1.9), fora=naLocal(G,1.9,3.25), mesa=pega(BS.mesas.filter(m=>!m.ocup)); if(!mesa) return;
+  mesa.ocup=true; const norte=Math.random()<0.45, tr=caminhoAteCMT(fora.z,norte), r=montarIdaVolta(tr,[fora.clone(),porta.clone()]);
+  const dentro=[{interno:true},{ir:[naLocal(G,1.2,1.65),mesa.p.clone()],vel:1.1},{rot:-Math.PI/2},{espera:()=>rnd(60,170)},{ir:[naLocal(G,1.2,1.65),porta.clone()],vel:1.2},{interno:false}];
+  const g=pessoa(); ator(g,[{pos:r.ini},{vis:true,vel:rnd(1.25,1.6)}].concat(r.ida,dentro,r.volta,[{fn:()=>{ mesa.ocup=false; }}])); }
+function clienteBanco(caixa24){
+  const G=PRED.bancoG, porta=naLocal(G,0,1.65), fora=naLocal(G,0,3.0), atm=naLocal(G,-2.35,3.0);
+  const alvo=caixa24?atm:fora, norte=Math.random()<0.45, tr=caminhoAteCMT(alvo.z,norte);
+  const r=montarIdaVolta(tr,caixa24?[atm.clone()]:[fora.clone(),porta.clone()]);
+  const meio=caixa24?[{rot:-Math.PI/2},{espera:()=>rnd(18,45)}]:[{vis:false},{espera:()=>rnd(50,160)},{pos:porta.clone()},{vis:true}];
+  const g=pessoa(); ator(g,[{pos:r.ini},{vis:true,vel:rnd(1.25,1.6)}].concat(r.ida,meio,r.volta)); }
+function iniciarBancoSeg(){
+  BS.pronto=true; const G=PRED.corrG;
+  BS.mesas=[-1.4,0.4].map(x=>({p:naLocal(G,x+0.15,1.5),ocup:false}));
+  // dois atendentes da corretora, atrás das mesas (camisa azul da SEGSERVI)
+  [-1.4,0.4].forEach((x,i)=>{ const p=montarPop({pele:pega(POP_PELES),cabelo:pega(['curto','coque','cacheado']),corCab:pega(POP_CABELOS),estilo:'camisa',roupa:i?0x0F3C96:0x76E021,calca:0x1A1A1A,cinto:true});
+    const pos=naLocal(G,x,0.15); p.position.y=0.06; p.position.x=pos.x; p.position.z=pos.z; p.rotation.y=Math.PI/2; p.visible=false; scene.add(p); BS.staff.push({g:p}); }); }
+function atualizarBancoSegB(dt,h){
+  if(!PRED.corrG||!PRED.bancoG) return; if(!BS.pronto) iniciarBancoSeg();
+  const ca=corrAberta(h), ba=bancoAberto(h), alto=graficoAlto()?1:1.5, cabe=nAt()<LIM_ATORES()-2;
+  BS.staff.forEach(a=>{ a.g.visible=ca; });
+  BS.t.corr-=dt; if(BS.t.corr<=0){ BS.t.corr=rnd(22,45)*alto; if(ca&&cabe) clienteCorretora(); }
+  BS.t.banco-=dt; if(BS.t.banco<=0){ BS.t.banco=rnd(14,28)*alto; if(ba&&cabe) clienteBanco(false); }
+  BS.t.atm-=dt; if(BS.t.atm<=0){ BS.t.atm=(h>=23||h<5?rnd(90,160):rnd(28,55))*alto; if(cabe) clienteBanco(true); }
+  // carros que entram da BR na Carlos M. Teixeira e seguem para o bairro
+  BS.t.car=(BS.t.car==null?6:BS.t.car)-dt;
+  if(BS.t.car<=0){ BS.t.car=rnd(10,22)/Math.max(0.35,FLUXO_HORA[Math.floor(h)]);
+    if(brLivre()&&TRANSITO.length<16) lancar(veiculoRua(),rotaEntradaCMT(),null,null,false); } }
+// entrar na Carlos M. Teixeira vindo da BR (pista da direita, conversão à direita) e descer para o bairro
+function rotaEntradaCMT(){ const xb=BR_SUL[1], pts=[V3(xb,BR_Z1,1.4),V3(xb,34,1.2),V3(xb,26.4,0.7)];
+  curva(V3(xb,26.4),V3(xb,21.95),V3(xb+2.9,21.95),8,0.5).forEach(p=>pts.push(p));
+  pts.push(V3(-20.5,21.95,0.7)); curva(V3(-20.5,21.95),V3(ACAD_X_FAIXA,21.95),V3(ACAD_X_FAIXA,24.2),8,0.45).forEach(p=>pts.push(p));
+  pts.push(V3(ACAD_X_FAIXA,58,1.0)); return pts; }
+
+// ================= Seta (pisca-pisca): o motorista sinaliza antes de virar =================
+// Olha uns 9 m do trajeto à frente: se ele vira mais de ~35°, liga a seta do lado da conversão (e mantém até terminar a curva).
+const MAT_SETA=new THREE.MeshBasicMaterial({color:0xFFA51F}), GEO_SETA=new THREE.BoxGeometry(0.1,0.09,0.09);
+function criarSetas(v){ const g=v.g, ud=g.userData; let fr,tr,lat;
+  if(v.moto){ fr=0.5; tr=-0.5; lat=0.13; } else if(v.caminhaoBR){ fr=2.52; tr=-2.22; lat=0.62; } else { const lg=ud.lg||2; fr=lg/2+0.01; tr=-lg/2-0.01; lat=0.47; }
+  const mk=(x,z)=>{ const m=malha(GEO_SETA,MAT_SETA,g,x,0.66,z,false); m.visible=false; return m; };
+  return {d:[mk(fr,lat),mk(tr,lat)],e:[mk(fr,-lat),mk(tr,-lat)]}; }
+function ladoConversao(v){ const r=v.rota, p=v.g.position; if(!r||r.i>=r.pts.length) return 0;
+  const hx=Math.cos(-v.g.rotation.y), hz=Math.sin(-v.g.rotation.y); let x=p.x, z=p.z, s=0, i=r.i;
+  while(s<9&&i<r.pts.length){ const q=r.pts[i], dx=q.x-x, dz=q.z-z, L=Math.hypot(dx,dz); if(L<1e-4){ i++; continue; }
+    const passo=Math.min(0.5,L); x+=dx/L*passo; z+=dz/L*passo; s+=passo; if(passo>=L) i++;
+    const cr=hx*(dz/L)-hz*(dx/L), dot=hx*(dx/L)+hz*(dz/L); if(dot<0.82&&Math.abs(cr)>0.3) return cr>0?1:-1; }
+  return 0; }
+function piscaSeta(v,dt){ v.tSeta=(v.tSeta||0)-dt; if(v.tSeta<=0){ v.tSeta=0.2; v.ladoSeta=ladoConversao(v); }
+  if(!v.ladoSeta&&!v.setas) return; if(!v.setas) v.setas=criarSetas(v);
+  const on=v.ladoSeta!==0&&(performance.now()%760)<400;
+  v.setas.d.forEach(m=>m.visible=on&&v.ladoSeta>0); v.setas.e.forEach(m=>m.visible=on&&v.ladoSeta<0); }
+
+// ================= Guarda-chuva: fecha ao entrar em qualquer lugar coberto =================
+// Dentro dos prédios e na soleira da porta (ou debaixo do toldo/pórtico), o guarda-chuva fica fechado na mão.
+let COBERTOS=null; const _vc=new THREE.Vector3();
+function montarCobertos(){ const L=[];
+  const loc=(g,rects)=>{ if(!g) return; g.updateMatrixWorld(true); L.push(p=>{ _vc.set(p.x,0,p.z); g.worldToLocal(_vc); return rects.some(r=>_vc.x>=r[0]&&_vc.x<=r[1]&&_vc.z>=r[2]&&_vc.z<=r[3]); }); };
+  const mundo=(x0,x1,z0,z1)=>L.push(p=>p.x>=x0&&p.x<=x1&&p.z>=z0&&p.z<=z1);
+  loc(PRED.acad.g,[[-4.5,4.5,-2.5,2.5],[2.6,4.0,2.5,3.15]]);           // academia e a porta
+  loc(PRED.loja.g,[[-3.3,3.3,-2.3,2.3],[1.5,2.9,2.3,2.95]]);           // luminárias
+  loc(PRED.esc.g,[[-5,5,-2.2,2.2],[1.4,2.8,2.2,2.9]]);                 // escola
+  loc(PRED.corrG,[[-2.8,2.8,-2.3,2.3],[1.2,2.6,2.3,2.95]]);            // corretora
+  loc(PRED.bancoG,[[-2.8,2.8,-2.6,2.25]]);                             // banco (com o pórtico das colunas)
+  [[-25.2,4.8],[-20.0,4.8],[-15.3,4.2]].forEach(([x,w])=>{ mundo(x-w/2,x+w/2,13.45,18.4); mundo(x-0.33*w-0.6,x-0.33*w+0.6,18.4,18.85); });   // lojinhas: toldo da frente e porta dos fundos
+  mundo(12.1,16.6,14.1,19.1);                                          // Santo Forno e a marquise
+  return L; }
+const cobertoBairro=p=>{ if(!COBERTOS) COBERTOS=montarCobertos(); for(const f of COBERTOS) if(f(p)) return true; return false; };
 
 // ================= Guarda-chuva: na chuva, quem está do lado de fora abre o seu =================
 const CORES_GUARDA=[0x2A2A2E,0xE8433A,0x2F6FD8,0xF2C31B,0x3CB371,0x9B5DE5,0xF06292];
@@ -8873,8 +8977,9 @@ let tGuarda=0;
 function atualizarGuardaChuvas(dt){
   tGuarda+=dt; if(tGuarda<0.25) return; tGuarda=0;
   const chove=choveAgora();
-  const lista=clientes.map(c=>c.g).concat(PEDESTRES.map(p=>p.g),MB.fila.map(f=>f.g),PRED.gente.filter(p=>p.g.visible).map(p=>p.g),BAIRRO.atores.filter(a=>a.g.visible&&!a.interno).map(a=>a.g));
-  lista.forEach(g=>{ const abre=chove&&naRua(g.position);
+  const dentro=new Set(BAIRRO.atores.filter(a=>a.interno).map(a=>a.g));
+  const lista=clientes.map(c=>c.g).concat(PEDESTRES.map(p=>p.g),MB.fila.map(f=>f.g),PRED.gente.filter(p=>p.g.visible).map(p=>p.g),BAIRRO.atores.filter(a=>a.g.visible).map(a=>a.g));
+  lista.forEach(g=>{ const abre=chove&&naRua(g.position)&&!dentro.has(g)&&!cobertoBairro(g.position);
     if(abre){ const u=guardaChuva(g); if(!u.visible){ u.visible=true; u.scale.setScalar(0.3); } if(u.scale.x<1) u.scale.setScalar(Math.min(1,u.scale.x+0.35)); if(g.userData.fechado) g.userData.fechado.visible=false; }
     else if(g.userData.guarda){ g.userData.guarda.visible=false; const f=guardaFechado(g); if(f) f.visible=true; } });   // na loja: fechado, na mão
 }
