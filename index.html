@@ -8422,14 +8422,38 @@ predioSegservi({x:CMT.xB-5.6,z:38.9,portaL:1.9,alvo:'segservi',letreiro:texLetre
     [-1.4,0.4].forEach(x=>{ bloco(1.3,0.08,0.7,toon(0xF4F1EA),g,x,0.76,-0.9,0.01,0.01); bloco(0.08,0.72,0.6,toon(0x8A9096),g,x-0.55,0.38,-0.9); bloco(0.08,0.72,0.6,toon(0x8A9096),g,x+0.55,0.38,-0.9);
       bloco(0.5,0.34,0.04,toon(0x1E2226),g,x,1.02,-1.1); bloco(0.46,0.3,0.02,new THREE.MeshBasicMaterial({color:0x5FD3FF}),g,x,1.02,-1.07);
       bloco(0.45,0.45,0.45,toon(0x0F3C96),g,x,0.25,-0.2,0.04,0.015); }); }});
-// Banco do bairro, depois da corretora (mesmo estilo, torres espelhadas)
-predioSegservi({x:CMT.xB-5.6,z:46.2,portaL:-1.9,alvo:'banco',espelho:true,
-  letreiro:letreiroTex('BANCO','agência · caixas 24 horas','#0B3A8C','#FFFFFF',c=>{ c.fillStyle='#7BE22A'; c.beginPath(); c.moveTo(-90,-40); c.lineTo(0,-85); c.lineTo(90,-40); c.closePath(); c.fill();
-    [-66,-22,22,66].forEach(x=>c.fillRect(x-11,-34,22,90)); c.fillRect(-95,62,190,18); }),
-  lado:placaTex('🏦 Banco · Caixas 24h','#0B3A8C','#FFFFFF'),ladoH:0.5,
-  interior:(g,W,D)=>{ // caixas eletrônicos no fundo
-    [-1.8,-0.9,0].forEach(x=>{ bloco(0.62,1.5,0.5,toon(0xD9DDE2),g,x,0.75,-D/2+0.5,0.03,0.015); bloco(0.4,0.3,0.02,new THREE.MeshBasicMaterial({color:0x5FD3FF}),g,x,1.15,-D/2+0.76); bloco(0.62,0.12,0.5,toon(0x7BE22A),g,x,1.56,-D/2+0.5); });
-    bloco(1.6,1.0,0.6,toon(0x0F3C96),g,1.4,0.5,-0.6,0.03,0.015); }});
+// Banco do bairro, depois da corretora: prédio tradicional, de pedra clara, com escadaria, colunas e frontão
+(function(){ const W=5.6, D=4.6, H=4.4, g=new THREE.Group(); g.position.set(CMT.xB-5.6,0,46.2); g.rotation.y=Math.PI/2; scene.add(g);
+  const PEDRA=toon(0xE9E1CC), PEDRA_ESC=toon(0xCFC4A8), BRANCO=toon(0xF7F5EE), GRANITO=toon(0xA9A9A4), JAN=new THREE.MeshBasicMaterial({color:0x4F6C7C});
+  // corpo do prédio, cornija e platibanda
+  bloco(W,H,D-0.6,PEDRA,g,0,H/2,-0.3,0.04,0.025);
+  bloco(W+0.24,0.22,D-0.36,PEDRA_ESC,g,0,H+0.11,-0.3,0.02,0.02);
+  bloco(W,0.35,D-0.6,PEDRA,g,0,H+0.4,-0.3,0.02,0.02);
+  bloco(W+0.1,0.4,D-0.5,GRANITO,g,0,0.2,-0.3,0.02,0.02);   // embasamento
+  // escadaria na frente
+  [0,1,2].forEach(i=>bloco(W*0.8-i*0.25,0.15,0.5-i*0.12+0.9,GRANITO,g,0,0.075+i*0.15,D/2-0.15-i*0.06-0.3,0.01,0.015));
+  // pórtico: 4 colunas brancas, entablamento com o nome e frontão triangular
+  const zc=D/2-0.15, hc=2.75, y0=0.45, geoCol=new THREE.CylinderGeometry(0.16,0.19,hc,14);
+  [-1.65,-0.55,0.55,1.65].forEach(x=>{ contorno(malha(geoCol,BRANCO,g,x,y0+hc/2,zc),0.015);
+    bloco(0.46,0.14,0.46,BRANCO,g,x,y0+0.07,zc,0.01,0.012); bloco(0.5,0.16,0.5,BRANCO,g,x,y0+hc-0.08,zc,0.01,0.012); });
+  const yE=y0+hc; bloco(W*0.82,0.62,0.6,BRANCO,g,0,yE+0.31,zc,0.02,0.02);
+  malha(new THREE.PlaneGeometry(W*0.72,0.5),new THREE.MeshBasicMaterial({map:texCanvas(1024,128,(c,w,h)=>{ c.fillStyle='#F7F5EE'; c.fillRect(0,0,w,h);
+    c.fillStyle='#2A3A4A'; c.textAlign='center'; c.textBaseline='middle'; c.font='900 96px Georgia, serif'; c.fillText('B A N C O',w/2,h/2+4); })}),g,0,yE+0.31,zc+0.31,false);
+  const fr=new THREE.Shape(), L=W*0.43; fr.moveTo(-L,0); fr.lineTo(L,0); fr.lineTo(0,0.85); fr.lineTo(-L,0);
+  const gf=new THREE.ExtrudeGeometry(fr,{depth:0.6,bevelEnabled:false}); gf.translate(0,0,-0.3); contorno(malha(gf,BRANCO,g,0,yE+0.62,zc),0.02);
+  // fachada atrás das colunas: porta de madeira e janelas altas com arco reto
+  const zf=D/2-0.6+0.01;
+  bloco(1.1,2.1,0.06,toon(0x6B4A2E),g,0,0.45+1.05,zf,0.01,0.01); bloco(0.04,1.9,0.07,toon(0x3E2A1A),g,0,1.5,zf+0.01);
+  [-1.75,1.75].forEach(x=>{ malha(new THREE.PlaneGeometry(0.75,1.6),JAN,g,x,1.75,zf,false); bloco(0.9,0.12,0.1,PEDRA_ESC,g,x,2.62,zf+0.03); });
+  // relógio de rua com "24h" ao lado da escada (caixas eletrônicos)
+  bloco(0.7,1.5,0.5,toon(0xD9DDE2),g,-2.35,0.75,D/2+0.15,0.03,0.015);
+  bloco(0.44,0.3,0.02,new THREE.MeshBasicMaterial({color:0x5FD3FF}),g,-2.35,1.1,D/2+0.41);
+  malha(new THREE.PlaneGeometry(0.6,0.2),new THREE.MeshBasicMaterial({map:placaTex('24h','#2A3A4A','#FFFFFF')}),g,-2.35,1.62,D/2+0.41,false);
+  // lado que a câmera vê: duas fileiras de janelas altas e a placa
+  for(let i=0;i<3;i++){ const z=-1.6+i*1.3-0.3; [1.4,3.2].forEach(y=>{ const j=malha(new THREE.PlaneGeometry(0.7,1.1),JAN,g,-W/2-0.01,y,z,false); j.rotation.y=-Math.PI/2;
+    bloco(0.08,0.1,0.85,PEDRA_ESC,g,-W/2-0.03,y-0.6,z); }); }
+  hit('banco',g,W+0.6,H+1.6,D+0.6,0,(H+1.6)/2,0);
+})();
 
 // ---------- Escola (no fim da rua, do lado de baixo, depois das casinhas; o prédio é comprido e entra no quarteirão) ----------
 (function(){ const E=PRED.esc, W=10, D=4.4, H=4.8, X=48.0, Z=20.3, g=new THREE.Group(); g.position.set(X,0,Z); g.rotation.y=Math.PI/2; scene.add(g); E.g=g;
