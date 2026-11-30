@@ -86,6 +86,10 @@ body:not(.jogando) .btn-canal{display:none}
 #canalSelo{display:flex;gap:10px;align-items:center}#canalSelo small{display:block;color:var(--sub);font-weight:700;font-size:.8rem}
 .fa-selo{width:46px;height:46px;border-radius:50%;border:3px solid var(--contorno);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex:0 0 auto}
 .rk-fa{margin-right:3px}
+#canal-codigo[hidden],#canal-fa[hidden]{display:none!important}
+.mi-canal-cab{display:flex;flex-direction:column;margin:14px 0 4px;padding-top:10px;border-top:2.5px dashed #D9CFBF}.mi-canal-cab b{font:400 1.15rem 'Lilita One',sans-serif}.mi-canal-cab small{color:var(--sub);font-weight:700;font-size:.82rem}
+.missao .mi-canal-ir{background:linear-gradient(#FF6B5E,#E8433A 55%,#B8261C);color:#fff;text-decoration:none;text-align:center}
+.mi-canal-insc{font-size:.82rem;font-weight:700;margin:2px 4px 8px;color:var(--sub)}.mi-canal-insc a{color:#C2362B;font-weight:900}
 .selo-santo.selo-seg{background:#0B3A8C;color:#2EE6F2}
 .selo-santo.selo-seg small{color:#9BF04A}
 @keyframes chamaSanto{0%,100%{transform:translateY(0)}12%{transform:translateY(-7px)}24%{transform:translateY(0)}34%{transform:translateY(-3px)}44%{transform:translateY(0)}}
@@ -4040,6 +4044,7 @@ function atualizarBtnMissoes(){
   const evB=eventoAtual(); const tx=(evB?evB.ic:'📅')+' Missões'; if($('#missoesTxt').textContent!==tx) $('#missoesTxt').textContent=tx;
   const M=S.missoes; let n=0;
   if(M&&M.lista){ n=M.lista.filter(m=>m.prog>=m.n&&!m.pega).length; if(!M.bauPego&&M.lista.filter(m=>!m.evento).every(m=>m.pega)) n++; }
+  if(typeof pendentesCanal==='function') n+=pendentesCanal();
   const bd=$('#missoesBadge'); bd.textContent=n; bd.hidden=!n;
 }
 function textoMissao(m){ const p=POOL_MISSOES.find(x=>x.tipo===m.tipo); return p?p.txt(m.n,m.setor):''; }
@@ -4071,6 +4076,7 @@ function renderMissoes(){
   else if(todas){ bb.textContent='Abrir'; bb.addEventListener('click',()=>{ M.bauPego=true; M.seq=(M.seq||0)+1; S.din+=pb; ganharXP('bau',1); SOM.marco(); salvar(); atualizarHUD(true); atualizarBtnMissoes(); renderMissoes(); }); }
   else { bb.textContent='🔒'; bb.disabled=true; }
   bau.appendChild(bb); b.appendChild(bau);
+  if(typeof renderMissoesCanal==='function') renderMissoesCanal(b);
   add('<p class="txt" style="font-size:.82rem;color:var(--sub)">Os prêmios das missões entram no seu caixa. Novas missões chegam 6 horas depois de cada rodada. As 2 primeiras rodadas do dia pagam o prêmio cheio; as seguintes, metade. Abra o baú em todas as rodadas para aumentar a sequência (até +30%).</p>');
 }
 function abrirMissoes(){ garantirMissoes(); renderMissoes(); $('#telaMissoes').hidden=false; SOM.abrir(); }
@@ -7278,6 +7284,7 @@ const CANAL={
   url:'https://www.youtube.com/@adegadoedutycoon',   // link do canal
   inscritos:3,                              // número de inscritos agora (a Adega atualiza aqui ou no canal.json)
   meta:{alvo:1000,premio:1000,turbo:30},   // meta coletiva: ao chegar nesse número de inscritos, todo mundo ganha a Festa da comunidade
+  codigosAtivos:false,                      // código secreto dos vídeos e selo de fã: desligados até sair o 1º vídeo com código (true liga de novo)
   video:{id:'Ase2M2GYifI',titulo:''},                  // vídeo mais recente: o id é o que vem depois de watch?v= (ou de youtu.be/)
   // códigos secretos dos vídeos: só o "resumo" (h) fica aqui, para ninguém achar o código lendo o arquivo do jogo
   codigos:[
@@ -7405,6 +7412,7 @@ function abrirCanal(sec){
   carregarIndicacao().then(()=>{ if(!$('#telaCanal').hidden) renderIndicacao(); });
 }
 function renderCanal(){
+  ['canal-codigo','canal-fa'].forEach(id=>{ const e=document.getElementById(id); if(e) e.hidden=!CANAL.codigosAtivos; });
   const y=ytEstado(), v=CANAL.video||{}, nv=nivelFa();
   // Edu na TV
   const tv=$('#canalTV');
@@ -7454,7 +7462,7 @@ $('#btnCanalFechar').addEventListener('click',()=>{ $('#telaCanal').hidden=true;
 $('#btnCanal').addEventListener('click',()=>abrirCanal());
 $('#canalVer').addEventListener('click',()=>{ const y=ytEstado(), v=CANAL.video||{}; if(!linkVideo()) return;
   if(v.id&&!y.vistos[v.id]){ y.vistos[v.id]=Date.now(); salvar(); desenharTV(); atualizarBtnCanal(); }
-  setTimeout(()=>{ toastMissao('🎬 Assista até o fim: o código secreto aparece no final do vídeo!'); renderCanal(); },400); });
+  ytMarcarSaida('video'); setTimeout(()=>{ toastMissao(CANAL.codigosAtivos?'🎬 Assista até o fim: o código secreto aparece no final do vídeo!':'🎬 Bom vídeo! Assistir conta na missão da semana do canal.'); renderCanal(); },400); });
 $('#canalCompVideo').addEventListener('click',()=>{ const y=ytEstado(), v=CANAL.video||{}; if(!v.id) return;
   const msg='Olha esse vídeo do Edu, da Adega do Edu 🎬 '+linkVideo();
   if(navigator.share&&matchMedia('(pointer:coarse)').matches) navigator.share({title:v.titulo||'Adega do Edu',text:msg}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener');
@@ -7466,6 +7474,42 @@ $('#canalResgatar').addEventListener('click',()=>{ const i=$('#canalCodigo'), e=
 $('#canalCodigo').addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); $('#canalResgatar').click(); } });
 $('#canalMetaPegar').addEventListener('click',()=>{ const y=ytEstado(); if(!metaCanalBatida()||y.metaGanha) return; y.metaGanha=true;
   darTurbo(+CANAL.meta.turbo||30); premiar(+CANAL.meta.premio||1000,'🎉 Festa da comunidade! +'+fmt(+CANAL.meta.premio||1000)+' e turbo de clientes ligado.'); atualizarBtnCanal(); renderCanal(); });
+// ---------- Missões da semana do canal (aparecem junto das Missões do dia) ----------
+// Assistir ao vídeo e visitar o canal dão prêmio uma vez por semana. Se inscrever é só um convite: sem prêmio e sem contar progresso
+// (regra do YouTube, e o jogo nem consegue saber quem se inscreveu).
+const MIS_CANAL=[{id:'video',ic:'🎬',txt:'Assista ao vídeo da semana do Edu',premio:200,seg:20},{id:'canal',ic:'🔔',txt:'Visite o canal do Edu no YouTube',premio:100,seg:5}];
+let ytSaida=null;
+const semanaCanal=()=>semanaAtual().iso;
+function ytSemana(){ const y=ytEstado(), w=semanaCanal(); if(!y.sem||y.sem.w!==w) y.sem={w,feito:{},pego:{}}; return y.sem; }
+function ytMarcarSaida(id){ ytSaida={id,t:Date.now(),w:semanaCanal()}; }
+function ytVoltou(){ if(!ytSaida||!S) return; const m=MIS_CANAL.find(x=>x.id===ytSaida.id), dt=(Date.now()-ytSaida.t)/1000, w=ytSaida.w; ytSaida=null;
+  if(!m||w!==semanaCanal()) return; const sm=ytSemana(); if(sm.feito[m.id]) return;
+  if(dt>=m.seg){ sm.feito[m.id]=Date.now(); salvar(); toastMissao('✅ Missão do canal cumprida ('+m.ic+'). Pegue o prêmio nas Missões!'); }
+  else toastMissao(m.id==='video'?'🎬 Volte depois de assistir ao vídeo para a missão contar.':'🔔 Dê uma olhada no canal para a missão contar.');
+  if(typeof atualizarBtnMissoes==='function') atualizarBtnMissoes(); if(!$('#telaMissoes').hidden&&typeof renderMissoes==='function') renderMissoes(); }
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(ytVoltou,300); });
+window.addEventListener('focus',()=>setTimeout(ytVoltou,300));
+function linkMissaoCanal(id){ return id==='video'?linkVideo():CANAL.url; }
+function pendentesCanal(){ if(!S||!S.yt||!S.yt.sem||S.yt.sem.w!==semanaCanal()) return 0; const sm=S.yt.sem; return MIS_CANAL.filter(m=>sm.feito[m.id]&&!sm.pego[m.id]).length; }
+function renderMissoesCanal(b){
+  if(!CANAL.url&&!linkVideo()) return; const sm=ytSemana(), w=semanaAtual(), falta=w.seg+6-diaAgora();
+  const h=document.createElement('div'); h.className='mi-canal-cab'; h.innerHTML=`<b>📺 Missões da semana do canal</b><small>${falta<=0?'Terminam hoje à meia-noite':'Novas em '+(falta+1)+' dias'} · uma vez por semana</small>`; b.appendChild(h);
+  MIS_CANAL.forEach(m=>{ const lk=linkMissaoCanal(m.id); if(!lk) return; const feito=!!sm.feito[m.id], pego=!!sm.pego[m.id];
+    const d=document.createElement('div'); d.className='missao mi-canal'+(pego?' pega':'');
+    d.innerHTML=`<div class="missao-ic">${m.ic}</div><div class="missao-corpo"><div class="missao-txt"></div><div class="missao-barra"><i style="width:${feito?100:0}%"></i></div><div class="missao-info">${feito?'1 / 1':'0 / 1'} · prêmio ${fmt(m.premio)}</div></div>`;
+    d.querySelector('.missao-txt').textContent=m.id==='video'&&CANAL.video&&CANAL.video.titulo?m.txt+': '+CANAL.video.titulo:m.txt;
+    let bt;
+    if(pego){ bt=document.createElement('button'); bt.textContent='✔'; bt.disabled=true; }
+    else if(feito){ bt=document.createElement('button'); bt.textContent='Pegar'; bt.addEventListener('click',()=>{ sm.pego[m.id]=Date.now(); S.din+=m.premio; ganharXP('missao',1); SOM.coletar(); salvar(); atualizarHUD(true); atualizarBtnMissoes(); renderMissoes(); }); }
+    else { bt=document.createElement('a'); bt.href=lk; bt.target='_blank'; bt.rel='noopener'; bt.textContent=m.id==='video'?'▶ Ver':'Abrir';
+      bt.addEventListener('click',()=>{ ytMarcarSaida(m.id); if(m.id==='video'&&CANAL.video&&CANAL.video.id){ const y=ytEstado(); if(!y.vistos[CANAL.video.id]){ y.vistos[CANAL.video.id]=Date.now(); salvar(); desenharTV(); atualizarBtnCanal(); } } }); }
+    if(bt.tagName==='BUTTON') bt.type='button'; bt.className='btn peq missao-btn'+(feito&&!pego?'':' mi-canal-ir');
+    d.appendChild(bt); b.appendChild(d);
+    if(m.id==='canal'&&CANAL.url){ const c=document.createElement('p'); c.className='mi-canal-insc';
+      c.innerHTML='Curtiu? <a target="_blank" rel="noopener">Inscreva-se no canal</a> se quiser. É opcional e não vale prêmio: quem já é inscrito ganha igual assistindo aos vídeos.';
+      c.querySelector('a').href=CANAL.url.replace(/\/+$/,'')+'?sub_confirmation=1'; b.appendChild(c); }
+  });
+}
 canalMudou();
 
 // ================= Início, ganhos offline, prestígio =================
