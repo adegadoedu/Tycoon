@@ -78,6 +78,17 @@ body:not(.jogando) .btn-venda{display:none}
 .nv-info{font-weight:800;font-size:.8rem;color:var(--sub)}
 .btn-corretora{position:fixed;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:6;font:900 1rem 'Nunito',sans-serif;background:#2D3277;color:#fff;border:4px solid var(--contorno);border-radius:999px;padding:10px 16px;box-shadow:0 5px 0 var(--contorno)}
 body:not(.jogando) .btn-corretora{display:none}
+.fin-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.fin-abas button{font:900 .78rem 'Nunito',sans-serif;border:3px solid var(--contorno);border-radius:14px;background:#fff;color:#2A1A12;padding:6px 2px;cursor:pointer;line-height:1.25}
+.fin-abas button span{display:block;font-size:1.35rem}
+.fin-abas button.ativo{background:var(--amarelo);box-shadow:0 3px 0 var(--contorno)}
+.fin-card{border:3px solid var(--contorno);border-radius:14px;padding:10px 12px;margin:8px 0;background:var(--painel2)}
+.fin-card h3{margin:0 0 4px;font-size:1rem}
+.fin-card p{margin:4px 0;font-size:.86rem;font-weight:700;line-height:1.4}
+.fin-card .btn{margin-top:8px}
+.fin-card .stat{margin-top:6px;background:var(--painel)}
+.fin-selo{display:inline-block;font-size:.74rem;font-weight:900;border:2px solid #2A1A12;border-radius:999px;padding:1px 8px;background:#fff;color:#2A1A12;margin-bottom:4px}
+.fin-selo.ok{background:#C9F7D8}.fin-selo.espera{background:#FFF3C4}.fin-selo.ruim{background:#FDE2DF}
 .guia-ic{font-size:3.6rem;line-height:1;margin:4px 0 6px}
 .guia-tit{font-family:'Lilita One',sans-serif;font-weight:400;font-size:1.6rem;margin:0 0 8px;color:var(--texto,#2A1A12)}
 .guia-txt{text-align:left;font-size:1.02rem;line-height:1.45;min-height:9.5em}
@@ -795,8 +806,8 @@ body:not(.jogando) .alerta{display:none}
 <button class="btn-entregas" id="btnEntregas" type="button" hidden>🛵 Entregas</button>
 <button class="btn-papo" id="btnPapo" type="button" aria-label="Papo da Adega">💬 Papo</button>
 
-<button class="btn-corretora" id="btnCorretora" type="button" hidden>📈 Corretora</button>
-<button class="btn-venda" id="btnVenda" type="button" hidden>💼 Vender a Adega</button>
+<button class="btn-corretora" id="btnCorretora" type="button" hidden>💼 Finanças</button>
+<button class="btn-venda" id="btnVenda" type="button" hidden>🤝 Vender a Adega</button>
 
 <button class="btn-fiado" id="btnFiado" type="button" hidden>📒 Fiado <span class="badge-missoes" id="fiadoQtd">0</span></button>
 
@@ -929,8 +940,10 @@ body:not(.jogando) .alerta{display:none}
 
 <section class="tela" id="telaCorretora" hidden>
   <div class="caixa">
-    <div class="papo-topo"><h2 class="titulo" style="font-size:1.7rem">📈 Corretora da Adega</h2><button class="pilula" id="btnCorretoraFechar" type="button" aria-label="Fechar">✕</button></div>
-    <div id="corrConteudo"></div>
+    <div class="papo-topo"><h2 class="titulo" style="font-size:1.7rem">💼 Finanças</h2><button class="pilula" id="btnCorretoraFechar" type="button" aria-label="Fechar">✕</button></div>
+    <div class="fin-abas" id="finAbas" role="tablist"><button type="button" role="tab" data-f="banco"><span>🏦</span>Banco</button><button type="button" role="tab" data-f="inv"><span>📈</span>Investimentos</button><button type="button" role="tab" data-f="seg"><span>🛡️</span>Seguros</button></div>
+    <div id="finConteudo"></div>
+    <div id="corrConteudo" hidden></div>
   </div>
 </section>
 
@@ -954,7 +967,7 @@ body:not(.jogando) .alerta{display:none}
 
 <section class="tela" id="telaVenda" hidden>
   <div class="caixa">
-    <div class="papo-topo"><h2 class="titulo" style="font-size:1.6rem">💼 Vender a Adega</h2><button class="pilula" id="btnVendaFechar" type="button" aria-label="Fechar">✕</button></div>
+    <div class="papo-topo"><h2 class="titulo" style="font-size:1.6rem">🤝 Vender a Adega</h2><button class="pilula" id="btnVendaFechar" type="button" aria-label="Fechar">✕</button></div>
     <div id="vendaConteudo"></div>
   </div>
 </section>
@@ -4004,7 +4017,7 @@ async function carregarCorretora(){
 let abaCorr='conta';
 function abasCorr(b){
   const d=document.createElement('div'); d.className='cat-filtros corr-abas';
-  d.innerHTML=`<button type="button" data-a="conta" class="${abaCorr==='conta'?'ativo':''}">💼 Conta</button><button type="button" data-a="rf" class="${abaCorr==='rf'?'ativo':''}">🏦 Renda fixa</button>`;
+  d.innerHTML=`<button type="button" data-a="conta" class="${abaCorr==='conta'?'ativo':''}">👛 Conta</button><button type="button" data-a="rf" class="${abaCorr==='rf'?'ativo':''}">💰 Renda fixa</button>`;
   d.querySelectorAll('button').forEach(x=>x.onclick=()=>{ abaCorr=x.dataset.a; SOM.abrir(); if(abaCorr==='rf') carregarRF(); else renderCorretora(); });
   b.appendChild(d);
 }
@@ -4014,7 +4027,7 @@ function renderCorretora(){
   abasCorr(b);
   add(`<div class="corr-saldo"><span>Saldo na corretora</span><b>${fmt(Number(C.saldo))}</b></div>`);
   const bg=document.createElement('button'); bg.type='button'; bg.className='pilula guia-btn'; bg.textContent='❓ Como funciona a corretora'; bg.addEventListener('click',abrirGuiaCorr); b.appendChild(bg);
-  add('<p class="txt">A corretora é onde fica o dinheiro que você separa para <b>investir</b>. Na aba <b>🏦 Renda fixa</b> você aplica em Poupança, Tesouro Selic, CDB, LCI e LCA e vê o dinheiro render. Em breve, também vai poder comprar ações das adegas de outros jogadores (IPO).</p>');
+  add('<p class="txt">A corretora é onde fica o dinheiro que você separa para <b>investir</b>. Na aba <b>💰 Renda fixa</b> você aplica em Poupança, Tesouro Selic, CDB, LCI e LCA e vê o dinheiro render. Em breve, também vai poder comprar ações das adegas de outros jogadores (IPO).</p>');
   const saldo=Number(C.saldo);
   if(saldo>=10){
     const rb=document.createElement('div'); rb.className='corr-aporte corr-resgate';
@@ -4035,7 +4048,7 @@ function renderCorretora(){
       if(!confirm('Resgatar '+fmt(v)+' da corretora para o caixa da adega?')) return;
       brs.disabled=true;
       try{ await rpc('corretora_resgatar',{p_id:S.perfil.id,p_token:S.perfil.token,p_valor:v});
-        S.din+=v; salvar(); atualizarHUD(true); SOM.coletar(); toastMissao('💵 Resgate de '+fmt(v)+' voltou para o caixa da adega!'); await carregarCorretora(); }
+        S.din+=v; lancarBanco('📈','Resgate de Investimentos',v); salvar(); atualizarHUD(true); SOM.coletar(); toastMissao('💵 Resgate de '+fmt(v)+' voltou para o caixa da adega!'); await carregarCorretora(); }
       catch(e){ const k=Object.keys(MSG_CORR).find(x=>e.message.indexOf(x)>=0); alert(k?MSG_CORR[k]:(/corretora_resgatar/.test(e.message)?'O resgate ainda não foi instalado no servidor.':'Não foi possível fazer o resgate agora. Confira a internet.')); brs.disabled=false; }
     });
     rb.appendChild(brs);
@@ -4062,7 +4075,7 @@ function renderCorretora(){
     if(v>disp) return alert(MSG_CORR.limite_diario);
     bt.disabled=true;
     try{ await rpc('corretora_aportar',{p_id:S.perfil.id,p_token:S.perfil.token,p_valor:v});
-      S.din-=v; salvar(); atualizarHUD(true); SOM.coletar(); toastMissao('💼 Aporte de '+fmt(v)+' feito na corretora!'); await carregarCorretora(); }
+      S.din-=v; lancarBanco('📈','Aporte em Investimentos',-v); salvar(); atualizarHUD(true); SOM.coletar(); toastMissao('💼 Aporte de '+fmt(v)+' feito na corretora!'); await carregarCorretora(); }
     catch(e){ const k=Object.keys(MSG_CORR).find(x=>e.message.indexOf(x)>=0); alert(k?MSG_CORR[k]:'Não foi possível fazer o aporte agora. Confira a internet.'); bt.disabled=false; }
   });
   box.appendChild(bt);
@@ -4075,7 +4088,7 @@ function renderCorretora(){
 // Cada dia de verdade conta como 1 mês do investimento. As contas valem no servidor; aqui só mostramos o valor "rendendo".
 const MES_DIAS=365/12;
 let rf=null, rfT0=0, rfSel=null, tRF=0;
-const MSG_RF={valor_minimo_rf:'Esse investimento tem valor mínimo maior.',saldo_insuficiente:'Você não tem esse saldo na corretora. Aporte do caixa da adega na aba 💼 Conta.',
+const MSG_RF={valor_minimo_rf:'Esse investimento tem valor mínimo maior.',saldo_insuficiente:'Você não tem esse saldo na corretora. Aporte do caixa da adega na aba 👛 Conta.',
   sem_liquidez:'Esse título não tem liquidez: o dinheiro só volta no vencimento.',em_carencia:'Ainda está na carência: espere o prazo mínimo para resgatar.',muitas_aplicacoes:'Você já tem 20 aplicações abertas.',jogador_falido:'Essa adega faliu.'};
 const fmtC=v=>'R$ '+(+v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});   // com centavos
 const pctTxt=v=>(v*100).toFixed(2).replace('.',',').replace(',00','')+'%';
@@ -4259,8 +4272,8 @@ function mostrarExtratoCorr(C,add){
   if(!C.extrato.length) add('<p class="txt" style="color:var(--sub)">Nenhuma movimentação ainda.</p>');
   C.extrato.forEach(e=>{ const v=Number(e.valor); add(`<div class="stat"><span>${e.descricao}<br><small>${new Date(e.criado_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small></span><b style="color:${v<0?'#C2362B':'inherit'}">${v<0?'−':'+'}${fmt(Math.abs(v))}</b></div>`); });
 }
-function abrirCorretora(){ $('#telaCorretora').hidden=false; SOM.abrir(); if(abaCorr==='rf') carregarRF(); else carregarCorretora(); if(!S.guiaCorrVisto) abrirGuiaCorr(); }
-$('#btnCorretora').addEventListener('click',abrirCorretora);
+function abrirCorretora(){ abrirFinancas('inv'); }   // atalho direto para a aba Investimentos
+$('#btnCorretora').addEventListener('click',()=>abrirFinancas());
 $('#btnCorretoraFechar').addEventListener('click',()=>{ $('#telaCorretora').hidden=true; });
 
 // ================= Guia da Corretora (explicação simples) =================
@@ -5076,10 +5089,14 @@ function calcularBoletos(F){
   ].map(b=>({...b,v:Math.round(b.v*100)/100}));
 }
 function gerarBoletos(){
-  const C=Ct(), F=Math.round(C.fat), lista=calcularBoletos(F), total=lista.reduce((t,b)=>t+b.v,0);
+  const C=Ct(), F=Math.round(C.fat), lista=calcularBoletos(F), base=Math.round(lista.reduce((t,b)=>t+b.v,0)*100)/100;
+  const apolices=boletosSeguro(); lista.push(...apolices);   // calculadas antes de fechar o mês: é o mesmo preço mostrado na contratação
+  const total=lista.reduce((t,b)=>t+b.v,0);
   const pago=Math.min(total,Math.max(0,Math.floor(S.din))), falta=total-pago;
   S.din-=pago; if(falta>0) C.aberto+=Math.round(falta*(1+MULTA_ATRASO));
-  C.meses++; virarMesFregueses(); C.ultimo={mes:C.meses,fat:F,lista,total,pago,falta}; C.inicio=S.tempoJogo||0; C.fat=0; C.pag={};
+  C.meses++; virarMesFregueses(); C.ultimo={mes:C.meses,fat:F,lista,total,base,pago,falta}; C.inicio=S.tempoJogo||0; C.fat=0; C.pag={};
+  if(pago>0) lancarBanco('🧾','Boletos do mês '+C.meses,-pago);
+  fecharMesSeguros(apolices.length>0&&falta>0);
   salvar(); atualizarHUD(true); return C.ultimo;
 }
 function renderBoletos(B){
@@ -5098,40 +5115,181 @@ function renderBoletos(B){
 function abrirBoletos(B){ B=B||(S.contas&&S.contas.ultimo); if(!B) return; renderBoletos(B); $('#telaBoletos').hidden=false; SOM.abrir(); }
 // ================= Imprevistos (a reserva de emergência na prática) =================
 const IMPREVISTOS=[
-  {id:'freezer',ic:'🧊',tit:'O freezer de gelo quebrou!',txt:'O motor parou no meio da tarde. O técnico vem hoje, mas o conserto é à vista.',k:0.6,req:()=>S.est.gelo.aberta},
-  {id:'geladeira',ic:'🥤',tit:'A geladeira de refri pifou!',txt:'Sem geladeira, o refri esquenta e ninguém compra. Precisa trocar a peça agora.',k:0.5,req:()=>true},
+  {id:'freezer',seg:'eletrico',ic:'🧊',tit:'O freezer de gelo queimou!',txt:'Um pico de energia queimou o motor no meio da tarde. O técnico vem hoje, mas o conserto é à vista.',k:0.6,req:()=>S.est.gelo.aberta},
+  {id:'geladeira',seg:'eletrico',ic:'🥤',tit:'A geladeira de refri queimou!',txt:'Um pico de energia queimou a placa. Sem geladeira, o refri esquenta e ninguém compra.',k:0.5,req:()=>true},
   {id:'luz',ic:'⚡',tit:'A conta de luz veio dobrada!',txt:'Com o calor, as geladeiras trabalharam muito mais. A conta chegou bem acima do normal.',k:0.35,req:()=>true},
   {id:'maquininha',ic:'💳',tit:'A maquininha quebrou!',txt:'Sem maquininha, só dá para vender no Pix e no dinheiro. Precisa alugar outra.',k:0.25,req:()=>true},
   {id:'vencido',ic:'🗑️',tit:'Um lote de produtos venceu!',txt:'Uma caixa ficou esquecida no fundo do estoque e passou da validade. É prejuízo.',k:0.3,req:()=>true},
-  {id:'chuva',ic:'🌧️',tit:'Goteira no estoque!',txt:'A chuva forte molhou caixas de papelão e estragou produtos. E o telhado precisa de conserto.',k:0.45,req:()=>true}
+  {id:'chuva',seg:'vendaval',ic:'🌪️',tit:'A ventania destelhou o estoque!',txt:'O vento forte arrancou telhas, e a chuva molhou caixas e estragou produtos. O telhado precisa de conserto.',k:0.45,req:()=>true}
 ];
+// O incêndio fica fora do sorteio comum: é raro (veja talvezIncendio)
+const INCENDIO={id:'incendio',seg:'incendio',ic:'🔥',tit:'Princípio de incêndio no estoque!',txt:'Os bombeiros apagaram o fogo e ninguém se machucou. Mas ele estragou equipamentos, produtos e parte do ponto.',k:8,min:240};
 const JUROS_EMP=0.25;
+function criarImprevisto(I){
+  const v=Math.max(I.min||30,Math.round(custoBaseAdega()*I.k)), A={id:I.id,v};
+  // a cobertura é conferida AGORA: contratar depois do estrago não vale
+  if(I.seg){ if(cobertura(I.seg)){ const fr=Math.round(v*SEGUROS[I.seg].franquia*100)/100; A.seg={k:I.seg,franquia:fr,ind:Math.round((v-fr)*100)/100}; } else A.semSeg=I.seg; }
+  S.imprevAtual=A; salvar(); abrirImprevisto();
+}
+const telaOcupada=()=>!!(document.querySelector('.tela:not([hidden])')||!$('#telaMapa').hidden||painelAtual||document.body.classList.contains('entregando'));
 function proximoImprev(){ S.imprevT=(S.tempoJogo||0)+1500+Math.random()*1800; }   // a cada 25 a 55 minutos de jogo
 function talvezImprevisto(){
   const C=Ct(); if((C.meses||0)<2||S.imprevAtual) return;
   if(S.imprevT==null){ proximoImprev(); return; }
   if((S.tempoJogo||0)<S.imprevT) return;
-  if(document.querySelector('.tela:not([hidden])')||!$('#telaMapa').hidden||painelAtual||document.body.classList.contains('entregando')) return;
+  if(telaOcupada()) return;
   const op=IMPREVISTOS.filter(x=>x.req()); const I=pega(op);
-  S.imprevAtual={id:I.id,v:Math.max(30,Math.round(custoMesAdega()*I.k))}; proximoImprev(); salvar(); abrirImprevisto();
+  proximoImprev(); criarImprevisto(I);
+}
+function talvezIncendio(){
+  const G=S.seg; if(!G||!G.incendio||S.imprevAtual||telaOcupada()) return;
+  G.incendio=false; criarImprevisto(INCENDIO);
 }
 function abrirImprevisto(){
-  const A=S.imprevAtual; if(!A) return; const I=IMPREVISTOS.find(x=>x.id===A.id)||IMPREVISTOS[0];
-  const res=(typeof rf!=='undefined'&&rf&&typeof valorReserva==='function')?valorReserva():0, juros=Math.round(A.v*JUROS_EMP*100)/100;
-  let h=`<div class="imprev-ic">${I.ic}</div><p class="txt centro"><b>${I.tit}</b><br>${I.txt}</p><div class="imprev-custo">${fmt(A.v)}</div>`;
-  h+=res>=A.v?`<div class="imprev-reserva tem">🐷 Você tem <b>${fmt(res)}</b> de reserva de emergência na corretora. É para isso que ela existe: dá para resgatar lá sem pagar juros.</div>`
+  const A=S.imprevAtual; if(!A) return; const I=A.id===INCENDIO.id?INCENDIO:(IMPREVISTOS.find(x=>x.id===A.id)||IMPREVISTOS[0]);
+  const pagar=A.seg?A.seg.franquia:A.v;
+  const res=(typeof rf!=='undefined'&&rf&&typeof valorReserva==='function')?valorReserva():0, juros=Math.round(pagar*JUROS_EMP*100)/100;
+  let h=`<div class="imprev-ic">${I.ic}</div><p class="txt centro"><b>${I.tit}</b><br>${I.txt}</p><div class="imprev-custo">${fmt(pagar)}</div>`;
+  if(A.seg) h+=`<div class="fin-card"><span class="fin-selo ok">🛡️ Tem seguro</span><div class="stat"><span>Prejuízo</span><b>${fmt(A.v)}</b></div><div class="stat"><span>A seguradora paga</span><b>${fmt(A.seg.ind)}</b></div><div class="stat destaque"><span>${pagar>0?'Você paga a franquia':'Você paga'}</span><b>${fmt(pagar)}</b></div></div>`;
+  else if(A.semSeg) h+=`<p class="bol-aviso">🛡️ O seguro de <b>${SEGUROS[A.semSeg].nome}</b> cobriria este caso, mas ele precisa estar ativo <b>antes</b> do estrago.</p>`;
+  if(pagar<=0) h+=`<button class="btn" type="button" id="imprevOk">✔ Receber o conserto pelo seguro</button>`;
+  else {
+  h+=res>=pagar?`<div class="imprev-reserva tem">🐷 Você tem <b>${fmt(res)}</b> de reserva de emergência em Investimentos. É para isso que ela existe: dá para resgatar lá sem pagar juros.</div>`
     :`<div class="imprev-reserva">🐷 Quem tem <b>reserva de emergência</b> paga isso sem sufoco. Sem reserva, o dinheiro sai do caixa (que ia repor o estoque) ou vira dívida com juros.</div>`;
-  h+=`<button class="btn" type="button" id="imprevCaixa" ${S.din>=A.v?'':'disabled'}>💵 Pagar com o caixa${S.din>=A.v?'':' (não tem dinheiro)'}</button>`;
-  h+=`<button class="btn azul peq" type="button" id="imprevEmp" style="margin-top:8px">🏦 Pegar empréstimo: devolve ${fmt(A.v+juros)} (${fmt(juros)} de juros)</button>`;
-  if(res>=A.v) h+=`<button class="btn amarelo peq" type="button" id="imprevCorr" style="margin-top:8px">🐷 Ir à corretora resgatar a reserva</button>`;
+  h+=`<button class="btn" type="button" id="imprevCaixa" ${S.din>=pagar?'':'disabled'}>💵 Pagar com o caixa${S.din>=pagar?'':' (não tem dinheiro)'}</button>`;
+  h+=`<button class="btn azul peq" type="button" id="imprevEmp" style="margin-top:8px">🏦 Empréstimo no banco: devolve ${fmt(pagar+juros)} (${fmt(juros)} de juros)</button>`;
+  if(res>=pagar&&corretoraLiberadaLocal()) h+=`<button class="btn amarelo peq" type="button" id="imprevCorr" style="margin-top:8px">🐷 Resgatar a reserva em Investimentos</button>`;
+  }
   h+=`<button class="pilula" type="button" id="imprevDepois" style="margin:10px auto 0;display:block">Decidir daqui a pouco</button>`;
   $('#imprevTitulo').textContent='⚠️ Imprevisto!'; $('#imprevConteudo').innerHTML=h; $('#telaImprev').hidden=false; SOM.erro();
-  const fim=msg=>{ $('#telaImprev').hidden=true; S.imprevAtual=null; S.imprevN=(S.imprevN||0)+1; salvar(); atualizarHUD(true); toastMissao(msg); oferecerLicao('reserva'); };
-  $('#imprevCaixa').onclick=()=>{ if(S.din<A.v) return; S.din-=A.v; SOM.coletar(); fim(`${I.ic} Pago com o caixa: ${fmt(A.v)}. É dinheiro que ia para o estoque.`); };
-  $('#imprevEmp').onclick=()=>{ S.divida=Math.round(((S.divida||0)+A.v+juros)*100)/100; fim(`🏦 Empréstimo feito. A adega vai devolver ${fmt(A.v+juros)} assim que entrar dinheiro: ${fmt(juros)} são só juros.`); };
+  const fim=msg=>{ $('#telaImprev').hidden=true; if(A.seg){ const G=Sg(); G.indenizado=Math.round((G.indenizado+A.seg.ind)*100)/100; lancarBanco('🛡️',`Seguro pagou ${fmt(A.seg.ind)} do imprevisto`,null); }
+    S.imprevAtual=null; S.imprevN=(S.imprevN||0)+1; salvar(); atualizarHUD(true); toastMissao(msg); oferecerLicao(A.seg||A.semSeg?'seguro':'reserva'); };
+  const bo=$('#imprevOk'); if(bo) bo.onclick=()=>{ SOM.marco(); fim(`🛡️ O seguro pagou ${fmt(A.seg.ind)}. A adega não gastou nada.`); };
+  const bx=$('#imprevCaixa'); if(bx) bx.onclick=()=>{ if(S.din<pagar) return; S.din-=pagar; lancarBanco(I.ic,A.seg?'Franquia do seguro':'Imprevisto pago com o caixa',-pagar); SOM.coletar(); fim(`${I.ic} Pago com o caixa: ${fmt(pagar)}. É dinheiro que ia para o estoque.`); };
+  const be=$('#imprevEmp'); if(be) be.onclick=()=>{ S.divida=Math.round(((S.divida||0)+pagar+juros)*100)/100; S.dividaJuros=Math.round(((S.dividaJuros||0)+juros)*100)/100; lancarBanco('🏦',`Empréstimo de ${fmt(pagar)} (devolver ${fmt(pagar+juros)})`,null); fim(`🏦 Empréstimo feito. A adega vai devolver ${fmt(pagar+juros)} assim que entrar dinheiro: ${fmt(juros)} são só juros.`); };
   $('#imprevDepois').onclick=()=>{ $('#telaImprev').hidden=true; };
-  const bc=$('#imprevCorr'); if(bc) bc.onclick=()=>{ $('#telaImprev').hidden=true; toastMissao('🐷 Resgate a reserva para o caixa. Daqui a pouco o imprevisto volta para você pagar com o caixa, sem juros.'); if(typeof abrirCorretora==='function') abrirCorretora(); };
+  const bc=$('#imprevCorr'); if(bc) bc.onclick=()=>{ $('#telaImprev').hidden=true; toastMissao('🐷 Resgate a reserva para o caixa. Daqui a pouco o imprevisto volta para você pagar com o caixa, sem juros.'); abaCorr='rf'; abrirCorretora(); };
 }
+// ================= Finanças: Banco, Investimentos e Seguros =================
+const financasLiberadas=()=>contasLiberadas()||corretoraLiberadaLocal();
+const cent2=v=>Math.round(v*100)/100;
+// ---------- extrato do banco (só para mostrar; o dinheiro continua sendo o caixa, S.din) ----------
+const MAX_EXTRATO=30;
+function lancarBanco(ic,txt,v){ const L=S.extratoBanco||(S.extratoBanco=[]); L.unshift({ic,txt,v:v==null?null:cent2(v),mes:((S.contas&&S.contas.meses)||0)+1}); if(L.length>MAX_EXTRATO) L.length=MAX_EXTRATO; }
+function quitarEmprestimo(){
+  const d=S.divida||0; if(!(d>0)||S.din<d) return false;
+  S.din-=d; lancarBanco('🏦','Empréstimo quitado',-d); S.divida=0; S.dividaJuros=0;
+  toastMissao(`🏦 Empréstimo quitado: ${fmt(d)}. Com reserva, não teria juros.`); salvar(); atualizarHUD(true); return true;
+}
+// ---------- seguros (mensalidade = parte das contas do mês, sem contar os próprios seguros) ----------
+const SEGUROS={
+  incendio:{ic:'🔥',nome:'Incêndio',taxa:0.10,franquia:0,cobre:'Fogo no ponto: equipamentos, produtos e estrutura. É raro, mas é o prejuízo mais caro do jogo.',fora:'Pico de energia sem fogo, ventania e desgaste.'},
+  eletrico:{ic:'⚡',nome:'Danos elétricos',taxa:0.09,franquia:0.2,cobre:'Geladeira ou freezer queimado por pico de energia.',fora:'Desgaste, falta de manutenção, conta de luz alta e maquininha quebrada.'},
+  vendaval:{ic:'🌪️',nome:'Vendaval',taxa:0.04,franquia:0.2,cobre:'Telhado e produtos estragados por ventania.',fora:'Produto vencido e goteira por falta de manutenção.'}
+};
+const CARENCIA_SEG=MES_ADEGA;          // 1 mês do jogo na contratação
+const CHANCE_INCENDIO=0.01;            // por mês do jogo
+function custoBaseAdega(){ const U=S.contas&&S.contas.ultimo; if(U&&U.base>0) return U.base; return custoMesAdega(); }
+function Sg(){ if(!S.seg) S.seg={ap:{},suspenso:false,visto:false,vistoMes:null,incendio:false,pago:0,indenizado:0}; return S.seg; }
+const premioSeguro=k=>Math.max(1,cent2(custoBaseAdega()*SEGUROS[k].taxa));
+const apolice=k=>(S.seg&&S.seg.ap[k])||null;
+const emCarencia=k=>{ const a=apolice(k); return !!a&&(S.tempoJogo||0)<a.desde; };
+const cobertura=k=>!!(apolice(k)&&!emCarencia(k)&&!S.seg.suspenso);
+function boletosSeguro(){
+  return Object.keys(SEGUROS).filter(k=>apolice(k)).map(k=>({ic:SEGUROS[k].ic,nome:'Seguro: '+SEGUROS[k].nome,info:'mensalidade (prêmio) do seguro',v:premioSeguro(k),seg:k}));
+}
+function fecharMesSeguros(atrasou){
+  const G=S.seg; if(!G) return;
+  Object.keys(G.ap).forEach(k=>{ if(!G.ap[k]) return; G.ap[k].cobrado=true; G.pago=cent2(G.pago+((S.contas.ultimo.lista.find(b=>b.seg===k)||{}).v||0)); if(G.ap[k].cancelar) delete G.ap[k]; });
+  if(atrasou&&Object.keys(G.ap).length){ G.suspenso=true; setTimeout(()=>toastMissao('🛡️ Faltou dinheiro nos boletos: os seguros ficam suspensos até a conta atrasada ser paga.'),2800); }
+  if(!(S.contas.aberto>0)) G.suspenso=false;
+  // o incêndio só entra no sorteio depois que o jogador conheceu os seguros e teve um mês inteiro para decidir
+  if(G.visto&&G.vistoMes!=null&&S.contas.meses>=G.vistoMes+2&&Math.random()<CHANCE_INCENDIO) G.incendio=true;
+}
+function contratarSeguro(k){ const G=Sg(); if(G.ap[k]) G.ap[k].cancelar=false; else G.ap[k]={desde:(S.tempoJogo||0)+CARENCIA_SEG,cobrado:false}; salvar(); }
+function cancelarSeguro(k){
+  const a=apolice(k); if(!a) return;
+  // ainda na carência e sem nenhuma mensalidade cobrada: sai na hora, sem custo
+  if(emCarencia(k)&&!a.cobrado) delete S.seg.ap[k]; else a.cancelar=true;
+  salvar();
+}
+
+// ---------- tela ----------
+let abaFin=null;
+const finTelaAberta=a=>!$('#telaCorretora').hidden&&abaFin===a;
+function abrirFinancas(aba){
+  abaFin=aba||abaFin||(contasLiberadas()?'banco':'inv'); $('#telaCorretora').hidden=false; SOM.abrir(); mostrarAbaFin();
+}
+function mostrarAbaFin(){
+  $('#finAbas').querySelectorAll('button').forEach(b=>{ const on=b.dataset.f===abaFin; b.classList.toggle('ativo',on); b.setAttribute('aria-selected',on); });
+  const inv=abaFin==='inv'&&corretoraLiberadaLocal();
+  $('#corrConteudo').hidden=!inv; $('#finConteudo').hidden=inv;
+  if(inv){ if(abaCorr==='rf') carregarRF(); else carregarCorretora(); if(!S.guiaCorrVisto) abrirGuiaCorr(); }
+  else if(abaFin==='inv') renderInvBloqueado();
+  else if(!contasLiberadas()) $('#finConteudo').innerHTML='<p class="txt centro">🔒 Libera junto com as contas do mês da adega.</p>';
+  else if(abaFin==='seg') renderSeguros();
+  else renderBanco();
+}
+$('#finAbas').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{ abaFin=b.dataset.f; SOM.abrir(); mostrarAbaFin(); }));
+function renderInvBloqueado(){
+  const n=Math.min(menorNivelSetores(),40);
+  $('#finConteudo').innerHTML=`<div class="fin-card"><span class="fin-selo espera">🔒 Em breve para você</span><h3>📈 Corretora de investimentos</h3>
+    <p>Aqui o dinheiro guardado <b>rende</b>: Poupança, Tesouro Selic, CDB, LCI e LCA.</p>
+    <p>Libera quando <b>todos os setores</b> chegarem ao nível 40 (com o cadastro online). O seu setor mais baixo está no nível <b>${n}</b>.</p>
+    <div class="missao-barra"><i style="width:${100*n/40}%"></i></div>
+    <button class="btn azul peq" type="button" id="finReserva">🐷 O que é reserva de emergência?</button></div>`;
+  $('#finReserva').onclick=()=>abrirReserva();
+}
+function renderBanco(){
+  const c=Cc(), C=Ct(), d=S.divida||0, j=S.dividaJuros||0, P=C.pag||{};
+  let h=`<div class="corr-saldo"><span>Caixa da adega</span><b>${fmt(S.din)}</b></div>
+    <p class="txt">O banco cuida de como o dinheiro <b>entra, sai e é emprestado</b>.</p>`;
+  h+=`<div class="fin-card"><h3>📥 Vendas na maquininha e no Pix neste mês</h3>`;
+  Object.keys(PAG).forEach(k=>{ const x=P[k]||{n:0,v:0}; h+=`<div class="stat"><span>${PAG[k].ic} ${PAG[k].nome} · ${x.n} ${x.n===1?'venda':'vendas'}<br><small>${PAG[k].taxa?'taxa de '+pctTxt(PAG[k].taxa):'sem taxa'}</small></span><b>${fmt(x.v)}</b></div>`; });
+  h+=`<p>As taxas são cobradas no boleto do mês.</p></div>`;
+  if(C.aberto>0) h+=`<div class="fin-card"><span class="fin-selo ruim">⚠️ Em atraso</span><div class="stat"><span>🧾 Conta atrasada, com multa<br><small>é paga sozinha quando o caixa tiver o valor</small></span><b>${fmt(C.aberto)}</b></div></div>`;
+  h+=`<div class="fin-card"><h3>💳 Cartão de crédito</h3><div class="stat"><span>Disponível</span><b>${fmt(dispCartao())}</b></div>`;
+  if(c.fechada) h+=`<div class="stat"><span>Fatura fechada · vence em ${diasTxt(venceEm())}</span><b>${fmt(c.fechada.v)}</b></div>`;
+  if(c.rotativo>0) h+=`<div class="stat"><span>⚠️ Rotativo</span><b>${fmt(c.rotativo)}</b></div>`;
+  h+=`<button class="btn azul peq" type="button" id="bancoCartao">Abrir o cartão</button></div>`;
+  h+=`<div class="fin-card"><h3>🤝 Empréstimo</h3>`;
+  if(d>0){ h+=`<div class="stat destaque"><span>Total a devolver</span><b>${fmt(d)}</b></div>`;
+    if(j>0) h+=`<div class="stat"><span>Quanto disso é juros</span><b>${fmt(j)}</b></div>`;
+    h+=`<p>É quitado sozinho quando o caixa tiver o valor inteiro.</p><button class="btn peq" type="button" id="bancoQuitar" ${S.din>=d?'':'disabled'}>💵 Quitar agora</button>`;
+  } else h+=`<p>Nenhum empréstimo aberto. 👏</p><p>O empréstimo aparece na hora de um imprevisto e custa <b>${Math.round(JUROS_EMP*100)}% de juros</b>. Dinheiro de emergência sai caro: a reserva evita isso.</p>`;
+  h+=`</div><div class="fin-card"><h3>📄 Extrato de contas e crédito</h3>`;
+  const L=S.extratoBanco||[];
+  if(!L.length) h+='<p>Os próximos pagamentos aparecem aqui.</p>';
+  L.forEach(e=>{ h+=`<div class="stat"><span>${e.ic} ${e.txt}<br><small>mês ${e.mes} da adega</small></span><b style="color:${e.v<0?'#C2362B':'inherit'}">${e.v==null?'':(e.v<0?'−':'+')+fmt(Math.abs(e.v))}</b></div>`; });
+  h+=`<p><small>Mostra os últimos ${MAX_EXTRATO} registros. Vendas e compras de estoque não entram na lista.</small></p></div>`;
+  $('#finConteudo').innerHTML=h;
+  $('#bancoCartao').onclick=()=>abrirCartao();
+  const q=$('#bancoQuitar'); if(q) q.onclick=()=>{ if(quitarEmprestimo()){ SOM.coletar(); renderBanco(); } };
+}
+function renderSeguros(){
+  const G=Sg(); if(!G.visto){ G.visto=true; G.vistoMes=Ct().meses||0; salvar(); }
+  let h=`<div class="licao-edu"><span class="licao-ic">🧑‍💼</span><div><p><b>Corretora do Bairro</b> (fictícia): “Eu explico as opções e ajudo a contratar. Quem paga a <b>indenização</b> é a <b>seguradora</b>.”</p></div></div>`;
+  if(G.suspenso) h+=`<p class="bol-aviso">⚠️ Seguros <b>suspensos</b>: há conta atrasada. A proteção volta quando ela for paga.</p>`;
+  Object.keys(SEGUROS).forEach(k=>{ const X=SEGUROS[k], a=apolice(k);
+    let selo='<span class="fin-selo">Não contratado</span>';
+    if(a) selo=G.suspenso?'<span class="fin-selo ruim">⏸ Suspenso</span>':emCarencia(k)?`<span class="fin-selo espera">⏳ Carência: ${Math.max(1,Math.ceil((a.desde-(S.tempoJogo||0))/60))} min de jogo</span>`:'<span class="fin-selo ok">✔ Ativo</span>';
+    if(a&&a.cancelar) selo+=' <span class="fin-selo espera">Cancela no fim do mês</span>';
+    h+=`<div class="fin-card">${selo}<h3>${X.ic} ${X.nome}</h3><p>✅ <b>Cobre:</b> ${X.cobre}</p><p>🚫 <b>Não cobre:</b> ${X.fora}</p>
+      <div class="stat"><span>Mensalidade (prêmio)</span><b>${fmt(premioSeguro(k))}</b></div>
+      <div class="stat"><span>Franquia (sua parte)</span><b>${X.franquia?Math.round(X.franquia*100)+'% do prejuízo':'não tem'}</b></div>`;
+    h+=!a||a.cancelar?`<button class="btn peq" type="button" data-contratar="${k}">${a?'Manter o seguro':'Contratar'}</button>`:`<button class="pilula" type="button" data-cancelar="${k}" style="margin-top:8px">Cancelar</button>`;
+    h+=`</div>`;
+  });
+  h+=`<div class="tempo-dia"><div class="tempo-cab"><span class="tempo-ic" style="font-size:1.6rem">📌</span><span><b>Regras no jogo</b><small>A mensalidade vem junto com os boletos do mês, e o valor acompanha o tamanho das contas da adega. Quem contrata espera <b>1 mês do jogo</b> (carência) para estar protegido; nos meses seguintes não há nova carência. A carência já entra no boleto. Boleto sem pagar suspende o seguro. O que vale é a proteção no momento do estrago.</small></span></div></div>`;
+  if(G.pago||G.indenizado) h+=`<div class="stats"><div class="stat"><span>Mensalidades cobradas</span><b>${fmt(G.pago)}</b></div><div class="stat"><span>Indenizações recebidas</span><b>${fmt(G.indenizado)}</b></div></div>`;
+  h+=`<button class="btn azul peq" type="button" id="segLicao" style="margin-top:8px">🛡️ ${licaoFeita('seguro')?'Rever':'Fazer'} a lição do Edu</button>
+    <p class="bol-nota">Seguros, preços e regras de exemplo, simplificados para o jogo. Não é oferta de seguro de verdade.</p>`;
+  const el=$('#finConteudo'); el.innerHTML=h;
+  el.querySelectorAll('[data-contratar]').forEach(b=>b.onclick=()=>{ const k=b.dataset.contratar, novo=!apolice(k); contratarSeguro(k); SOM.marco(); toastMissao(novo?`🛡️ Seguro de ${SEGUROS[k].nome} contratado. A proteção começa depois da carência de 1 mês do jogo.`:`🛡️ Seguro de ${SEGUROS[k].nome} mantido.`); renderSeguros(); });
+  el.querySelectorAll('[data-cancelar]').forEach(b=>b.onclick=()=>{ const k=b.dataset.cancelar; if(!confirm(`Cancelar o seguro de ${SEGUROS[k].nome}?\n\nSe contratar de novo, haverá nova carência.`)) return; cancelarSeguro(k); renderSeguros(); });
+  $('#segLicao').onclick=()=>abrirLicao('seguro');
+}
+
 // ================= Cartão de crédito da adega (só no atacarejo) =================
 // O cartão dá PRAZO: a fatura fecha no fim do ciclo (30 dias do jogo) e vence 10 dias depois.
 // Quem compra logo depois do fechamento tem até ~40 dias para vender o estoque antes de pagar: é o "melhor dia de compra".
@@ -5152,14 +5310,14 @@ function comprarNoCartao(v){ const c=Cc(); v=Math.round(v*100)/100; c.aberta=Mat
 function pagarFatura(manual){
   const c=Cc(), f=c.fechada; if(!f) return;
   const pago=Math.min(f.v,Math.max(0,Math.floor(S.din*100)/100)); S.din-=pago; const resto=Math.round((f.v-pago)*100)/100;
-  c.fechada=null; c.faturas++;
+  c.fechada=null; c.faturas++; if(pago>0) lancarBanco('💳','Fatura do cartão',-pago);
   if(resto<=0){ c.encPagos+=f.enc||0; c.rotBase=0; c.rotEnc=0;
     toastMissao(manual?`💳 Fatura paga: ${fmt(f.v)}.`:`💳 Fatura paga em dia: ${fmt(f.v)}. As caixas já tinham virado venda: o cartão deu prazo, sem juros.`); SOM.coletar(); }
   else { const multa=Math.round(resto*CARTAO.multa*100)/100; c.rotativo=Math.round((resto+multa)*100)/100; if(!c.rotBase) c.rotBase=resto; c.rotEnc+=multa; c.atrasos++;
     toastMissao(`⚠️ Faltou ${fmt(resto)} para pagar a fatura. Foi para o rotativo: multa de ${fmt(multa)} e juros de 14% ao mês.`); SOM.erro(); oferecerLicao('cartao'); }
   salvar(); atualizarHUD(true);
 }
-function pagarRotativo(){ const c=Cc(); if(!c.rotativo||S.din<c.rotativo) return; S.din-=c.rotativo; c.encPagos+=c.rotEnc; toastMissao(`💳 Rotativo quitado: ${fmt(c.rotativo)}. Chega de juros!`); c.rotativo=0; c.rotBase=0; c.rotEnc=0; SOM.coletar(); salvar(); atualizarHUD(true); }
+function pagarRotativo(){ const c=Cc(); if(!c.rotativo||S.din<c.rotativo) return; S.din-=c.rotativo; lancarBanco('💳','Rotativo quitado',-c.rotativo); c.encPagos+=c.rotEnc; toastMissao(`💳 Rotativo quitado: ${fmt(c.rotativo)}. Chega de juros!`); c.rotativo=0; c.rotBase=0; c.rotEnc=0; SOM.coletar(); salvar(); atualizarHUD(true); }
 function atualizarCartao(t){
   const c=S.cartao; if(!c) return;
   if(c.fechada&&t>=c.fechada.vence) pagarFatura(false);
@@ -5204,10 +5362,11 @@ function atualizarContas(dt){
   atualizarCartao(S.tempoJogo||0);
   if(!contasLiberadas()) return;
   const C=Ct(), t=S.tempoJogo||0;
-  if(S.divida>0&&S.din>=S.divida){ S.din-=S.divida; toastMissao(`🏦 Empréstimo quitado: ${fmt(S.divida)}. Com reserva, não teria juros.`); S.divida=0; salvar(); atualizarHUD(true); }
+  if(S.divida>0&&S.din>=S.divida) quitarEmprestimo();
   if(S.imprevAtual&&$('#telaImprev').hidden&&!document.querySelector('.tela:not([hidden])')&&!painelAtual&&$('#telaMapa').hidden&&(t%30)<1.05) abrirImprevisto();
+  talvezIncendio();
   talvezImprevisto();
-  if(C.aberto>0&&S.din>=C.aberto){ S.din-=C.aberto; toastMissao(`🧾 Conta atrasada paga: ${fmt(C.aberto)} (com multa)`); C.aberto=0; salvar(); atualizarHUD(true); }
+  if(C.aberto>0&&S.din>=C.aberto){ S.din-=C.aberto; toastMissao(`🧾 Conta atrasada paga: ${fmt(C.aberto)} (com multa)`); lancarBanco('🧾','Conta atrasada, com multa',-C.aberto); C.aberto=0; if(S.seg) S.seg.suspenso=false; salvar(); atualizarHUD(true); }
   if(t-C.inicio<MES_ADEGA) return;
   if(document.querySelector('.tela:not([hidden])')||!$('#telaMapa').hidden||painelAtual) return;
   SOM.erro(); abrirBoletos(gerarBoletos());
@@ -5672,6 +5831,20 @@ const LICOES={
     errado:'Quase! O limite não é dinheiro a mais, e pagar só o mínimo joga o resto no rotativo, com juros altíssimos. Tente de novo.',
     nota:'Juros de exemplo, parecidos com os de verdade. Por lei, juros e encargos do rotativo não podem passar do valor da dívida.',
     libera:()=>!!(S.cartao&&S.cartao.compras>0)},
+  seguro:{ic:'🛡️',tit:'Para que serve o seguro',
+    falas:['Seguro <b>não é investimento</b>. Você paga uma mensalidade, chamada <b>prêmio</b>, para não levar sozinho um prejuízo grande. Se nada acontecer, esse dinheiro não volta: ele pagou a proteção.',
+           'A <b>corretora de seguros</b> orienta e ajuda a contratar. Quem assume o risco e paga a <b>indenização</b> é a <b>seguradora</b>.',
+           'A <b>franquia</b> é a parte do prejuízo que fica com você. E o seguro não paga tudo: ele só vale para o que está na <b>cobertura</b>. O que fica de fora é a <b>exclusão</b>.',
+           'Seguro e <b>reserva de emergência</b> trabalham juntos: o seguro segura o golpe grande, e a reserva paga a franquia e o que o seguro não cobre.',
+           'E tem que contratar <b>antes</b>: seguro não paga o que já aconteceu. 💛'],
+    perg:'Um pico de energia vai queimar a geladeira algum dia. Quando o seguro de danos elétricos ajuda?',
+    ops:[{t:'Quando já está ativo antes do estrago. A seguradora paga a parte dela e a adega paga a franquia.',ok:true},
+         {t:'Quando é contratado logo depois que a geladeira queima.'},
+         {t:'Sempre, para qualquer conta da adega, e ainda devolve as mensalidades com juros.'}],
+    certo:'Isso! O seguro protege o que está na cobertura, desde que esteja ativo antes. 💛',
+    errado:'Quase! Lembre: seguro não paga o que já aconteceu, não cobre tudo e não é investimento. Tente de novo.',
+    nota:'Regras simplificadas e preços do jogo. Num seguro de verdade, leia as condições da apólice (coberturas, exclusões, franquia e carência) e converse com um corretor registrado na SUSEP.',
+    libera:()=>!!(S.seg&&S.seg.visto)},
   atacIncerto:{ic:'🎲',tit:'Atacarejo: preço incerto',
     falas:['Ir ao atacarejo é uma <b>incerteza</b>. O preço que você anotou é o da <b>última visita</b>: chegando lá, ele pode ter subido.',
            'Se subiu, comprar mesmo assim deixa o produto <b>mais caro</b> para a adega. Como o preço na prateleira não muda, quem perde é a <b>margem</b>, em cada venda.',
@@ -6405,10 +6578,10 @@ const ETAPAS_MAPA=[
    desc:'A Adega vira ponto de retirada do Mercado Livre, da Shopee e da Amazon. A van traz pacotes e os clientes trazem renda extra.',
    req:'Leve todos os setores ao nível 40.',prog:()=>[Math.min(menorNivelSetores(),40),40],nivel:true,
    feito:()=>PDR().liberado||pdrPodeLiberar(),acao:{txt:'Abrir o ponto',fn:()=>abrirPdr()}},
-  {id:'corretora',ic:'📈',nome:'Corretora',chip:'Nv 40',zona:1,
+  {id:'corretora',ic:'📈',nome:'Investimentos',chip:'Nv 40',zona:1,
    desc:'Separe parte do caixa para investir em renda fixa (Poupança, Tesouro Selic, CDB, LCI e LCA), veja o dinheiro render e acompanhe o seu extrato.',
    req:'Leve todos os setores ao nível 40 (com o cadastro online).',prog:()=>[Math.min(menorNivelSetores(),40),40],nivel:true,
-   feito:()=>corretoraLiberadaLocal(),acao:{txt:'Abrir a corretora',fn:()=>abrirCorretora()}},
+   feito:()=>corretoraLiberadaLocal(),acao:{txt:'Abrir os investimentos',fn:()=>abrirCorretora()}},
   {id:'meta500000',meta:500000,ic:'🎯',nome:'Meta: '+nomeMeta(500000),chip:nomeMeta(500000).replace('R$ ',''),zona:1,
    desc:'Fature '+nomeMeta(500000)+' nesta temporada, vendendo com os preços reais da Adega do Edu. Prêmio: '+fmt(premioMeta(500000))+'.',
    req:'Fature '+nomeMeta(500000)+'.',prog:()=>[Math.min(fatTemporada(),500000),500000],dinheiro:true,feito:()=>metaBatida(500000)},
@@ -6693,7 +6866,7 @@ function voarNotas(p,n){
 function atualizarHUD(pulo){
   const be=document.getElementById('btnEntregas'); if(be) be.hidden=!entregasLiberadas();
   const bv=document.getElementById('btnVenda'); if(bv) bv.hidden=!vendaLiberada();
-  const bc=document.getElementById('btnCorretora'); if(bc) bc.hidden=!corretoraLiberadaLocal();
+  const bc=document.getElementById('btnCorretora'); if(bc) bc.hidden=!financasLiberadas();
   atualizarBtnMissoes(); if(typeof atualizarBadgeMapa==='function') atualizarBadgeMapa();
   $('#valDin').textContent=fmt(S.din);
   if(pulo){const e=$('#dinheiro');e.classList.remove('pulo');void e.offsetWidth;e.classList.add('pulo');}
