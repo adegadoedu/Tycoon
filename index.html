@@ -65,6 +65,27 @@ body:not(.jogando) .hud{display:none}
 .selo-santo.fechada{background:#FFF7E8;color:#2A1A12}
 .selo-santo::after{content:'';position:absolute;bottom:-9px;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:var(--contorno)}
 .selo-santo.chama{animation:chamaSanto 1.6s ease-in-out infinite}
+body:not(.jogando) .btn-canal{display:none}
+.btn-canal{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 208px);z-index:6;font:900 1rem 'Nunito',sans-serif;background:#E8433A;color:#fff;border:4px solid var(--contorno);border-radius:999px;padding:10px 16px;box-shadow:0 5px 0 var(--contorno)}
+.btn-canal .mapa-badge{background:#FFC93C}
+.yt-sec{border:2.5px solid var(--contorno);border-radius:14px;padding:10px 12px;margin:10px 0;background:#fff}
+.yt-sec h3{margin:0 0 6px;font:400 1.15rem 'Lilita One',sans-serif}
+.yt-thumb{position:relative;border:3px solid var(--contorno);border-radius:12px;overflow:hidden;background:#101418;aspect-ratio:16/9}
+.yt-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.yt-novo{position:absolute;top:6px;right:6px;background:#E8433A;color:#fff;font-weight:900;font-size:.8rem;padding:2px 8px;border-radius:8px;border:2px solid var(--contorno)}
+.yt-titulo{display:block;margin:6px 0 2px;font-size:.98rem}
+.yt-ver{background:linear-gradient(#FF6B5E,#E8433A 55%,#B8261C);color:#fff;text-decoration:none;margin:8px 0 4px}
+.yt-ver[hidden],#canalCompVideo[hidden],#canalTurbo[hidden],#canalIr[hidden],#canalMetaPegar[hidden]{display:none!important}
+.yt-cod{display:flex;gap:8px;margin-top:6px}.yt-cod input{flex:1;min-width:0;text-transform:uppercase;font-weight:900;letter-spacing:.06em}.yt-cod .btn{flex:0 0 auto;width:auto;margin:0}
+.yt-ok{color:#1E7A45;font-weight:800;min-height:1.2em;margin:8px 0 0}
+.yt-peq{font-size:.85rem;margin:6px 0}
+.yt-turbo{background:#FFF0D9;border:2.5px solid var(--contorno);border-radius:12px;padding:6px 10px;font-weight:800;font-size:.88rem;margin:8px 0}
+.yt-barra{height:20px;border:2.5px solid var(--contorno);border-radius:999px;background:#EFE6D6;overflow:hidden;margin:8px 0 2px}.yt-barra i{display:block;height:100%;background:linear-gradient(#7BE08F,#3CB371);border-right:2.5px solid var(--contorno)}
+.yt-barra-txt{font-weight:900;font-size:.85rem;text-align:center;display:block}
+.yt-link{display:flex;gap:6px;align-items:center;background:#FFF8E6;border:2.5px dashed var(--contorno);border-radius:12px;padding:6px 8px}.yt-link code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.8rem;font-weight:800}
+#canalSelo{display:flex;gap:10px;align-items:center}#canalSelo small{display:block;color:var(--sub);font-weight:700;font-size:.8rem}
+.fa-selo{width:46px;height:46px;border-radius:50%;border:3px solid var(--contorno);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex:0 0 auto}
+.rk-fa{margin-right:3px}
 .selo-santo.selo-seg{background:#0B3A8C;color:#2EE6F2}
 .selo-santo.selo-seg small{color:#9BF04A}
 @keyframes chamaSanto{0%,100%{transform:translateY(0)}12%{transform:translateY(-7px)}24%{transform:translateY(0)}34%{transform:translateY(-3px)}44%{transform:translateY(0)}}
@@ -974,6 +995,7 @@ body:not(.jogando) .alerta{display:none}
     <div class="guia-nav"><button class="btn" id="guiaCorrVoltar" type="button" style="background:var(--painel2);color:var(--texto,#2A1A12)">Voltar</button><button class="btn amarelo" id="guiaCorrProx" type="button">Próximo</button></div>
   </div>
 </section>
+<button class="btn-canal" id="btnCanal" type="button" aria-label="Canal do Edu no YouTube">📺 Canal<span class="mapa-badge" id="canalBadge" hidden></span></button>
 <button class="btn-missoes" id="btnMissoes" type="button" hidden><span id="missoesTxt">📅 Missões</span><span class="badge-missoes" id="missoesBadge" hidden>0</span></button>
 <div class="toast-missao" id="toastMissao" hidden role="status"></div>
 <div class="div-cartinha" id="divCartinha" hidden role="status"></div>
@@ -1062,6 +1084,27 @@ body:not(.jogando) .alerta{display:none}
   </div>
 </section>
 
+<section class="tela" id="telaCanal" hidden>
+  <div class="caixa">
+    <div class="papo-topo"><h2 class="titulo" style="font-size:1.5rem">📺 Canal do Edu</h2><button class="pilula" id="btnCanalFechar" type="button" aria-label="Fechar">✕</button></div>
+    <div class="yt-sec" id="canal-tv"><h3>🎬 Edu na TV</h3><div id="canalTV"></div>
+      <a class="btn yt-ver" id="canalVer" target="_blank" rel="noopener">▶ Ver no YouTube</a>
+      <button class="btn azul peq" id="canalCompVideo" type="button">📲 Mandar o vídeo pra um amigo</button>
+      <p class="yt-turbo" id="canalTurbo" hidden></p></div>
+    <div class="yt-sec" id="canal-codigo"><h3>🔑 Código secreto do vídeo</h3>
+      <p class="txt yt-peq">No fim de cada vídeo, o Edu fala um código. Digite aqui e ganhe dinheiro no caixa do jogo e <b>10 minutos de turbo</b> de clientes. Cada código vale uma vez.</p>
+      <div class="yt-cod"><input id="canalCodigo" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CÓDIGO" aria-label="Código do vídeo"><button class="btn amarelo peq" id="canalResgatar" type="button">Resgatar</button></div>
+      <p class="erro" id="canalCodErro" role="alert"></p></div>
+    <div class="yt-sec" id="canal-fa"><h3>⭐ Selo de fã</h3><div id="canalSelo"></div>
+      <p class="txt yt-peq" style="color:var(--sub)">O selo aparece ao lado do seu nome no ranking. Bronze com 1 código, Prata com 3, Ouro com 6.</p></div>
+    <div class="yt-sec" id="canal-amigo"><h3>🤝 Indique um amigo</h3><div id="canalIndic"></div></div>
+    <div class="yt-sec" id="canal-meta"><h3>🎉 Meta da comunidade</h3><p class="txt yt-peq" id="canalMetaTxt"></p>
+      <div class="yt-barra"><i id="canalBarra"></i></div><b class="yt-barra-txt" id="canalBarraTxt"></b>
+      <button class="btn amarelo" id="canalMetaPegar" type="button" hidden>🎉 Pegar o prêmio da Festa da comunidade</button>
+      <a class="btn peq" id="canalIr" target="_blank" rel="noopener" style="text-decoration:none">🔔 Conhecer o canal do Edu</a>
+      <p class="bol-nota" style="text-align:center">Se inscrever no canal é opcional e não dá prêmio individual no jogo: o prêmio é de todo mundo quando a meta chega.</p></div>
+  </div>
+</section>
 <section class="tela" id="telaRanking" hidden>
   <div class="caixa">
     <div class="cabeca"><h2 class="titulo" style="font-size:2rem">Ranking</h2><span class="pilula" id="rkEu"></span></div>
@@ -1963,7 +2006,7 @@ function normalizarVisual(v){
   const lim=(x,n)=>Number.isInteger(x)&&x>=0&&x<n?x:0;
   return {pele:lim(v.pele,5),cabelo:ESTILOS_CABELO.some(e=>e[0]===v.cabelo)?v.cabelo:'curto',corCabelo:lim(v.corCabelo,8),
     roupa:ESTILOS_ROUPA.some(e=>e[0]===v.roupa)?v.roupa:'moletom',corRoupa:lim(v.corRoupa,11),corCalca:lim(v.corCalca,5),perna:v.perna==='bermuda'?'bermuda':'calca',
-    detalhe:DETALHES_V.some(e=>e[0]===v.detalhe)?v.detalhe:'nenhum'};
+    detalhe:DETALHES_V.some(e=>e[0]===v.detalhe)?v.detalhe:'nenhum',fa:[1,2,3].includes(v.fa)?v.fa:0};
 }
 const corCabeloV=v=>v.cabelo==='bone'?CORES_ROUPA_V[v.corCabelo]:CORES_CABELO_V[v.corCabelo];
 function pessoaV(vis){
@@ -2416,6 +2459,7 @@ function linhaRk(pos,nome,valor,eu,falido,visual,nivel){
   const p=document.createElement('span'); p.className='pos'; p.textContent=pos===1?'🥇':pos===2?'🥈':pos===3?'🥉':pos+'º';
   const n=document.createElement('span'); n.className='nome'; n.textContent=(falido?'📉 ':'')+nome+(eu?' (você)':''); if(falido) li.title=nome+' faliu';
   const nv=nivel||(eu?nivelJog():0); if(nv){ const bn=document.createElement('span'); bn.className='rk-nv'; bn.textContent=nv; bn.title='Nível '+nv; bn.setAttribute('aria-label','nível '+nv); n.prepend(bn); }
+  if(visual&&visual.fa&&typeof FA_NIVEIS!=='undefined'&&FA_NIVEIS[visual.fa-1]){ const f=FA_NIVEIS[visual.fa-1], bf=document.createElement('span'); bf.className='rk-fa'; bf.textContent=f.ic; bf.title=f.nome+' do canal do Edu'; n.prepend(bf); }
   if(visual){ const u=rostoURL(visual); if(u){ const im=document.createElement('img'); im.className='rosto'; im.alt=''; im.src=u; n.prepend(im); } }
   const v=document.createElement('span'); v.className='val'; v.innerHTML=NOTA; v.appendChild(document.createTextNode(' '+fmt(valor)));
   li.append(p,n,v); return li;
@@ -7201,6 +7245,7 @@ function tocarMundo(e){
   else if(a==='santo') abrirSanto();
   else if(a==='segservi') abrirSeg();
   else if(a==='banco') abrirBancoPredio();
+  else if(a==='canal') abrirCanal();
   else if(a==='saque') abrirInfoSaque();
   else if(a.indexOf('mesa')===0){ const i=+a.slice(4); if(!recolherMesa(i)) abrirPainel('mesas'); }
   else if(vitrineDisponivel(a)) abrirVitrine(a);
@@ -7224,6 +7269,204 @@ window.addEventListener('keydown',e=>{
 // dica para quem ainda não arrastou a tela
 function avisoArrastoVisto(){ if(S&&!S.viuArrasto){ S.viuArrasto=true; salvar(); } }
 setTimeout(()=>{ if(S&&!S.viuArrasto&&document.body.classList.contains('jogando')&&!document.querySelector('.tela:not([hidden])')) toastMissao(matchMedia('(pointer:coarse)').matches?'👆 Arraste para andar pela rua e use dois dedos para aproximar ou afastar.':'🖱️ Arraste para andar pela rua. Roda do mouse ou + e − para aproximar.'); },20000);
+
+// ================= Canal do Edu no YouTube: TV na adega, código secreto dos vídeos, indique um amigo, meta da comunidade e selo de fã =================
+// Regra do YouTube: o jogo NÃO dá prêmio individual por se inscrever no canal. Ele premia assistir (o código aparece no fim do vídeo),
+// compartilhar e as metas coletivas da comunidade.
+// Para atualizar sem mexer no jogo, coloque um arquivo canal.json ao lado deste index.html (mesmo formato de CANAL abaixo).
+const CANAL={
+  url:'https://www.youtube.com/@adegadoedutycoon',   // link do canal
+  inscritos:3,                              // número de inscritos agora (a Adega atualiza aqui ou no canal.json)
+  meta:{alvo:1000,premio:1000,turbo:30},   // meta coletiva: ao chegar nesse número de inscritos, todo mundo ganha a Festa da comunidade
+  video:{id:'Ase2M2GYifI',titulo:''},                  // vídeo mais recente: o id é o que vem depois de watch?v= (ou de youtu.be/)
+  // códigos secretos dos vídeos: só o "resumo" (h) fica aqui, para ninguém achar o código lendo o arquivo do jogo
+  codigos:[
+    {h:'e4cfc1659433b29d6a472e082ef150e78376f92e76cbea90abe5dde4fdeda75a',premio:300,ate:'2027-06-30'},
+    {h:'1525b17ee37376ca2c7411aad52ff39f1b5fcb425e8e0d410cce532ad278bb9f',premio:300,ate:'2027-06-30'},
+    {h:'e2a8dd5b7a28325c3b655aaddb5fb53d44855e69273e721a800345c9dd7cb150',premio:300,ate:'2027-06-30'}
+  ]
+};
+const YT_TURBO_MIN=10, YT_BONUS_AMIGO=500, YT_BONUS_PADRINHO=500, YT_PREMIO_COMP=100;
+const FA_NIVEIS=[{n:1,nome:'Fã Bronze',ic:'🥉',cor:'#C9824A'},{n:3,nome:'Fã Prata',ic:'🥈',cor:'#9AA7B4'},{n:6,nome:'Fã Ouro',ic:'🥇',cor:'#E0A800'}];
+function ytEstado(){ if(!S.yt) S.yt={cods:[],vistos:{},comp:{},turboAte:0}; ['cods'].forEach(k=>{ if(!Array.isArray(S.yt[k])) S.yt[k]=[]; }); ['vistos','comp'].forEach(k=>{ if(!S.yt[k]) S.yt[k]={}; }); return S.yt; }
+const turboYT=()=>!!(S&&S.yt&&S.yt.turboAte>Date.now());
+function nivelFa(){ const n=S&&S.yt?S.yt.cods.length:0; let r=0; FA_NIVEIS.forEach((f,i)=>{ if(n>=f.n) r=i+1; }); return r; }
+// SHA-256 pequeno (o código digitado vira um resumo e é comparado com a lista)
+function sha256(txt){
+  const K=[],H=[]; let n=2,c=0; const fr=x=>(x-Math.floor(x))*4294967296|0;
+  while(c<64){ let p=true; for(let d=2;d*d<=n;d++) if(n%d===0){p=false;break;} if(p){ if(c<8) H[c]=fr(Math.pow(n,1/2)); K[c++]=fr(Math.pow(n,1/3)); } n++; }
+  const b=unescape(encodeURIComponent(txt)), L=b.length, w=[]; for(let i=0;i<L;i++) w[i>>2]|=b.charCodeAt(i)<<(24-(i%4)*8);
+  w[L>>2]|=0x80<<(24-(L%4)*8); w[((L+8>>6)+1)*16-1]=L*8;
+  const r=(x,k)=>x>>>k|x<<(32-k);
+  for(let j=0;j<w.length;j+=16){ const W=[], h=H.slice(0);
+    for(let i=0;i<64;i++){ if(i<16) W[i]=w[j+i]|0; else { const a=W[i-15], d=W[i-2]; W[i]=(W[i-16]+(r(a,7)^r(a,18)^a>>>3)+W[i-7]+(r(d,17)^r(d,19)^d>>>10))|0; }
+      const t1=h[7]+(r(h[4],6)^r(h[4],11)^r(h[4],25))+(h[4]&h[5]^~h[4]&h[6])+K[i]+W[i], t2=(r(h[0],2)^r(h[0],13)^r(h[0],22))+(h[0]&h[1]^h[0]&h[2]^h[1]&h[2]);
+      h.unshift((t1+t2)|0); h[4]=(h[4]+t1)|0; h.pop(); }
+    for(let i=0;i<8;i++) H[i]=(H[i]+h[i])|0; }
+  return H.map(x=>('00000000'+(x>>>0).toString(16)).slice(-8)).join('');
+}
+const normCodigo=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const hashCodigo=t=>sha256('adegaEdu|'+normCodigo(t));
+// canal.json (opcional) ao lado do jogo: troca vídeo, inscritos, meta e códigos sem precisar mexer aqui
+(function(){ if(!/^https?:/.test(location.protocol)) return;
+  fetch('canal.json?'+Math.floor(Date.now()/600000),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{ if(!j) return;
+    ['url','inscritos'].forEach(k=>{ if(j[k]!=null) CANAL[k]=j[k]; });
+    if(j.meta) Object.assign(CANAL.meta,j.meta); if(j.video) CANAL.video=Object.assign({},j.video);
+    if(Array.isArray(j.codigos)) j.codigos.forEach(c=>{ if(c&&c.h&&!CANAL.codigos.some(x=>x.h===c.h)) CANAL.codigos.push(c); });
+    canalMudou(); }).catch(()=>{}); })();
+const metaCanalBatida=()=>CANAL.meta&&CANAL.meta.alvo>0&&(+CANAL.inscritos||0)>=CANAL.meta.alvo;
+const videoNovo=()=>!!(CANAL.video&&CANAL.video.id&&S&&!(S.yt&&S.yt.vistos[CANAL.video.id]));
+const linkVideo=()=>CANAL.video&&CANAL.video.id?'https://www.youtube.com/watch?v='+encodeURIComponent(CANAL.video.id):(CANAL.url||'');
+const linkJogo=()=>/^https?:/.test(location.protocol)?location.origin+location.pathname:'https://adegadoedu.github.io/';
+const meuLinkConvite=()=>S&&S.perfil&&S.perfil.apelido?linkJogo()+'?amigo='+encodeURIComponent(S.perfil.apelido):'';
+
+// ---------- TV na parede do fundo da adega ----------
+const texTV=texCanvas(512,288,()=>{}); let tvImg=null, tvImgId='';
+function desenharTV(){
+  const c=texTV.image, g=c.getContext('2d'), w=512, h=288, v=CANAL.video||{};
+  g.fillStyle='#101418'; g.fillRect(0,0,w,h);
+  if(v.id&&tvImgId!==v.id){ tvImgId=v.id; tvImg=new Image(); tvImg.crossOrigin='anonymous'; tvImg.onload=desenharTV; tvImg.onerror=()=>{ tvImg=null; desenharTV(); }; tvImg.src='https://i.ytimg.com/vi/'+encodeURIComponent(v.id)+'/mqdefault.jpg'; }
+  if(tvImg&&tvImg.complete&&tvImg.naturalWidth){ try{ g.drawImage(tvImg,0,0,w,h); }catch(e){} g.fillStyle='rgba(0,0,0,.35)'; g.fillRect(0,h-78,w,78); }
+  else { const gr=g.createLinearGradient(0,0,w,h); gr.addColorStop(0,'#1F4D3A'); gr.addColorStop(1,'#0E2A20'); g.fillStyle=gr; g.fillRect(0,0,w,h);
+    g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#FFC93C'; g.font='900 64px "Lilita One","Arial Black",sans-serif'; g.fillText('EDU NA TV',w/2,108); }
+  // botão de play
+  g.fillStyle='rgba(232,51,42,.95)'; const bx=w/2-46, by=(tvImg&&tvImg.naturalWidth?h/2-56:150), bw=92, bh=64;
+  g.beginPath(); g.moveTo(bx+16,by); g.arcTo(bx+bw,by,bx+bw,by+bh,16); g.arcTo(bx+bw,by+bh,bx,by+bh,16); g.arcTo(bx,by+bh,bx,by,16); g.arcTo(bx,by,bx+bw,by,16); g.fill();
+  g.fillStyle='#fff'; g.beginPath(); g.moveTo(bx+36,by+16); g.lineTo(bx+64,by+32); g.lineTo(bx+36,by+48); g.closePath(); g.fill();
+  g.textAlign='left'; g.textBaseline='middle'; g.fillStyle='#fff'; g.font='800 26px Nunito, sans-serif';
+  g.fillText(v.titulo?v.titulo:(v.id?'Vídeo novo do Edu':'Toque para ver o canal do Edu'),18,h-40,w-36);
+  if(videoNovo()){ g.fillStyle='#E8433A'; g.fillRect(w-126,14,112,40); g.fillStyle='#fff'; g.font='900 26px Nunito, sans-serif'; g.textAlign='center'; g.fillText('NOVO!',w-70,35); }
+  texTV.needsUpdate=true;
+}
+const TV=(function(){
+  const g=new THREE.Group(); g.position.set(2.75,2.2,-4.86); scene.add(g);
+  bloco(1.72,1.02,0.08,toon(0x1A1A1A),g,0,0,0.0,0.03);
+  const tela=malha(new THREE.PlaneGeometry(1.6,0.9),new THREE.MeshBasicMaterial({map:texTV}),g,0,0,0.045,false);
+  bloco(0.2,0.05,0.05,toon(0x1A1A1A),g,0,-0.53,0.0);
+  const led=malha(ESF,new THREE.MeshBasicMaterial({color:0xE8433A}),g,0.78,-0.47,0.05,false); led.scale.setScalar(0.018);
+  hit('canal',g,1.8,1.1,0.4,0,0,0.15);
+  return {g,tela,led};
+})();
+
+setInterval(()=>{ if(TV.led) TV.led.visible=videoNovo()?(Date.now()%1000)<600:true; },200);
+
+// ---------- quando os dados do canal mudam ----------
+function canalMudou(){ desenharTV(); atualizarBtnCanal(); if(!$('#telaCanal').hidden) renderCanal(); checarMetaCanal(); }
+function atualizarBtnCanal(){ const b=$('#canalBadge'); if(b) b.hidden=!(videoNovo()||(S&&metaCanalBatida()&&!(S.yt&&S.yt.metaGanha))); }
+function checarMetaCanal(){ if(!S||!metaCanalBatida()||(S.yt&&S.yt.metaAvisada)) return; ytEstado().metaAvisada=true; salvar();
+  setTimeout(()=>toastMissao('🎉 O canal do Edu bateu '+CANAL.meta.alvo.toLocaleString('pt-BR')+' inscritos! Abra o 📺 Canal e pegue o prêmio da Festa da comunidade.'),1500); }
+
+// ---------- prêmios ----------
+function darTurbo(min){ const y=ytEstado(); y.turboAte=Math.max(Date.now(),y.turboAte||0)+min*60e3; salvar(); }
+function premiar(valor,txt){ if(valor>0){ S.din+=valor; } ganharXP('missao',1); SOM.marco(); salvar(); atualizarHUD(true); if(txt) toastMissao(txt); }
+function aplicarSeloFa(){ if(!S||!S.perfil) return; const nv=nivelFa(); const v=S.perfil.visual||null; if((v&&v.fa||0)===nv) return;
+  S.perfil.visual=normalizarVisual(Object.assign({},v||{},{fa:nv})); salvar();
+  if(rankingAtivo()&&S.perfil.id) rpc('salvar_visual',{p_id:S.perfil.id,p_token:S.perfil.token,p_visual:S.perfil.visual}).catch(()=>{}); }
+function resgatarCodigo(txt){
+  const y=ytEstado(), cod=normCodigo(txt);
+  if(cod.length<4) return {erro:'Digite o código que o Edu fala no fim do vídeo.'};
+  const h=hashCodigo(cod), c=CANAL.codigos.find(x=>x.h===h);
+  if(!c) return {erro:'Esse código não existe. Confira as letras: ele aparece no fim do vídeo.'};
+  if(y.cods.includes(h)) return {erro:'Você já usou esse código. Fica de olho no próximo vídeo!'};
+  if(c.ate&&diaSP(Date.now())>c.ate) return {erro:'Esse código já venceu. Assista ao vídeo mais novo para pegar o próximo!'};
+  const antes=nivelFa(); y.cods.push(h); darTurbo(YT_TURBO_MIN);
+  const p=+c.premio||300; premiar(p,null); aplicarSeloFa();
+  const nv=nivelFa(); return {ok:true,premio:p,subiu:nv>antes?FA_NIVEIS[nv-1]:null};
+}
+
+// ---------- Indique um amigo: link próprio (?amigo=apelido); bônus para os dois quando o amigo começa a jogar ----------
+(function(){ try{ const q=new URLSearchParams(location.search), a=(q.get('amigo')||'').trim().slice(0,30);
+  if(a){ localStorage.setItem('adegaEdu.amigo',a); q.delete('amigo'); const s=q.toString(); history.replaceState(null,'',location.pathname+(s?'?'+s:'')+location.hash); } }catch(e){} })();
+async function processarIndicacao(){
+  if(!S||!S.perfil) return; const y=ytEstado(); let a=null; try{ a=localStorage.getItem('adegaEdu.amigo'); }catch(e){}
+  if(a&&!y.padrinho){
+    const eu=String(S.perfil.apelido||'').toLowerCase();
+    if(a.toLowerCase()===eu||(S.tempoJogo||0)>2*3600||y.convitesFechado){ try{ localStorage.removeItem('adegaEdu.amigo'); }catch(e){} }
+    else if(S.perfil.id){ y.padrinho=a; salvar(); try{ localStorage.removeItem('adegaEdu.amigo'); }catch(e){}
+      if(rankingAtivo()) rpc('indicacao_registrar',{p_id:S.perfil.id,p_token:S.perfil.token,p_apelido:a}).catch(()=>{}); }
+  }
+  if(y.padrinho&&!y.boasVindas&&missoesLiberadas()){ y.boasVindas=true;
+    premiar(YT_BONUS_AMIGO,'🤝 Bônus de amigo: '+fmt(YT_BONUS_AMIGO)+' por ter vindo pelo convite de '+y.padrinho+'! Quem te convidou também ganha.');
+    if(rankingAtivo()&&S.perfil.id) rpc('indicacao_ativar',{p_id:S.perfil.id,p_token:S.perfil.token}).catch(()=>{}); }
+  if(!y.padrinho&&(S.tempoJogo||0)>2*3600) y.convitesFechado=true;
+}
+setInterval(processarIndicacao,15000);
+let indicStatus=null;
+async function carregarIndicacao(){
+  if(!rankingAtivo()||!S.perfil||!S.perfil.id){ indicStatus={off:true}; return; }
+  try{ const r=await rpc('indicacao_status',{p_id:S.perfil.id,p_token:S.perfil.token}); indicStatus=(Array.isArray(r)?r[0]:r)||{convidados:0,ativos:0,a_resgatar:0}; }
+  catch(e){ indicStatus={off:true}; }
+}
+
+// ---------- tela do canal ----------
+function abrirCanal(sec){
+  fecharPainel(); ytEstado(); $('#telaCanal').hidden=false; SOM.abrir(); renderCanal();
+  if(sec){ const e=document.getElementById('canal-'+sec); if(e) setTimeout(()=>e.scrollIntoView({block:'start',behavior:'smooth'}),60); }
+  carregarIndicacao().then(()=>{ if(!$('#telaCanal').hidden) renderIndicacao(); });
+}
+function renderCanal(){
+  const y=ytEstado(), v=CANAL.video||{}, nv=nivelFa();
+  // Edu na TV
+  const tv=$('#canalTV');
+  if(v.id){ tv.innerHTML=`<div class="yt-thumb"><img alt="" src="https://i.ytimg.com/vi/${encodeURIComponent(v.id)}/mqdefault.jpg">${videoNovo()?'<span class="yt-novo">NOVO</span>':''}</div><b class="yt-titulo"></b>`; tv.querySelector('.yt-titulo').textContent=v.titulo||'Vídeo novo do Edu'; }
+  else tv.innerHTML='<p class="txt" style="margin:0">O próximo vídeo do Edu aparece aqui assim que sair. 🎬</p>';
+  const bv=$('#canalVer'); bv.href=linkVideo()||'#'; bv.hidden=!linkVideo(); bv.textContent=v.id?'▶ Ver no YouTube':'▶ Abrir o canal do Edu';
+  const bc=$('#canalCompVideo'); bc.hidden=!v.id; bc.textContent=(v.id&&!y.comp[v.id])?'📲 Mandar o vídeo pra um amigo (+'+fmt(YT_PREMIO_COMP)+')':'📲 Mandar o vídeo pra um amigo';
+  // turbo
+  const tb=$('#canalTurbo'); if(turboYT()){ tb.hidden=false; tb.textContent='🔥 Turbo do vídeo ligado: mais clientes até '+new Date(y.turboAte).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.'; } else tb.hidden=true;
+  // selo de fã
+  const sf=$('#canalSelo'), f=nv?FA_NIVEIS[nv-1]:null, prox=FA_NIVEIS[nv];
+  sf.innerHTML=`<span class="fa-selo" style="background:${f?f.cor:'#D9CFBF'}">${f?f.ic:'🎬'}</span><div><b>${f?f.nome:'Ainda sem selo de fã'}</b><small>${y.cods.length} código${y.cods.length===1?'':'s'} de vídeo resgatado${y.cods.length===1?'':'s'}${prox?' · faltam '+(prox.n-y.cods.length)+' para '+prox.nome:' · nível máximo!'}</small></div>`;
+  // meta
+  const a=CANAL.meta.alvo||1, n=Math.max(0,+CANAL.inscritos||0);
+  const fp=fmt(+CANAL.meta.premio||1000), ft=+CANAL.meta.turbo||30, y2=ytEstado();
+  $('#canalMetaTxt').innerHTML=metaCanalBatida()?(y2.metaGanha?`🎉 Meta batida! Você já pegou o prêmio da <b>Festa da comunidade</b>. Valeu por fazer parte!`:`🎉 Meta batida! Todo mundo que joga ganha a <b>Festa da comunidade</b>: <b>${fp}</b> no caixa e <b>${ft} minutos de turbo</b> de clientes.`)
+    :`Quando o canal do Edu chegar a <b>${a.toLocaleString('pt-BR')} inscritos</b>, <b>todo mundo</b> que joga ganha a <b>Festa da comunidade</b>: <b>${fp}</b> no caixa e <b>${ft} minutos de turbo</b> de clientes.`;
+  const bm=$('#canalMetaPegar'); bm.hidden=!(metaCanalBatida()&&!y2.metaGanha);
+  $('#canalBarra').style.width=Math.min(100,n/a*100).toFixed(1)+'%'; $('#canalBarraTxt').textContent=n.toLocaleString('pt-BR')+' de '+a.toLocaleString('pt-BR');
+  const ci=$('#canalIr'); ci.hidden=!CANAL.url; ci.href=CANAL.url||'#';
+  renderIndicacao();
+}
+function renderIndicacao(){
+  const box=$('#canalIndic'), y=ytEstado(), link=meuLinkConvite();
+  if(!link){ box.innerHTML='<p class="txt" style="margin:0">Crie seu perfil de jogador para ganhar o seu link de convite.</p>'; return; }
+  const st=indicStatus;
+  let h=`<div class="yt-link"><code></code><button type="button" class="pilula" id="canalCopiar">Copiar</button></div>
+    <a class="btn santo-wa peq" id="canalWaConvite" target="_blank" rel="noopener">💬 Convidar pelo WhatsApp</a>
+    <p class="txt yt-peq">Quando o seu amigo cria o perfil pelo seu link e completa as primeiras tarefas, <b>vocês dois ganham ${fmt(YT_BONUS_AMIGO)}</b> no caixa do jogo. Até 10 amigos por mês.</p>`;
+  if(st&&!st.off) h+=`<div class="stats"><div class="stat"><span>Amigos que entraram</span><b>${+st.convidados||0}</b></div><div class="stat"><span>Já começaram a jogar</span><b>${+st.ativos||0}</b></div></div>`+
+    ((+st.a_resgatar||0)>0?`<button class="btn amarelo" id="canalResgIndic" type="button">🎁 Pegar ${fmt((+st.a_resgatar)*YT_BONUS_PADRINHO)} dos convites</button>`:'');
+  else if(st&&st.off) h+='<p class="txt yt-peq" style="color:var(--sub)">A contagem dos seus convites aparece aqui quando a internet voltar.</p>';
+  if(y.padrinho) h+=`<p class="txt yt-peq">🤝 Você veio pelo convite de <b></b>.</p>`;
+  box.innerHTML=h; box.querySelector('code').textContent=link.replace(/^https?:\/\//,'');
+  if(y.padrinho){ const bs=box.querySelectorAll('p.yt-peq b'); bs[bs.length-1].textContent=y.padrinho; }
+  const msg='Bora jogar a Adega do Edu comigo? 🍾 Entra pelo meu link que a gente ganha bônus no jogo: '+link;
+  $('#canalWaConvite').href='https://wa.me/?text='+encodeURIComponent(msg);
+  $('#canalWaConvite').onclick=()=>{ if(navigator.share&&matchMedia('(pointer:coarse)').matches){ navigator.share({title:'Adega do Edu',text:msg}).catch(()=>{}); return false; } };
+  $('#canalCopiar').onclick=()=>{ const ok=()=>{ $('#canalCopiar').textContent='Copiado!'; setTimeout(()=>{ const b=$('#canalCopiar'); if(b) b.textContent='Copiar'; },1600); };
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(ok,()=>{}); else { const t=document.createElement('textarea'); t.value=link; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); ok(); }catch(e){} t.remove(); } };
+  const br=$('#canalResgIndic'); if(br) br.onclick=async()=>{ br.disabled=true; br.textContent='Pegando…';
+    try{ const r=await rpc('indicacao_resgatar',{p_id:S.perfil.id,p_token:S.perfil.token}); const l=Array.isArray(r)?r[0]:r; const q=+(l&&(l.resgatados!=null?l.resgatados:l))||0;
+      if(q>0) premiar(q*YT_BONUS_PADRINHO,'🤝 Valeu por chamar os amigos! +'+fmt(q*YT_BONUS_PADRINHO)+' no caixa.'); }catch(e){}
+    await carregarIndicacao(); renderIndicacao(); };
+}
+$('#btnCanalFechar').addEventListener('click',()=>{ $('#telaCanal').hidden=true; });
+$('#btnCanal').addEventListener('click',()=>abrirCanal());
+$('#canalVer').addEventListener('click',()=>{ const y=ytEstado(), v=CANAL.video||{}; if(!linkVideo()) return;
+  if(v.id&&!y.vistos[v.id]){ y.vistos[v.id]=Date.now(); salvar(); desenharTV(); atualizarBtnCanal(); }
+  setTimeout(()=>{ toastMissao('🎬 Assista até o fim: o código secreto aparece no final do vídeo!'); renderCanal(); },400); });
+$('#canalCompVideo').addEventListener('click',()=>{ const y=ytEstado(), v=CANAL.video||{}; if(!v.id) return;
+  const msg='Olha esse vídeo do Edu, da Adega do Edu 🎬 '+linkVideo();
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches) navigator.share({title:v.titulo||'Adega do Edu',text:msg}).catch(()=>{}); else window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank','noopener');
+  if(!y.comp[v.id]){ y.comp[v.id]=Date.now(); setTimeout(()=>{ premiar(YT_PREMIO_COMP,'📲 Valeu por espalhar o vídeo do Edu! +'+fmt(YT_PREMIO_COMP)); renderCanal(); },1200); } });
+$('#canalResgatar').addEventListener('click',()=>{ const i=$('#canalCodigo'), e=$('#canalCodErro'), r=resgatarCodigo(i.value);
+  if(r.erro){ e.textContent=r.erro; e.className='erro'; return; }
+  e.className='yt-ok'; e.textContent='✅ Código certo! +'+fmt(r.premio)+' no caixa e '+YT_TURBO_MIN+' minutos de turbo de clientes.'+(r.subiu?' Você virou '+r.subiu.ic+' '+r.subiu.nome+'!':'');
+  i.value=''; renderCanal(); });
+$('#canalCodigo').addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ ev.preventDefault(); $('#canalResgatar').click(); } });
+$('#canalMetaPegar').addEventListener('click',()=>{ const y=ytEstado(); if(!metaCanalBatida()||y.metaGanha) return; y.metaGanha=true;
+  darTurbo(+CANAL.meta.turbo||30); premiar(+CANAL.meta.premio||1000,'🎉 Festa da comunidade! +'+fmt(+CANAL.meta.premio||1000)+' e turbo de clientes ligado.'); atualizarBtnCanal(); renderCanal(); });
+canalMudou();
 
 // ================= Início, ganhos offline, prestígio =================
 function comecar(){
@@ -7464,8 +7707,8 @@ function efDia(d){
 // (todo dia das 18h às 19h; sexta das 19h às 22h; sábado das 16h às 22h; domingo das 13h às 16h)
 const PICOS=[{d:null,de:18,ate:19},{d:4,de:19,ate:22},{d:5,de:16,ate:22},{d:6,de:13,ate:16}];   // d: 0 = segunda … 6 = domingo
 function picoAgora(){ if(typeof horaAgora!=='function') return null; const h=horaAgora(), w=diaSemana(diaAgora()); return PICOS.find(p=>(p.d===null||p.d===w)&&h>=p.de&&h<p.ate)||null; }
-const limiteClientesMin=()=>picoAgora()?10:MAX_CLIENTES_MIN;
-function proximoCliente(){ const pico=!!(tempoPronto&&picoAgora()), base=60/intervalo()*(tempoPronto?fluxoAgora():1)*(pico?2:1), taxa=Math.max(0.5,Math.min(limiteClientesMin(),base)); return 60/taxa*rnd(0.75,1.25); }
+const limiteClientesMin=()=>(picoAgora()||(typeof turboYT==='function'&&turboYT()))?10:MAX_CLIENTES_MIN;
+function proximoCliente(){ const pico=!!(tempoPronto&&(picoAgora()||(typeof turboYT==='function'&&turboYT()))), base=60/intervalo()*(tempoPronto?fluxoAgora():1)*(pico?2:1), taxa=Math.max(0.5,Math.min(limiteClientesMin(),base)); return 60/taxa*rnd(0.75,1.25); }
 let avisouPico=null;
 function avisoPico(){ if(!tempoPronto||!document.body.classList.contains('jogando')) return; const p=picoAgora(), k=p?diaAgora()+'-'+p.de:null;
   if(p&&avisouPico!==k){ avisouPico=k; toastMissao(`🔥 Horário de pico na Adega! Até ${p.ate}h, o limite sobe para 10 clientes por minuto.`); }
@@ -9055,7 +9298,7 @@ grafPronto=true;
 (function(){
   const VOLTAR={telaConta:'#btnContaFechar',telaSenha:'#btnSenhaDepois',telaPersonagem:'#btnPersFechar',telaCaderninho:'#btnCadernoFechar',
     telaVitrine:'#btnVitrineFechar',telaCatalogo:'#btnCatFechar',telaAtac:'#btnAtacFechar',telaFregueses:'#btnFregFechar',telaBoletos:'#btnBoletosOk',
-    telaDez:'#btnDezFechar',telaImprev:'#imprevDepois',telaSanto:'#btnSantoFechar',telaSeg:'#btnSegFechar',telaLicao:'#btnLicaoFechar',telaCorretora:'#btnCorretoraFechar',telaGuiaCorr:'#guiaCorrFechar',telaMissoes:'#btnMissoesFechar',
+    telaDez:'#btnDezFechar',telaImprev:'#imprevDepois',telaSanto:'#btnSantoFechar',telaSeg:'#btnSegFechar',telaCanal:'#btnCanalFechar',telaLicao:'#btnLicaoFechar',telaCorretora:'#btnCorretoraFechar',telaGuiaCorr:'#guiaCorrFechar',telaMissoes:'#btnMissoesFechar',
     telaVenda:'#btnVendaFechar',telaPdr:'#btnPdrFechar',telaPapo:'#btnPapoFechar',telaPedido:'#btnFecharPedido',telaFimEntrega:'#btnVoltarAdega',
     telaRanking:'#btnFecharRanking',telaTempo:'#btnTempoFechar',telaCombos:'#btnCombosFechar',telaMargem:'#btnMargemFechar',telaCupom:'#cpFechar',telaSairConfirma:'#btnSairNao',telaRecuperar:'#btnRecVoltar',telaMeta:'#btnMetaOk',
     telaT2:'#btnT2Ok',telaPrestigio:'#btnFicar',telaOffline:'#btnOffline'};
