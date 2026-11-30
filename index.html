@@ -363,6 +363,7 @@ body:not(.jogando) .alerta{display:none}
 .fiado-real{margin:12px 0 4px;background:#FFF6E0;border:3px solid var(--amarelo-esc);border-radius:14px;padding:10px 12px;font-size:.88rem}
 .licao-edu{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
 .licao-ic{font-size:2.6rem;line-height:1}
+.licao-logo{width:96px;height:96px;flex:none;border-radius:12px;border:3px solid var(--contorno);object-fit:cover;background:#013791}
 .licao-edu p{margin:0 0 6px;font-size:.95rem;background:var(--painel2);border:3px solid var(--contorno);border-radius:4px 14px 14px 14px;padding:7px 10px}
 .licao-perg{font-weight:900;font-size:1.05rem;margin:12px 0 6px}
 .licao-ops{display:flex;flex-direction:column;gap:8px}
@@ -4880,8 +4881,13 @@ function renderCorredor(){
   let h=`<div class="cor-lista">`;
   Object.keys(COR.lista).forEach(id=>{ const q=COR.pego[id]||0, l=COR.lista[id];
     h+=`<span class="cor-chip ${q===l?'ok':q>l?'mais':''}">${EST[id].ic} ${q}/${l}${q===l?' ✔':''}${q?`<button type="button" data-tira="${id}" aria-label="Devolver uma caixa">−</button>`:''}</span>`; });
-  const np=Object.values(COR.promo).reduce((a,b)=>a+b,0);
-  if(np) h+=`<span class="cor-chip mais">🔥 fora da lista: ${np}<button type="button" data-tira="promo" aria-label="Devolver as promoções">−</button></span>`;
+  // caixas de produtos que não estavam na lista: também aparecem, com o botão de devolver
+  Object.keys(COR.pego).filter(id=>!(id in COR.lista)&&COR.pego[id]>0).forEach(id=>{
+    h+=`<span class="cor-chip mais" title="Fora da lista">${EST[id].ic} ${COR.pego[id]} fora da lista<button type="button" data-tira="${id}" aria-label="Devolver uma caixa de ${EST[id].nome}">−</button></span>`; });
+  // promoções: uma plaquinha por produto, devolvendo uma caixa por toque
+  const promos={}; COR.cor.forEach(cc=>cc.itens.forEach(x=>{ if(x.promo!=null) promos[x.promo]=x; }));
+  Object.keys(COR.promo).filter(k=>COR.promo[k]>0).forEach(k=>{ const x=promos[k];
+    h+=`<span class="cor-chip mais" title="Promoção fora da lista">🔥 ${x?x.ic:''} ${COR.promo[k]}<button type="button" data-tira="promo:${k}" aria-label="Devolver uma caixa de ${x?x.n:'promoção'}">−</button></span>`; });
   if(COR.alta){ const L=listaHoje(); h+=`</div><div class="cor-alta">📈 <b>Os preços subiram desde a última visita!</b> A sua lista ia custar ${fmt(L.antes)} e hoje sai ${fmt(L.hoje)} (sem a viagem). No distribuidor, os mesmos produtos saem ${fmt(L.dist)} com frete. Se ficou caro, dá para desistir e voltar sem comprar.`; }
   h+=`</div><div class="cor-carro"><span>${V.ic} ${cx} de ${V.caixas} caixas</span><span>Lista: ${Object.values(COR.lista).reduce((a,b)=>a+b,0)} caixas</span></div>`;
   h+=`<div class="cor-nav"><button type="button" id="corAnt" ${COR.c?'':'disabled'} aria-label="Corredor anterior">◀</button><b>${c.nome}</b><button type="button" id="corProx" ${COR.c<COR.cor.length-1?'':'disabled'} aria-label="Próximo corredor">▶</button></div><div class="cor-prat">`;
@@ -4891,7 +4897,7 @@ function renderCorredor(){
       h+=`<button type="button" class="cor-cx" data-i="${i}"><span class="ic">${EST[x.id].ic}</span><b>${x.n}</b><small>cx ${CAIXA_UN} · ${fmt(caixaCor(x.id))}</small>${pc>=5?`<span class="var">▲ subiu ${pc}%</span>`:pc<=-3?`<span class="var baixa">▼ baixou ${-pc}%</span>`:''}</button>`; }
   });
   if(!c.itens.length) h+=`<p class="cor-dica" style="grid-column:1/-1">Nada da sua lista neste corredor.</p>`;
-  h+=`</div><p class="cor-dica">Toque nas caixas da sua lista. Cuidado com as promoções: o que não está na lista fica parado no depósito.</p>`;
+  h+=`</div><p class="cor-dica">Toque nas caixas da sua lista. Cuidado com as promoções: o que não está na lista fica parado no depósito. Pegou errado? Toque no <b>−</b> lá em cima para devolver.</p>`;
   h+=`<button class="btn" type="button" id="corCaixa">🧾 Passar no caixa</button><button class="btn azul peq" type="button" id="corEdu" style="margin-top:8px">🤖 Deixar o Edu comprar sozinho</button>`;
   h+=`<button class="btn peq desistir" type="button" id="corDesistir" style="margin-top:8px">↩️ Desistir e voltar sem comprar</button>`;
   el.innerHTML=h; $('#corDesistir').onclick=desistirCorredor;
@@ -4900,7 +4906,8 @@ function renderCorredor(){
     if(x.promo!=null) COR.promo[x.promo]=(COR.promo[x.promo]||0)+1; else COR.pego[x.id]=(COR.pego[x.id]||0)+1;
     SOM.abrir(); renderCorredor(); const nb=el.querySelector(`.cor-cx[data-i="${b.dataset.i}"]`); if(nb) nb.classList.add('pego'); });
   el.querySelectorAll('[data-tira]').forEach(b=>b.onclick=()=>{ const id=b.dataset.tira;
-    if(id==='promo') COR.promo={}; else { COR.pego[id]--; if(COR.pego[id]<=0) delete COR.pego[id]; } SOM.abrir(); renderCorredor(); });
+    if(id.indexOf('promo:')===0){ const k=id.slice(6); COR.promo[k]--; if(COR.promo[k]<=0) delete COR.promo[k]; }
+    else { COR.pego[id]--; if(COR.pego[id]<=0) delete COR.pego[id]; } SOM.abrir(); renderCorredor(); });
   $('#corAnt').onclick=()=>{ COR.c=Math.max(0,COR.c-1); SOM.abrir(); renderCorredor(); };
   $('#corProx').onclick=()=>{ COR.c=Math.min(COR.cor.length-1,COR.c+1); SOM.abrir(); renderCorredor(); };
   $('#corCaixa').onclick=caixaCorredor;
@@ -5298,7 +5305,7 @@ function renderBanco(){
 }
 function renderSeguros(){
   const G=Sg(); if(!G.visto){ G.visto=true; G.vistoMes=Ct().meses||0; salvar(); }
-  let h=`<div class="licao-edu"><span class="licao-ic">🧑‍💼</span><div><p><b>Corretora do Bairro</b> (fictícia): “Eu explico as opções e ajudo a contratar. Quem paga a <b>indenização</b> é a <b>seguradora</b>.”</p></div></div>`;
+  let h=`<div class="licao-edu"><img class="licao-logo" src="${SEGSV.logo}" alt="SEGSERVI, seguros e serviços"><div><p><b>SEGSERVI Seguros</b>: “Eu explico as opções e ajudo a contratar. Quem paga a <b>indenização</b> é a <b>seguradora</b>.”</p></div></div>`;
   if(G.suspenso) h+=`<p class="bol-aviso">⚠️ Seguros <b>suspensos</b>: há conta atrasada. A proteção volta quando ela for paga.</p>`;
   Object.keys(SEGUROS).forEach(k=>{ const X=SEGUROS[k], a=apolice(k);
     let selo='<span class="fin-selo">Não contratado</span>';
