@@ -1516,28 +1516,30 @@ const ESF=new THREE.SphereGeometry(1,20,14);
 
 // ---------- Rua e calçada ----------
 malha(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({color:0x8FD18A}),scene,0,-0.02,0,false).rotation.x=-Math.PI/2;
-// Rua Felice Del Paggio: começa na BR-116 (x=-28.5) e sobe para a direita. A Adega fica do lado do posto.
+// Rua Felice Del Paggio: começa na José Maria de Melo (x=-37) e sobe para a direita. A Adega fica do lado do posto.
 const RUA_INI=-30, RUA_FIM=52, BR_X=-32.2, MILTON_X=9.3;
 // Carlos M. Teixeira (onde antes passava a BR): mão que sobe para a BR, mão que desce e a faixa de estacionar do lado da academia
-const CMT_N=-29.75, CMT_S=-31.9, CMT_EST=-33.6, CMT_XA=-34.6, ACAD_CAL_X=-35.4;
+const CMT_N=-37.85, CMT_S=-39.75, CMT_EST=-52.0, CMT_XA=-40.6, ACAD_CAL_X=-53.8;   // CMT_N/CMT_S: mãos da José Maria de Melo, a rua que liga a Felice à BR
+// Rua Carlos Marques Teixeira de verdade: mais a oeste, com a academia, o banco, a SEGSERVI e a Garden ao fundo (mão que sobe, mão que desce)
+const CMR_X0=-53.0, CMR_X1=-47.0, CMR_N=-48.25, CMR_S=-50.3, F_INI=-37.0;
 // BR-116 atrás de tudo (leste-oeste): pistas para leste (lado do bairro) e para oeste
 const BRZ=-20, BR_L=[-17.25,-19.05], BR_O=[-20.95,-22.75];
 // R. José Maria de Melo (desce da Felice para o bairro) e a esquina da Guilherme de Almeida com a Madre Teresa de Calcutá
-const JMM_X=-16.6, TER_X0=54.7, TER_X1=58.7, TER_X=56.7;
+const JMM_X=-38.8, TER_X0=54.7, TER_X1=58.7, TER_X=56.7;
 // Guilherme de Almeida: curva que sai do fim da Felice e sobe até a BR (pontos de controle da curva)
 const GUI=[[52,9.8],[60.5,9.8],[63,-3],[66.5,-16.4]];
 function guiPt(t){ const u=1-t, a=u*u*u, b=3*u*u*t, c=3*u*t*t, d=t*t*t; return [a*GUI[0][0]+b*GUI[1][0]+c*GUI[2][0]+d*GUI[3][0], a*GUI[0][1]+b*GUI[1][1]+c*GUI[2][1]+d*GUI[3][1]]; }
 function guiLado(t,off){ const p=guiPt(t), q=guiPt(Math.min(1,t+0.01)), r=guiPt(Math.max(0,t-0.01)), hx=q[0]-r[0], hz=q[1]-r[1], L=Math.hypot(hx,hz)||1; return [p[0]-hz/L*off, p[1]+hx/L*off]; }   // off>0: lado direito de quem sobe
-const calcada=malha(new THREE.BoxGeometry(RUA_FIM+28.5,0.1,2.6),toon(0xD8D2C4),scene,(RUA_FIM-28.5)/2,0.0,6.5,false); calcada.receiveShadow=true;
-const rua=malha(new THREE.BoxGeometry(RUA_FIM+28.5,0.05,4),toon(0x4A4E55),scene,(RUA_FIM-28.5)/2,-0.01,9.8,false);
+const calcada=malha(new THREE.BoxGeometry(RUA_FIM-F_INI,0.1,2.6),toon(0xD8D2C4),scene,(RUA_FIM+F_INI)/2,0.0,6.5,false); calcada.receiveShadow=true;
+const rua=malha(new THREE.BoxGeometry(RUA_FIM-F_INI,0.05,4),toon(0x4A4E55),scene,(RUA_FIM+F_INI)/2,-0.01,9.8,false);
 const FAIXA_FELICE_X=1.6, FAIXA_MILTON_Z=15.0;   // faixas de pedestre: em frente à Adega e na Milton Martins Moura
-const FAIXA_POSTO_X=-24.2;   // faixa de pedestres em frente ao posto
+const FAIXA_POSTO_X=-32.6;   // faixa de pedestres em frente ao posto
 const FAIXA_CMT_X=-21.4;   // faixa de pedestres na Carlos M. Teixeira, logo depois da entrada pela BR
-for(let x=-26.5;x<=RUA_FIM-1;x+=2.2) if(Math.abs(x-MILTON_X)>2.4&&Math.abs(x-FAIXA_FELICE_X)>1.5&&Math.abs(x-FAIXA_POSTO_X)>1.5) malha(new THREE.BoxGeometry(1.0,0.06,0.16),toon(0xF2F2F2),scene,x,0.0,9.8,false);
+for(let x=-35.0;x<=RUA_FIM-1;x+=2.2) if(Math.abs(x-MILTON_X)>2.4&&Math.abs(x-FAIXA_FELICE_X)>1.5&&Math.abs(x-FAIXA_POSTO_X)>1.5) malha(new THREE.BoxGeometry(1.0,0.06,0.16),toon(0xF2F2F2),scene,x,0.0,9.8,false);
 for(let z=8.05;z<11.7;z+=0.55) malha(new THREE.BoxGeometry(1.6,0.06,0.3),toon(0xF4F4F0),scene,FAIXA_FELICE_X,0.005,z,false);   // zebra na Felice
 for(let z=8.05;z<11.7;z+=0.55) malha(new THREE.BoxGeometry(1.6,0.06,0.3),toon(0xF4F4F0),scene,FAIXA_POSTO_X,0.005,z,false);   // zebra em frente ao posto
 // calçada do outro lado (lojas e Santo Forno), cortada pela Rua Milton Martins Moura
-[[-28.5,JMM_X-1.5],[JMM_X+1.5,MILTON_X-1.5],[MILTON_X+1.5,TER_X0]].forEach(([a,b])=>malha(new THREE.BoxGeometry(b-a,0.1,2.2),toon(0xD8D2C4),scene,(a+b)/2,0.0,12.9,false).receiveShadow=true);
+[[F_INI,MILTON_X-1.5],[MILTON_X+1.5,TER_X0]].forEach(([a,b])=>malha(new THREE.BoxGeometry(b-a,0.1,2.2),toon(0xD8D2C4),scene,(a+b)/2,0.0,12.9,false).receiveShadow=true);
 // Rua Milton Martins Moura (sai da Felice Del Paggio, do lado da Santo Forno)
 malha(new THREE.BoxGeometry(3,0.05,30),rua.material,scene,MILTON_X,-0.01,26.8,false);
 [MILTON_X-2.3,MILTON_X+2.3].forEach(x=>malha(new THREE.BoxGeometry(1.6,0.1,28),toon(0xD8D2C4),scene,x,0.0,28,false));
@@ -1546,15 +1548,28 @@ for(let x=MILTON_X-1.25;x<MILTON_X+1.4;x+=0.55) malha(new THREE.BoxGeometry(0.3,
 { const CAL=toon(0xD8D2C4), BRANCA=toon(0xF2F2F2);
 malha(new THREE.BoxGeometry(200,0.05,7.4),rua.material,scene,10,-0.012,BRZ,false);
 [-0.1,0.1].forEach(d=>malha(new THREE.BoxGeometry(200,0.06,0.08),toon(0xF2C31B),scene,10,0.0,BRZ+d,false));
-for(let x=-88;x<=108;x+=3.2){ if(x>CMT_XA-1&&x<-27.5) continue; [BRZ-1.85,BRZ+1.85].forEach(z=>malha(new THREE.BoxGeometry(1.4,0.06,0.12),BRANCA,scene,x,0.0,z,false)); }
-[[-90,CMT_XA],[-28.5,63.6],[70.2,110]].forEach(([a,b])=>malha(new THREE.BoxGeometry(b-a,0.1,1.2),CAL,scene,(a+b)/2,0.0,-15.7,false).receiveShadow=true);   // calçada do lado do bairro
+for(let x=-88;x<=108;x+=3.2){ if(x>CMR_X0-1&&x<F_INI+0.5) continue; [BRZ-1.85,BRZ+1.85].forEach(z=>malha(new THREE.BoxGeometry(1.4,0.06,0.12),BRANCA,scene,x,0.0,z,false)); }
+[[-90,CMR_X0],[F_INI,63.6],[70.2,110]].forEach(([a,b])=>malha(new THREE.BoxGeometry(b-a,0.1,1.2),CAL,scene,(a+b)/2,0.0,-15.7,false).receiveShadow=true);   // calçada do lado do bairro
 malha(new THREE.BoxGeometry(200,0.1,1.6),CAL,scene,10,0.0,BRZ-4.5,false);   // calçada do outro lado
 malha(new THREE.BoxGeometry(200,0.02,9),toon(0x6FB56A),scene,10,-0.015,BRZ-9.8,false);   // canteiro do outro lado da BR
 // Rua Carlos Marques Teixeira: sai da BR, passa pela boca da Felice e desce para o bairro
-malha(new THREE.BoxGeometry(-28.5-CMT_XA,0.05,96.3),rua.material,scene,(CMT_XA-28.5)/2,-0.011,(-16.3+80)/2,false);
-for(let z=-13.2;z<=78;z+=2.2) if(z<6.8||z>12.6) malha(new THREE.BoxGeometry(0.14,0.06,1.0),BRANCA,scene,(CMT_N+CMT_S)/2,0.0,z,false);
-malha(new THREE.BoxGeometry(1.6,0.1,95.2),CAL,scene,CMT_XA-0.8,0.0,(-15.1+80)/2,false).receiveShadow=true;   // calçada da academia, do banco e da corretora
-[[-15.1,7.8],[11.8,80]].forEach(([a,b])=>malha(new THREE.BoxGeometry(1.2,0.1,b-a),CAL,scene,-28.0,0.0,(a+b)/2,false));   // calçada do posto e do Bar do Pomba
+// R. José Maria de Melo: sai da BR, passa colada no posto, recebe a Felice e desce para o bairro
+malha(new THREE.BoxGeometry(F_INI-CMT_XA,0.05,96.3),rua.material,scene,(CMT_XA+F_INI)/2,-0.011,(-16.3+80)/2,false);
+for(let z=-13.2;z<=78;z+=2.2) if(z<6.8||z>12.6) malha(new THREE.BoxGeometry(0.14,0.06,1.0),BRANCA,scene,JMM_X,0.0,z,false);
+[[-15.1,7.8],[11.8,80]].forEach(([a,b])=>malha(new THREE.BoxGeometry(1.0,0.1,b-a),CAL,scene,F_INI+0.5,0.0,(a+b)/2,false));   // calçada do posto e dos salgados
+malha(new THREE.BoxGeometry(1.4,0.1,94.6),CAL,scene,CMT_XA-0.7,0.0,(-14.6+80)/2,false).receiveShadow=true;   // calçada do Bar do Pomba e da Borracharia
+// R. Carlos Marques Teixeira: mais a oeste, paralela
+malha(new THREE.BoxGeometry(CMR_X1-CMR_X0,0.05,96.3),rua.material,scene,(CMR_X0+CMR_X1)/2,-0.011,(-16.3+80)/2,false);
+for(let z=-13.2;z<=78;z+=2.2) malha(new THREE.BoxGeometry(0.14,0.06,1.0),BRANCA,scene,(CMR_N+CMR_S)/2,0.0,z,false);
+malha(new THREE.BoxGeometry(1.6,0.1,95.2),CAL,scene,CMR_X0-0.8,0.0,(-15.1+80)/2,false).receiveShadow=true;   // calçada da academia, do banco, da corretora e da Garden
+malha(new THREE.BoxGeometry(1.0,0.1,94.6),CAL,scene,CMR_X1+0.5,0.0,(-14.6+80)/2,false).receiveShadow=true;   // calçada do outro lado (fundos do quarteirão)
+// bifurcação: na ponta do quarteirão, em frente à Borracharia, uma pista liga as duas ruas e uma ilha separa quem vai para a BR de quem entra na Carlos M. Teixeira
+malha(new THREE.BoxGeometry(CMT_XA-CMR_X1,0.05,1.9),rua.material,scene,(CMR_X1+CMT_XA)/2,-0.011,-15.35,false);
+{ const sh=new THREE.Shape(); sh.moveTo(-46.2,14.55); sh.lineTo(-41.4,14.55); sh.lineTo(-43.8,15.95); sh.lineTo(-46.2,14.55);
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:0.16,bevelEnabled:false}); const ilha=malha(geo,toon(0xC9C2B0),scene,0,0,0,false); ilha.rotation.x=-Math.PI/2;
+  const sh2=new THREE.Shape(); sh2.moveTo(-45.7,14.7); sh2.lineTo(-41.9,14.7); sh2.lineTo(-43.8,15.75); sh2.lineTo(-45.7,14.7);
+  const g2=malha(new THREE.ExtrudeGeometry(sh2,{depth:0.2,bevelEnabled:false}),toon(0x7FA35A),scene,0,0,0,false); g2.rotation.x=-Math.PI/2;
+  for(let i=0;i<5;i++){ const m=malha(ESF,toon(i%2?0x6E9A45:0x8DB65E),scene,-45.0+i*0.6,0.26,-14.95-(i%2)*0.25); m.scale.set(0.22,0.14,0.22); } }
 // Rua Madre Teresa de Calcutá: desce da Felice, do lado da escola
 malha(new THREE.BoxGeometry(TER_X1-TER_X0,0.05,70),rua.material,scene,TER_X,-0.011,11.8+35,false);
 malha(new THREE.BoxGeometry(TER_X1-52,0.05,4),rua.material,scene,(52+TER_X1)/2,-0.01,9.8,false);   // a Felice vai até a esquina
@@ -3722,13 +3737,13 @@ const seloSeg=document.createElement('button'); seloSeg.type='button'; seloSeg.c
 seloSeg.innerHTML='🛡️ SEGSERVI Seguros<small>toque aqui · WhatsApp</small>';
 seloSeg.addEventListener('pointerdown',e=>e.stopPropagation()); seloSeg.addEventListener('click',e=>{ e.stopPropagation(); abrirSeg(); });
 $('#selos').appendChild(seloSeg);
-const SEG_POS=new THREE.Vector3(CMT_XA-3.9,6.6,7.4);   // em cima da corretora, na Rua Carlos M. Teixeira
+const SEG_POS=new THREE.Vector3(ACAD_CAL_X-3.1,6.6,7.4);   // em cima da corretora, na Rua Carlos M. Teixeira
 function posicionarSeg(){
   const t=naTela(SEG_POS), W=innerWidth, H=innerHeight, fora=t.x<40||t.x>W-40||t.y<120||t.y>H-40;
   seloSeg.style.display=fora?'none':''; seloSeg.style.left=t.x+'px'; seloSeg.style.top=t.y+'px';
   const chama=((S&&S.segToques)||0)<3; if(seloSeg._c!==chama){ seloSeg._c=chama; seloSeg.classList.toggle('chama',chama); }
 }
-const SELOS_PARC=[['jani','selo-jani','💇‍♀️ Espaço Jani','Espaço Jani Carvalho',new THREE.Vector3(8.6,5.0,2.2)],['pomba','selo-pomba','🍻 Bar do Pomba','Bar do Pomba',new THREE.Vector3(-23.55,4.6,16.3)],['marcenaria','selo-marc','🪚 Marcenaria','Marcenaria Domingos',new THREE.Vector3(-11.85,4.5,16.3)]].map(([k,cl,t,nome,pos])=>{
+const SELOS_PARC=[['jani','selo-jani','💇‍♀️ Espaço Jani','Espaço Jani Carvalho',new THREE.Vector3(19.7,6.6,2.8)],['pomba','selo-pomba','🍻 Bar do Pomba','Bar do Pomba',new THREE.Vector3(-44.0,4.4,16.2)],['marcenaria','selo-marc','🪚 Marcenaria','Marcenaria Domingos',new THREE.Vector3(-28.5,4.5,16.3)]].map(([k,cl,t,nome,pos])=>{
   const b=document.createElement('button'); b.type='button'; b.className='selo-santo selo-parc '+cl; b.setAttribute('aria-label','Falar com '+nome+' pelo WhatsApp'); b.innerHTML=t+'<small>toque aqui · WhatsApp</small>';
   b.addEventListener('pointerdown',e=>e.stopPropagation()); b.addEventListener('click',e=>{ e.stopPropagation(); abrirParc(k); }); $('#selos').appendChild(b); return {k,b,pos}; });
 function posicionarParc(){ const W=innerWidth, H=innerHeight;
@@ -5629,11 +5644,11 @@ $('#btnSantoFechar').addEventListener('click',()=>{ $('#telaSanto').hidden=true;
 const WA_TXT=encodeURIComponent('Olá! Vim pelo jogo da Adega do Edu 😊');
 const PARC={
   jani:{nome:'Espaço Jani Carvalho',ic:'💇‍♀️',sub:'salão de beleza',tel:'(11) 94926-0555',wa:'https://wa.me/5511949260555?text='+WA_TXT,qr:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHwAAAB8AQAAAACDZekTAAABEElEQVR4nK2VsW0EMQwEh4fPlx1c/2VdB8sK1oHh4N8OBMIMCXBEcblShbeYi484SExVUTNQU1UnJZ+JF2GQGDJhNoyLKXDP3c3UWcmvPgDa/aiOj/2TAQZvGRcK8xTFjbJilPunA2jwgkGSRBZKkqwYjnBkG2nLgFgRhMhLho2FgkC7eWBZkq3gJSMykUUcrXQp37hhQHjpW8HMQPTQO98SO4YI2VrNozKgBleAflZ+gbtgyjP0s/MLdBg6FKnNXS4J9UAK67j197CDQ4TBK79cEmEyhJidtgYSxbKd3a47sRVLxCx9axw735u2mscLYJrcAOXdmwwImLF8XvKeUICUGZN7rYuFMGKnS/3Dv/8FWfS8C53EXUUAAAAASUVORK5CYII=',
-    txt:'Nossa vizinha de porta, colada na Adega! Salão de beleza na <b>R. Felice Del Paggio, 104</b>.',menu:['✂️ Cabelo','💅 Unhas','✨ Beleza'],bot:'💬 Agendar pelo WhatsApp',insta:'espacojanicarvalho'},
+    txt:'Nossa vizinha da Felice, pertinho da Adega! Salão de beleza na <b>R. Felice Del Paggio, 104</b>.',menu:['✂️ Cabelo','💅 Unhas','✨ Beleza'],bot:'💬 Agendar pelo WhatsApp',insta:'espacojanicarvalho'},
   pomba:{nome:'Bar do Pomba',ic:'🍻',sub:'porções e caldos',tel:'(11) 95895-9267',wa:'https://wa.me/5511958959267?text='+WA_TXT,qr:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHwAAAB8AQAAAACDZekTAAABCElEQVR4nK2Vwa0DQQhDH9HePR2k/7KmA1OB/yE5JFEOG/b7Nkj2YBBQ4Q194wMnAl1VUBSrq+oM5TNwEBpC2ISeaNzooptuRNc5ytfAQlT9RHnBAYBWS799+xZQwNDbKCON8gI/Hws80CBJDFKSJCMNGyJbYBhqRAKFCOKZF/wwhMPMy0FWutIYtNijPGREYqxM62GJBF2ph4IAZI/ziAORHCuaaShO5GeDJxrlZZVRZe1zlK9e7CiRgy/0RbGTeFqPQERsgy/M7aO/8XD2zWMjI+xZXw5CN4i2OvO9Dr0JtXpd2Ml3uu9yZXTnADA7eBfDPJRWWa2Kfvj2FQbsyE6G+7T+4e7/AWYWzlWgm5a4AAAAAElFTkSuQmCC',
-    txt:'Na esquina da Felice com a Carlos Marques Teixeira. Mesinha na calçada, porções e caldos!',menu:['🍟 Batata frita','🌭 Calabresa','🍗 Frango a passarinho','🥟 Pastelzinho','🥓 Torresmo','🍲 Mocotó e caldo verde'],bot:'💬 Chamar no WhatsApp'},
+    txt:'Na José Maria de Melo, de frente para o começo da Felice. Mesinha na calçada, porções e caldos!',menu:['🍟 Batata frita','🌭 Calabresa','🍗 Frango a passarinho','🥟 Pastelzinho','🥓 Torresmo','🍲 Mocotó e caldo verde'],bot:'💬 Chamar no WhatsApp'},
   marcenaria:{nome:'Marcenaria Domingos',ic:'🪚',sub:'trabalhos em madeira',tel:'(11) 99581-7341',wa:'https://wa.me/5511995817341?text='+WA_TXT,qr:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHwAAAB8AQAAAACDZekTAAABDklEQVR4nK2VwXEkMQwDW5sAlMHkH9Zk0IoA97DLZe/dY5dn/oQqQgJJiKv8iPPgKV4AzlqLfdbe56y1Xkn5G2g9ptyhdcZxFux17sBZr6X8E7jhWvutlGcgl5u+d+33sLUGo60OOJYb/DxsmHDQttK0tu2E43Hg0H3vxWLtUT0qTbSlmJEWAyUtlpkWSipIm2TIUYlQS2a9xeRTRqTD3qYmgWoZaVlmC/sIF/ds1msxMZDhO7BNQm3QUT0eLM59sljINfyDSgF3vTBD78ckVWGm5cO39mPMhnMqUIWgs748aIUrPYaOdgOKxRAgI+9/Ad5pz3/shmDwrPeu/QpbG5KGMPQ+YEVbhr79hb3/B20D1IUnFwfRAAAAAElFTkSuQmCC',
-    txt:'Logo depois da José Maria de Melo, do outro lado da Felice. Trabalhos em madeira feitos ali mesmo, até casinha de cachorro!',menu:['🪵 Sob medida','🐶 Casinha de cachorro','🔧 Consertos'],bot:'💬 Pedir orçamento pelo WhatsApp'}};
+    txt:'Do outro lado da Felice, ao lado do sacolão. Trabalhos em madeira feitos ali mesmo, até casinha de cachorro!',menu:['🪵 Sob medida','🐶 Casinha de cachorro','🔧 Consertos'],bot:'💬 Pedir orçamento pelo WhatsApp'}};
 function abrirParc(k){ const P=PARC[k]; if(!P) return;
   $('#parcTitulo').textContent=P.ic+' '+P.nome; const cl=k==='marcenaria'?'marc':k; $('#parcTopo').className='parc-topo '+cl;
   $('#parcTopo').innerHTML='<span class="ic">'+P.ic+'</span><b>'+P.nome+'</b><small>'+P.sub+'</small>';
@@ -7298,9 +7313,9 @@ function ajustar(){
 }
 // Limites da câmera medidos na direção da tela (direita/esquerda e cima/baixo), cobrindo a rua inteira:
 // da BR-116 até o terreno ao lado da Adega, e da loja até as lojas do outro lado.
-const MUNDO={x0:-42,x1:68,z0:-17,z1:31};
+const MUNDO={x0:-72,x1:68,z0:-17,z1:31};
 const DIR_D=new THREE.Vector3(1,0,-1).normalize(), DIR_F=new THREE.Vector3(-1,0,-1).normalize();
-const LIM_UV=(()=>{ const us=[],vs=[]; [[MUNDO.x0,MUNDO.z0],[MUNDO.x0,MUNDO.z1],[MUNDO.x1,MUNDO.z0],[MUNDO.x1,MUNDO.z1],[-27,44],[-22,-12.5],[-40,-17],[66,-17],[62,36]].forEach(([x,z])=>{ us.push(x*DIR_D.x+z*DIR_D.z); vs.push(x*DIR_F.x+z*DIR_F.z); });
+const LIM_UV=(()=>{ const us=[],vs=[]; [[MUNDO.x0,MUNDO.z0],[MUNDO.x0,MUNDO.z1],[MUNDO.x1,MUNDO.z0],[MUNDO.x1,MUNDO.z1],[-27,44],[-22,-12.5],[-70,-17],[-70,32],[66,-17],[62,36]].forEach(([x,z])=>{ us.push(x*DIR_D.x+z*DIR_D.z); vs.push(x*DIR_F.x+z*DIR_F.z); });
   return {u0:Math.min(...us),u1:Math.max(...us),v0:Math.min(...vs),v1:Math.max(...vs)}; })();
 const ZOOM_MIN=3.2, zoomMax=()=>window.innerWidth<window.innerHeight?8.5:12;
 function posCam(){
@@ -8003,7 +8018,7 @@ const atoresNaCMT=()=>{ try{ return BAIRRO.atores.filter(a=>a.g.visible&&!a.inte
 const pessoasRua=()=>PEDESTRES.concat(clientes.filter(c=>c.g&&c.g.parent),POSTO.frentistas.filter(F=>F.fora==='indo'),atoresNaCMT());
 const naPistaFelice=q=>q.z>7.6&&q.z<12;
 const naPistaMilton=q=>q.z>12&&q.x>MILTON_X-1.7&&q.x<MILTON_X+1.7;
-const naEntradaPosto=q=>(q.z>5.0&&q.z<7.8&&q.x>ENTRADA_POSTO_X-1.7&&q.x<ENTRADA_POSTO_X+1.7)||(q.x>-28.7&&q.x<-27.0&&q.z>-7.6&&q.z<6.5)||(q.z>5.0&&q.z<7.8&&q.x>ENTRADA_CAM_X-1.3&&q.x<ENTRADA_CAM_X+1.3);
+const naEntradaPosto=q=>(q.z>5.0&&q.z<7.8&&q.x>ENTRADA_POSTO_X-1.7&&q.x<ENTRADA_POSTO_X+1.7)||(q.x>F_INI-0.2&&q.x<F_INI+1.2&&q.z>-7.6&&q.z<6.5)||(q.z>5.0&&q.z<7.8&&q.x>ENTRADA_CAM_X-1.3&&q.x<ENTRADA_CAM_X+1.3);
 const pedestresNaRua=()=>pessoasRua().filter(p=>{ const q=p.g.position; return naPistaFelice(q)||naPistaMilton(q)||naEntradaPosto(q)||naPistaCMT(q); }).map(p=>p.g);
 const faixaAtiva=f=>pessoasRua().some(p=>p.aguarda===f||(f==='cmt'?naPistaCMT(p.g.position)&&Math.abs(p.g.position.x-FAIXA_CMT_X)<1.3:f==='felice'?naPistaFelice(p.g.position)&&Math.abs(p.g.position.x-FAIXA_FELICE_X)<1.3:f==='posto'?naPistaFelice(p.g.position)&&Math.abs(p.g.position.x-FAIXA_POSTO_X)<1.3:naPistaMilton(p.g.position)&&Math.abs(p.g.position.z-FAIXA_MILTON_Z)<1.3));
 // pontos da faixa onde os carros precisam parar (um por mão)
@@ -8169,7 +8184,7 @@ function lojaOutroLado(o){
   return g; }
 // lado da câmera: lojas
 // Bar do Pomba: fachada preta com o nome em amarelo, cardápio pintado na parede, mesinhas de madeira e tambores na calçada
-const POMBA_POS=new THREE.Vector3(-23.55,4.7,16.3), MARC_POS=new THREE.Vector3(-11.85,4.6,16.3), JANI_POS=new THREE.Vector3(8.6,5.0,2.2);
+const POMBA_POS=new THREE.Vector3(-44.0,4.4,16.2), MARC_POS=new THREE.Vector3(-28.5,4.6,16.3), JANI_POS=new THREE.Vector3(19.7,6.6,2.8);
 function texPomba(w,h,menu){ return texCanvas(w,h,(c)=>{ c.fillStyle='#1C1C1E'; c.fillRect(0,0,w,h);
   c.fillStyle='#F5C518'; c.textAlign='center'; c.textBaseline='middle'; c.font='italic 900 '+Math.round(h*(menu?0.2:0.46))+'px Georgia, serif'; c.fillText('Bar do Pomba',w/2,h*(menu?0.15:0.48));
   c.fillStyle='#F5C518'; c.fillRect(w*0.22,h*(menu?0.26:0.78),w*0.56,Math.max(3,h*0.02));
@@ -8177,20 +8192,24 @@ function texPomba(w,h,menu){ return texCanvas(w,h,(c)=>{ c.fillStyle='#1C1C1E'; 
   c.fillStyle='#F4F1E8'; c.textAlign='left'; const L=['Temos Porções:','✓ Batata Frita','✓ Calabresa','✓ Frango a Passarinho','✓ Pastelzinho · Torresmo','Caldos: Mocotó · Verde'];
   L.forEach((t,i)=>{ c.font=(i===0||i===5?'900 ':'700 ')+Math.round(h*0.085)+'px Nunito, sans-serif'; c.fillText(t,w*0.06,h*(0.38+i*0.11)); });
   c.font=Math.round(h*0.22)+'px sans-serif'; c.textAlign='center'; c.fillText('🍻',w*0.86,h*0.55); }); }
-(function(){ const o={x:POMBA_POS.x,z:16.3,w:6.6,d:4.2,h:2.9,cor:0x1C1C1E,abre:10,fecha:24,nome:'Bar do Pomba',fundo:'#1C1C1E',letra:'#F5C518'};
-  const g=vizinho(o); g.rotation.y=Math.PI; const v=VIZINHOS[VIZINHOS.length-1];
-  fundosLoja(g,o,v.vitrine); letreiroTelhado(g,o,texPomba(512,128,false),5.4,0.95);
-  // lateral pintada (a câmera vê, virada para a José Maria de Melo) com o cardápio
+(function(){ const o={x:POMBA_POS.x,z:POMBA_POS.z,w:6.2,d:4.0,h:3.0,cor:0x1C1C1E,abre:10,fecha:24};
+  const g=vizinho(o); g.rotation.y=Math.PI/2;   // a fachada fica virada para a José Maria de Melo (e para a câmera)
+  bloco(o.w*0.92,0.78,0.06,toon(0x2A1A12),g,0,o.h-0.42,o.d/2+0.03);
+  malha(new THREE.PlaneGeometry(o.w*0.88,0.7),new THREE.MeshBasicMaterial({map:texPomba(512,96,false)}),g,0,o.h-0.42,o.d/2+0.07,false);
+  // lateral pintada com o cardápio (virada para o sul, a câmera vê)
   const lat=malha(new THREE.PlaneGeometry(o.d*0.9,o.h*0.86),new THREE.MeshBasicMaterial({map:texPomba(512,384,true)}),g,-o.w/2-0.02,o.h*0.47,0,false); lat.rotation.y=-Math.PI/2;
-  // mesinhas de madeira e tambores na calçada da Felice
-  const MAD=toon(0xC9A066);
-  [[-2.2,13.4],[1.4,13.4]].forEach(([dx,z])=>{ const x=o.x+dx; bloco(0.9,0.06,0.9,MAD,scene,x,0.78,z,0.01,0.01); [[-0.35,-0.35],[0.35,-0.35],[-0.35,0.35],[0.35,0.35]].forEach(([a,b])=>bloco(0.05,0.75,0.05,MAD,scene,x+a,0.39,z+b));
-    [-0.75,0.75].forEach(a=>{ bloco(0.42,0.05,0.42,MAD,scene,x+a,0.46,z,0.01,0.01); bloco(0.42,0.5,0.05,MAD,scene,x+a*1.3,0.7,z,0.01,0.01); }); });
-  [[-3.0,0x1A1A1A],[3.0,0x2F6FA8]].forEach(([dx,cor])=>{ const t=malha(new THREE.CylinderGeometry(0.36,0.36,1.0,16),toon(cor),scene,o.x+dx,0.5,13.5); contorno(t,0.015); bloco(0.74,0.04,0.74,toon(0x3A3A3A),scene,o.x+dx,1.01,13.5); });
+  // letreiro no telhado, virado para a câmera
+  [-2.1,2.1].forEach(z=>bloco(0.08,1.1,0.08,toon(0x5B6066),g,-0.6,o.h+0.55,z));
+  bloco(0.08,0.95,4.6,toon(0x2A1A12),g,-0.62,o.h+0.75,0); const lt=malha(new THREE.PlaneGeometry(4.4,0.85),new THREE.MeshBasicMaterial({map:texPomba(512,128,false)}),g,-0.67,o.h+0.75,0,false); lt.rotation.y=-Math.PI/2;
+  // mesinhas de madeira e tambores na calçada da José Maria de Melo
+  const MAD=toon(0xC9A066), xm=CMT_XA-0.75;
+  [14.4,17.9].forEach(z=>{ bloco(0.8,0.06,0.8,MAD,scene,xm,0.78,z,0.01,0.01); [[-0.3,-0.3],[0.3,-0.3],[-0.3,0.3],[0.3,0.3]].forEach(([a,b])=>bloco(0.05,0.75,0.05,MAD,scene,xm+a,0.39,z+b));
+    [-0.72,0.72].forEach(a=>{ bloco(0.4,0.05,0.4,MAD,scene,xm,0.46,z+a,0.01,0.01); bloco(0.4,0.5,0.05,MAD,scene,xm,0.7,z+a*1.3,0.01,0.01); }); });
+  [[13.3,0x1A1A1A],[19.0,0x2F6FA8]].forEach(([z,cor])=>{ const t=malha(new THREE.CylinderGeometry(0.34,0.34,1.0,16),toon(cor),scene,xm,0.5,z); contorno(t,0.015); bloco(0.7,0.04,0.7,toon(0x3A3A3A),scene,xm,1.01,z); });
   hit('pomba',g,o.w+0.6,o.h+1.6,o.d+0.6,0,(o.h+1.6)/2,0); })();
 // Marcenaria Domingos: depois da José Maria de Melo. Muro de bloco, portão de grade amarela com toldo cinza do lado,
 // tábuas encostadas e uma casinha de cachorro de madeira nos fundos
-(function(){ const o={x:MARC_POS.x,z:16.3,w:4.4,d:4.2,h:3.1,cor:0xBDB9AE,abre:8,fecha:18,nome:'🪚 Marcenaria Domingos',fundo:'#6B4A2E',letra:'#FFE9C2'};
+(function(){ const o={x:MARC_POS.x,z:16.3,w:3.6,d:4.2,h:3.1,cor:0xBDB9AE,abre:8,fecha:18,nome:'🪚 Marcenaria Domingos',fundo:'#6B4A2E',letra:'#FFE9C2'};
   const g=vizinho(o); g.rotation.y=Math.PI; const v=VIZINHOS[VIZINHOS.length-1];
   fundosLoja(g,o,v.vitrine); letreiroTelhado(g,o,placaTex(o.nome,o.fundo,o.letra),4.4,0.7);
   // fachada (Felice): portão de grade amarela com travessas em X e o toldo cinza na parte de reboco
@@ -8198,14 +8217,18 @@ function texPomba(w,h,menu){ return texCanvas(w,h,(c)=>{ c.fillStyle='#1C1C1E'; 
   [0.1,1.05,2.05].forEach(y=>bloco(gw,0.07,0.07,AM,g,gx,y,zf));
   for(let i=0;i<=12;i++) bloco(0.04,2.0,0.04,AM,g,gx-gw/2+i*gw/12,1.05,zf);
   [-1,1].forEach(l=>{ const d=bloco(0.06,2.3,0.06,AM,g,gx+l*gw/4,1.05,zf+0.02); d.rotation.z=l*0.55; });
-  bloco(1.5,0.12,0.9,toon(0x6E7174),g,1.35,2.45,o.d/2+0.4,0.02,0.01);
+  bloco(1.2,0.12,0.9,toon(0x6E7174),g,1.15,2.45,o.d/2+0.4,0.02,0.01);
   const MAD=[toon(0xB07A45),toon(0xD7A86E),toon(0x8E5B32)];
-  for(let i=0;i<6;i++){ const t=bloco(0.22,2.3,0.05,MAD[i%3],g,-o.w/2-0.15,1.15,-1.3+i*0.42); t.rotation.z=0.12; }   // tábuas encostadas na lateral
   // casinha de cachorro de pinus, nos fundos (o lado que a câmera vê)
-  const cx=o.x+1.6, cz=19.0, PIN=toon(0xE2C08A), cas=new THREE.Group(); cas.position.set(cx,0,cz); cas.rotation.y=0.4; scene.add(cas);
+  const cx=o.x+1.2, cz=20.3, PIN=toon(0xE2C08A), cas=new THREE.Group(); cas.position.set(cx,0,cz); cas.rotation.y=0.4; scene.add(cas);
   bloco(0.9,0.6,0.75,PIN,cas,0,0.3,0,0.02,0.01); bloco(0.32,0.4,0.02,toon(0x3A2A1A),cas,0,0.22,0.38);
   [-1,1].forEach(l=>{ const t=bloco(0.62,0.05,0.85,toon(0xC99A5C),cas,l*0.24,0.78,0,0.01,0.01); t.rotation.z=-l*0.72; });
   hit('marcenaria',g,o.w+0.6,o.h+1.6,o.d+0.6,0,(o.h+1.6)/2,0); })();
+// Casa de Salgados (esquina com a José Maria de Melo), Casa de Ração e Sacolão: o prédio cinza de dois andares com três portas de enrolar
+[[-35.0,'🥟 Salgados','#D98A1E',7,22],[-33.2,'🐶 Ração','#3A6FB0',8,19],[-31.4,'🥬 Sacolão','#4F9A2E',7,20]].forEach(([x,nome,cor,abre,fecha])=>{
+  const o={x,z:16.3,w:1.8,d:4.2,h:4.6,cor:0xC4C1B8,nome,fundo:cor,letra:'#FFFFFF',abre,fecha}; const g=lojaOutroLado(o);
+  const jan=new THREE.MeshBasicMaterial({color:0xF4F4F2}); [-1,1].forEach(l=>malha(new THREE.PlaneGeometry(0.5,0.55),jan,g,0.35,3.55,l*(o.d/2+0.012),false).rotation.y=l<0?Math.PI:0);
+  bloco(o.w,0.12,0.14,toon(0x9E9A90),g,0,2.45,o.d/2+0.06); bloco(o.w*0.9,0.3,0.05,toon(parseInt(cor.slice(1),16)),g,0,2.25,o.d/2+0.1); });
 // Pizzaria Santo Forno: logo depois da Milton Martins Moura, literalmente na esquina, com a fachada virada
 // para a descida da Felice Del Paggio. A câmera vê a lateral, que tem o logo pintado.
 (function(){ const o={x:14.6,z:16.6,w:5,d:4,h:3.3,pintado:true,nome:'🍕 Pizzaria Santo Forno',abre:18,fecha:24};
@@ -8246,26 +8269,114 @@ function casaTelhado(x,z,cor,rot,w,d){ w=w||4.2; d=d||3.6; const g=new THREE.Gro
   for(let i=0;i<9;i++) bloco(0.04,2.0,0.04,AZ,g,-0.6+i*0.15,1.1,0);
   bloco(0.12,2.3,0.12,AZ,g,-0.68,1.15,0); bloco(0.12,2.3,0.12,AZ,g,0.68,1.15,0); })();
 // muro cinza-azulado com a casa de telhado atrás, descendo a rua
-bloco(4.9,2.3,0.25,toon(0x9FA8B5),scene,-7.15,1.15,14.3); bloco(4.95,0.1,0.32,toon(0x8A93A0),scene,-7.15,2.32,14.3);
-casaTelhado(-7.2,17.6,0xF4D9C4,Math.PI,4.2,3.6);
+// ---------- fachadas desenhadas (iguais às fotos do Street View) ----------
+// O desenho é feito em metros (1 unidade do mundo) e vira textura; vai na frente (rua) e nos fundos (o lado que a câmera vê).
+function texFachada(w,h,desenho){ const S=64; return texCanvas(Math.round(w*S),Math.round(h*S),(c)=>{ c.scale(S,S); desenho(c,w,h); }); }
+const FT={
+  ret:(c,x,y,w,h,cor)=>{ c.fillStyle=cor; c.fillRect(x,y,w,h); },
+  tij:(c,x,y,w,h,base,linha)=>{ c.fillStyle=base; c.fillRect(x,y,w,h); c.strokeStyle=linha; c.lineWidth=0.022;
+    let i=0; for(let yy=y;yy<y+h;yy+=0.13,i++){ c.beginPath(); c.moveTo(x,yy); c.lineTo(x+w,yy); c.stroke(); for(let xx=x+(i%2)*0.13;xx<x+w;xx+=0.26){ c.beginPath(); c.moveTo(xx,yy); c.lineTo(xx,Math.min(yy+0.13,y+h)); c.stroke(); } } },
+  grade:(c,x,y,w,h,linha,fundo,passo)=>{ if(fundo) FT.ret(c,x,y,w,h,fundo); c.strokeStyle=linha; c.lineWidth=0.045; for(let xx=x+0.06;xx<x+w;xx+=(passo||0.16)){ c.beginPath(); c.moveTo(xx,y); c.lineTo(xx,y+h); c.stroke(); } c.lineWidth=0.07; c.strokeRect(x,y,w,h); },
+  enrolar:(c,x,y,w,h,cor,linha)=>{ FT.ret(c,x,y,w,h,cor); c.strokeStyle=linha; c.lineWidth=0.03; for(let yy=y+0.08;yy<y+h;yy+=0.11){ c.beginPath(); c.moveTo(x,yy); c.lineTo(x+w,yy); c.stroke(); } c.lineWidth=0.05; c.strokeRect(x,y,w,h); },
+};
+// casa do outro lado da Felice: frente na calçada (z=14.3), a mesma cara nos fundos
+function casaFoto(x0,x1,H,corLado,desenho,o){ o=o||{}; const D=o.D||4.0, w=x1-x0, cx=(x0+x1)/2, g=new THREE.Group(); g.position.set(cx,0,14.3+D/2); scene.add(g);
+  bloco(w,H,D,toon(corLado),g,0,H/2,0,0.03,0.02);
+  const m=new THREE.MeshLambertMaterial({map:texFachada(w,H,desenho)});
+  malha(new THREE.PlaneGeometry(w,H),m,g,0,H/2,-D/2-0.012,false).rotation.y=Math.PI;
+  malha(new THREE.PlaneGeometry(w,H),m,g,0,H/2,D/2+0.012,false);
+  if(!o.semLaje) bloco(w+0.1,0.14,D+0.1,toon(0x8E8A84),g,0,H+0.07,0,0.02,0.01);
+  VIZINHOS.push({o:{x:cx,janelas:1},vitrine:new THREE.MeshBasicMaterial({color:0x6E8FA0}),porta:null});
+  return g; }
+// muro na calçada (com casa atrás), as duas caras desenhadas
+function muroFoto(x0,x1,H,desenho){ const w=x1-x0, cx=(x0+x1)/2, m=new THREE.MeshLambertMaterial({map:texFachada(w,H,desenho)});
+  bloco(w,H,0.22,toon(0xCFCBC2),scene,cx,H/2,14.45,0.02,0.01);
+  malha(new THREE.PlaneGeometry(w,H),m,scene,cx,H/2,14.329,false).rotation.y=Math.PI; malha(new THREE.PlaneGeometry(w,H),m,scene,cx,H/2,14.571,false); }
+// da José Maria de Melo para o CREAS (descendo a rua para a esquerda): depois da Marcenaria vêm estas, nesta ordem
+// 8 · muro de concreto com portão cinza e portão azul
+muroFoto(-26.7,-24.1,2.4,(c,w,h)=>{ FT.ret(c,0,0,w,h,'#BDB8AE'); FT.ret(c,0,0,w,0.1,'#A6A096'); FT.ret(c,0.12,0.4,0.95,2.0,'#9EA3A6'); c.strokeStyle='#666'; c.lineWidth=0.04; c.strokeRect(0.12,0.4,0.95,2.0);
+  FT.ret(c,1.35,0.25,1.1,2.15,'#2F5FA8'); c.strokeStyle='#24498A'; for(let x=1.45;x<2.45;x+=0.14){ c.beginPath(); c.moveTo(x,0.25); c.lineTo(x,2.4); c.stroke(); } });
+casaTelhado(-25.4,17.4,0xDAD6CC,Math.PI,2.2,2.4);
+// 7 · sobrado de tijolo com a varanda vermelha cheia de plantas e portão cinza
+casaFoto(-24.1,-21.1,5.2,0xB5583E,(c,w,h)=>{ FT.tij(c,0,0,w,2.7,'#B5583E','#8E3E2C'); FT.ret(c,1.1,0.25,1.75,1.25,'#D23A3A');
+  c.fillStyle='#4E8F2F'; [1.35,1.75,2.15,2.55].forEach(x=>{ c.beginPath(); c.arc(x,0.5,0.17,0,7); c.fill(); }); FT.ret(c,1.05,1.4,1.85,0.75,'#CDEBE8'); c.strokeStyle='#fff'; c.lineWidth=0.05; c.strokeRect(1.05,1.4,1.85,0.75);
+  FT.ret(c,0,2.7,w,h-2.7,'#D2CEC5'); FT.enrolar(c,0.9,2.95,1.9,h-2.95,'#8E9297','#777B80'); });
+// 6 · nº 68: a casa cinza comprida de empena, com portão de grade, portão cinza e a árvore na frente
+{ const g=casaFoto(-21.1,-17.5,3.0,0xC9C7C1,(c,w,h)=>{ FT.ret(c,0,0,w,h,'#C9C7C1'); FT.grade(c,0.25,0.9,0.6,2.1,'#2A2C30','#7E8186',0.12);
+    FT.ret(c,2.55,1.1,0.85,1.9,'#9EA3A6'); c.strokeStyle='#666'; c.lineWidth=0.04; c.strokeRect(2.55,1.1,0.85,1.9); c.fillStyle='#fff'; c.font='900 0.24px Nunito, sans-serif'; c.fillText('68',2.85,1.5); },{semLaje:true});
+  const t=new THREE.Shape(); t.moveTo(-1.85,0); t.lineTo(0.4,1.3); t.lineTo(1.85,0); t.lineTo(-1.85,0);
+  const gt=new THREE.ExtrudeGeometry(t,{depth:4.1,bevelEnabled:false}); gt.translate(0,0,-2.05); contorno(malha(gt,toon(0xBDBBB5),g,0,3.0,0),0.02);
+  setTimeout(()=>{ try{ arvore(-19.6,13.2,0.95,'copa'); }catch(e){} },0); }
+// 5 · sobradinho de tijolo com varanda e portão preto de grade
+casaFoto(-17.5,-14.9,4.4,0xB5583E,(c,w,h)=>{ FT.tij(c,0,0,w,2.3,'#B5583E','#8E3E2C'); FT.ret(c,0.2,0.95,w-0.4,0.18,'#C9C5BC'); FT.ret(c,0.9,1.15,1.4,0.6,'#DDE3E6');
+  FT.ret(c,0,2.3,w,h-2.3,'#CFCBC2'); FT.grade(c,0.2,2.6,1.1,h-2.6,'#8A8D92','#3A3C40',0.14); });
+// 4 · sobrado com a varanda de azulejo e o portão cinza de duas folhas
+casaFoto(-14.9,-12.1,5.8,0xB5583E,(c,w,h)=>{ FT.tij(c,0,0,w,1.8,'#B5583E','#8E3E2C'); FT.ret(c,0,1.8,w,1.1,'#EFEDE7'); FT.ret(c,1.6,2.0,0.6,0.55,'#FFFFFF'); FT.ret(c,1.66,2.06,0.48,0.43,'#9DB4C0');
+  FT.ret(c,0,2.9,w,0.8,'#E8DCC8'); c.strokeStyle='#B88B6A'; c.lineWidth=0.025; for(let x=0;x<w;x+=0.3){ c.beginPath(); c.moveTo(x+0.15,2.92); c.lineTo(x+0.3,3.3); c.lineTo(x+0.15,3.68); c.lineTo(x,3.3); c.closePath(); c.stroke(); }
+  FT.ret(c,0,3.7,w,h-3.7,'#ECEAE4'); FT.ret(c,0.15,3.85,w-0.3,h-3.85,'#A3A7AB'); c.strokeStyle='#777'; c.lineWidth=0.04; c.strokeRect(0.15,3.85,w-0.3,h-3.85); c.beginPath(); c.moveTo(w/2,3.85); c.lineTo(w/2,h); c.stroke(); });
+// 3 · sobrado de três andares, branco, com vidro e o terraço de grade lá em cima
+{ const g=casaFoto(-12.1,-9.3,6.2,0xB5583E,(c,w,h)=>{ FT.tij(c,0,0,w,h,'#B5583E','#8E3E2C'); FT.ret(c,0.25,0.35,w-0.5,3.95,'#F0EEEA');
+    FT.ret(c,0.32,0.55,w-0.64,1.0,'#BFE3EE'); FT.ret(c,0.32,2.1,w-0.64,1.2,'#A9D6C9'); c.strokeStyle='#fff'; c.lineWidth=0.06; c.strokeRect(0.32,0.55,w-0.64,1.0); c.strokeRect(0.32,2.1,w-0.64,1.2);
+    FT.ret(c,0,4.3,w,h-4.3,'#F0EEEA'); FT.enrolar(c,0.35,4.5,w-0.7,h-4.5,'#A9ADB2','#8E9297'); });
+  const PR=toon(0x2A2C30); [-1,1].forEach(l=>{ for(let i=0;i<=8;i++) bloco(0.04,0.6,0.04,PR,g,-1.3+i*0.325,6.5,l*1.9); bloco(2.7,0.05,0.05,PR,g,0,6.8,l*1.9); }); }
+// 2 · portão marrom em zigue-zague com o telhadinho de telha
+casaFoto(-9.3,-7.3,3.4,0xB5583E,(c,w,h)=>{ FT.tij(c,0,0,w,1.3,'#B5583E','#8E3E2C'); FT.ret(c,0,1.3,w,h-1.3,'#E8E2D6'); FT.ret(c,0,1.18,w,0.22,'#A0522D');
+  FT.ret(c,0.15,1.45,w-0.3,h-1.45,'#5A2E22'); c.strokeStyle='#C08A6A'; c.lineWidth=0.05; for(let y=1.6;y<h-0.1;y+=0.28){ c.beginPath(); c.moveTo(0.22,y); c.lineTo(w/4,y+0.12); c.lineTo(w/2,y); c.lineTo(3*w/4,y+0.12); c.lineTo(w-0.22,y); c.stroke(); } });
+bloco(2.2,0.08,0.55,toon(0xA0522D),scene,-8.3,2.25,14.05);   // o telhadinho sobre o portão
+// 1 · nº 98: muro branco alto, o coqueiro e a casinha de telhado atrás (em frente à Adega)
+muroFoto(-7.3,-4.7,2.4,(c,w,h)=>{ FT.ret(c,0,0,w,h,'#E4E1DA'); FT.ret(c,0,0,w,0.12,'#C2BFB8'); c.strokeStyle='#CFCBC3'; c.lineWidth=0.02; for(let y=0.45;y<h;y+=0.3){ c.beginPath(); c.moveTo(0,y); c.lineTo(w,y); c.stroke(); }
+  c.fillStyle='rgba(90,110,80,.18)'; c.fillRect(1.2,1.4,0.5,0.4); });
+casaTelhado(-6.3,17.0,0xF2EEE6,Math.PI,2.4,2.6);
+setTimeout(()=>{ try{ arvore(-5.4,15.3,0.95,'palmeira'); }catch(e){} },0);
+// ---------- quarteirão entre a José Maria de Melo e a Carlos M. Teixeira ----------
+// Borracharia Nova Dimensão ("Portugues"): na ponta, de frente para a avenida, com a ilha da bifurcação na frente
+(function(){ const x0=-46.0, x1=-42.0, z0=-14.2, z1=-7.0, W=x1-x0, D=z1-z0, H=5.2, g=new THREE.Group(); g.position.set((x0+x1)/2,0,(z0+z1)/2); scene.add(g);
+  bloco(W,H,D,toon(0x55585C),g,0,H/2,0,0.03,0.02); bloco(W+0.1,0.14,D+0.1,toon(0x45484C),g,0,H+0.07,0,0.02,0.01);
+  const fac=(w)=>texFachada(w,H,(c,w,h)=>{ FT.ret(c,0,0,w,h,'#55585C'); for(let x=0.35;x<w-1.2;x+=1.9) FT.ret(c,x,0.7,1.5,0.6,'#2E3033');
+    FT.ret(c,0,h-2.3,w,2.3,'#EFE3B8'); FT.ret(c,w*0.3,h-2.3,w*0.68,0.42,'#F2C31B'); c.fillStyle='#2A1A12'; c.textBaseline='middle'; c.textAlign='center'; c.font='900 0.24px Nunito, sans-serif'; c.fillText('BORRACHARIA NOVA DIMENSÃO',w*0.64,h-2.09,w*0.66);
+    c.font='italic 700 0.4px Georgia, serif'; c.fillStyle='#4a3a30'; c.fillText('Portugues',Math.min(1.0,w*0.2),h-1.3);
+    FT.ret(c,w*0.42,h-1.75,Math.min(2.2,w*0.34),1.75,'#3A3027'); FT.ret(c,w*0.84,h-1.7,Math.min(0.55,w*0.12),0.45,'#E85D1E'); });
+  malha(new THREE.PlaneGeometry(W,H),new THREE.MeshLambertMaterial({map:fac(W)}),g,0,H/2,-D/2-0.012,false).rotation.y=Math.PI;   // frente (avenida)
+  const l=malha(new THREE.PlaneGeometry(D,H),new THREE.MeshLambertMaterial({map:fac(D)}),g,W/2+0.012,H/2,0,false); l.rotation.y=Math.PI/2;   // lateral (José Maria de Melo: a câmera vê)
+  [[-41.5,-13.5,4],[-41.5,-12.6,3],[-41.2,-9.4,4]].forEach(([x,z,n])=>{ for(let k=0;k<n;k++){ const p=malha(new THREE.TorusGeometry(0.27,0.11,8,16),toon(0x1C1C1E),scene,x,0.12+k*0.21,z,false); p.rotation.x=Math.PI/2; } });   // pneus
+  VIZINHOS.push({o:{x:-44,janelas:1},vitrine:new THREE.MeshBasicMaterial({color:0x6E8FA0}),porta:null}); })();
+// o resto do quarteirão: lojinhas e casas simples
+[[-6.4,2.4,3.4,0xC9C5BC],[3.0,12.4,2.8,0xE3DCCB],[19.9,30.0,3.2,0xBFC8C2]].forEach(([z0,z1,H,cor])=>{ const zc=(z0+z1)/2;
+  bloco(4.0,H,z1-z0,toon(cor),scene,-44,H/2,zc,0.03,0.02); bloco(4.1,0.14,z1-z0+0.1,toon(0x8E8A84),scene,-44,H+0.07,zc,0.02,0.01);
+  const p=malha(new THREE.PlaneGeometry(Math.min(2.6,z1-z0-1),2.2),new THREE.MeshLambertMaterial({color:0x9AA0A6}),scene,-41.988,1.1,zc,false); p.rotation.y=Math.PI/2; });
+// ---------- Garden Qualidade e Resistência: nos fundos da Academia, com o silo branco ----------
+(function(){ const x0=-71.0, x1=-60.4, z0=-15.0, z1=-1.6, W=x1-x0, D=z1-z0, H=6.2, g=new THREE.Group(); g.position.set((x0+x1)/2,0,(z0+z1)/2); scene.add(g);
+  bloco(W,H,D,toon(0xE9ECEE),g,0,H/2,0,0.03,0.02); bloco(W+0.06,2.2,D+0.06,toon(0x2E8B4A),g,0,H-1.1,0); bloco(W+0.2,0.14,D+0.2,toon(0x9AA2AA),g,0,H+0.07,0,0.02,0.01);
+  const tG=texCanvas(1024,200,(c,w,h)=>{ c.fillStyle='#2E8B4A'; c.fillRect(0,0,w,h); c.fillStyle='#fff'; c.textAlign='center'; c.textBaseline='middle'; c.font='900 130px Nunito, sans-serif'; c.fillText('GARDEN',w/2,h/2+6); });
+  const l=malha(new THREE.PlaneGeometry(D*0.6,1.7),new THREE.MeshBasicMaterial({map:tG}),g,W/2+0.05,H-1.1,0,false); l.rotation.y=Math.PI/2;
+  malha(new THREE.PlaneGeometry(W*0.7,1.7),new THREE.MeshBasicMaterial({map:tG}),g,0,H-1.1,D/2+0.05,false);
+  const pt=texCanvas(128,128,(c)=>{ c.fillStyle='#8E9396'; c.fillRect(0,0,128,128); for(let y=0;y<128;y+=8){ c.fillStyle='#A9AEB1'; c.fillRect(0,y,128,4); } });
+  [-2.6,2.6].forEach(x=>malha(new THREE.PlaneGeometry(3.0,3.0),new THREE.MeshLambertMaterial({map:pt}),g,x,1.5,D/2+0.02,false));
+  // silo branco com o nome, no canto que aparece por cima da academia
+  const sx=x1-1.4, sz=z1-1.6, sH=10.5, BR=toon(0xF4F4F0);
+  contorno(malha(new THREE.CylinderGeometry(1.15,1.15,sH,24),BR,scene,sx,sH/2,sz),0.03); malha(new THREE.SphereGeometry(1.15,24,10,0,Math.PI*2,0,Math.PI/2),BR,scene,sx,sH,sz);
+  const tv=texCanvas(128,640,(c,w,h)=>{ c.clearRect(0,0,w,h); c.save(); c.translate(w/2,h/2); c.rotate(-Math.PI/2); c.fillStyle='#2E8B4A'; c.font='900 104px Nunito, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('Garden',0,4); c.restore(); });
+  const ps=malha(new THREE.PlaneGeometry(0.95,4.8),new THREE.MeshBasicMaterial({map:tv,transparent:true}),scene,sx+0.84,sH*0.6,sz+0.84,false); ps.rotation.y=Math.PI/4;
+  VIZINHOS.push({o:{x:(x0+x1)/2,janelas:1},vitrine:new THREE.MeshBasicMaterial({color:0x6E8FA0}),porta:null}); })();
 // casas atrás das lojas, na Milton Martins Moura
 [[MILTON_X-4.6,22.4,0xF6E7A1],[MILTON_X+4.6,23,0xDDEFE6],[MILTON_X+4.6,28.4,0xF4B8A8],[MILTON_X-4.6,27.8,0xC7E8B5]].forEach(([x,z,c])=>{ const g=vizinho({x,z,w:3.4,d:3,h:2.1,cor:c,janelas:2}); g.rotation.y=x<MILTON_X?Math.PI/2:-Math.PI/2; });
 // lado da Adega: duas casas entre o posto e a Adega
-[[-14.2,0xA8D8F4],[-9.9,0xF4B8A8]].forEach(([x,c])=>vizinho({x,z:2.2,w:3.6,d:3,h:2.2,cor:c,janelas:2}));
+[[-9.9,0xF4B8A8,3.6],[-6.7,0xC7E8B5,2.4]].forEach(([x,c,w])=>vizinho({x,z:2.2,w,d:3,h:2.2,cor:c,janelas:2}));
 // ---------- Posto 1001, esquina com a BR-116 ----------
 // Movimento do posto: carros do trânsito que entram, abastecem e saem pela BR-116 (sem fila: no máximo um por pista)
 // Posto maior (dez/2026): cobertura mais alta e comprida, pista própria de diesel para caminhões (a 3ª, do lado das casas),
 // loja de conveniência recuada para o fundo e um pátio de caminhões atrás das casas.
-const POSTO={x:-22.6,z:0.6,pistas:[-23.55,-21.65,-18.5],ilhas:[-25.0,-20.2,-20.2],lados:[-1,1,-1],parada:2.0,paradaCam:-1.56,saidaZ:-6.3,visores:[[],[],[]],frentistas:[]};
-(function(){ const g=new THREE.Group(); g.position.set(-22.6,0,0.6); scene.add(g);
+const POSTO={x:-31.0,z:0.6,pistas:[-31.95,-30.05,-26.9],ilhas:[-33.4,-28.6,-28.6],lados:[-1,1,-1],parada:2.0,paradaCam:-1.56,saidaZ:-6.3,visores:[[],[],[]],frentistas:[]};
+(function(){ const g=new THREE.Group(); g.position.set(POSTO.x,0,0.6); scene.add(g);
   const CONC=toon(0xBFC3C7);
-  malha(new THREE.BoxGeometry(11.3,0.06,16.2),CONC,g,0.35,0.0,-3.3,false).receiveShadow=true;   // pátio de concreto
-  malha(new THREE.BoxGeometry(6.0,0.06,11.3),CONC,g,9.0,0.0,-6.95,false).receiveShadow=true;    // pátio dos caminhões, atrás das casas
+  malha(new THREE.BoxGeometry(15.5,0.06,20.3),CONC,g,2.75,0.0,-5.55,false).receiveShadow=true;   // pátio de concreto: da Felice até a BR, aberto atrás da cobertura
+  [[-2.0,-12.6],[3.0,-12.6],[8.0,-12.6]].forEach(([x,z])=>bloco(0.08,0.012,4.2,toon(0xF2C31B),g,x,0.04,z));   // vagas pintadas no pátio
   const VERM=toon(0xC2362B), BRANCO=toon(0xF5F5F1), AMAR=toon(0xF2C31B);
   // cobertura alta (caminhão passa folgado) cobrindo as três pistas
   const H=3.9, cx=0.3, cz=-0.9, W=10.6, D=8.6;
   [-4.7,5.3].forEach(x=>[-4.9,-0.9,3.1].forEach(z=>bloco(0.3,H,0.3,BRANCO,g,x,H/2,z)));
-  const tetoMat=new THREE.MeshLambertMaterial({color:0xFFFFFF,transparent:true,opacity:0.28,depthWrite:false});
+  const tmT=texCanvas(256,128,(c,w,h)=>{ c.fillStyle='#D3D8DC'; c.fillRect(0,0,w,h); for(let y=0;y<h;y+=12){ c.fillStyle='#B4BAC0'; c.fillRect(0,y,w,5); } }); tmT.wrapS=tmT.wrapT=THREE.RepeatWrapping; tmT.repeat.set(2,3);
+  const tetoMat=new THREE.MeshLambertMaterial({map:tmT,transparent:true,opacity:0.62,depthWrite:false});   // telhado de metal (galpão 1: a cobertura das bombas)
   malha(new THREE.BoxGeometry(W-0.2,0.12,D-0.2),tetoMat,g,cx,H+0.12,cz,false);
   [[cx,H-0.3,cz-D/2,W+0.1,0.46,0.14],[cx,H-0.3,cz+D/2,W+0.1,0.46,0.14],[cx-W/2,H-0.3,cz,0.14,0.46,D+0.1],[cx+W/2,H-0.3,cz,0.14,0.46,D+0.1]].forEach(([x,y,z,w,h,d])=>bloco(w,h,d,VERM,g,x,y,z,0.02));
   [[cx,H,cz-D/2,W+0.2,0.16,0.2],[cx,H,cz+D/2,W+0.2,0.16,0.2],[cx-W/2-0.05,H,cz,0.2,0.16,D+0.2],[cx+W/2+0.05,H,cz,0.2,0.16,D+0.2]].forEach(([x,y,z,w,h,d])=>bloco(w,h,d,BRANCO,g,x,y,z,0.02));
@@ -8286,25 +8397,13 @@ const POSTO={x:-22.6,z:0.6,pistas:[-23.55,-21.65,-18.5],ilhas:[-25.0,-20.2,-20.2
   [[3.2,-0.9,0.08,8.2],[5.0,-0.9,0.08,8.2]].forEach(([x,z,w,d])=>bloco(w,0.012,d,AMAR,g,x,0.04,z));
   const tChao=texCanvas(256,96,(c)=>{ c.fillStyle='rgba(0,0,0,0)'; c.clearRect(0,0,256,96); c.fillStyle='#F2C31B'; c.font='900 56px Nunito, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('DIESEL',128,50); });
   const ch=malha(new THREE.PlaneGeometry(1.5,0.55),new THREE.MeshBasicMaterial({map:tChao,transparent:true}),g,4.1,0.045,2.6,false); ch.rotation.x=-Math.PI/2;
-  // loja de conveniência no fundo, depois da saída
-  bloco(7.4,2.8,3.0,toon(0xF2EFE8),g,-0.5,1.4,-9.6,0.04,0.025); bloco(7.6,0.18,3.2,VERM,g,-0.5,2.88,-9.6);
-  const vit=new THREE.MeshBasicMaterial({color:0x9FC7D8}); malha(new THREE.PlaneGeometry(4.2,1.5),vit,g,-1.4,1.05,-8.09,false);
-  bloco(0.95,2.0,0.04,toon(0x6E8FA0),g,1.9,1.0,-8.08);
-  malha(new THREE.PlaneGeometry(4.8,0.44),new THREE.MeshBasicMaterial({map:placaTex('Conveniência 24h','#FFFFFF','#C2362B')}),g,-0.5,2.42,-8.08,false);
-  // calibrador e água, ao lado da loja
-  bloco(0.35,1.1,0.35,toon(0x2F6FD8),g,4.3,0.55,-8.4,0.04,0.015); bloco(0.35,0.2,0.36,BRANCO,g,4.3,1.0,-8.4);
+  const vit=new THREE.MeshBasicMaterial({color:0x9FC7D8});   // vitrine da conveniência (fica no galpão em L)
   // totem na esquina (fora do caminho dos caminhões)
   bloco(0.22,3.8,0.22,toon(0x5B6066),g,5.75,1.9,4.3); bloco(1.3,1.8,0.25,VERM,g,5.75,3.7,4.3,0.04,0.02);
   const tt=texCanvas(128,180,(c)=>{ c.fillStyle='#C2362B'; c.fillRect(0,0,128,180); c.fillStyle='#fff'; c.font='900 46px Nunito, sans-serif'; c.textAlign='center'; c.fillText('1001',64,62); c.fillRect(14,82,100,4);
     c.font='bold 18px Nunito, sans-serif'; c.fillText('GASOLINA',64,116); c.fillText('ETANOL',64,140); c.fillText('DIESEL',64,164); });
   malha(new THREE.PlaneGeometry(1.15,1.6),new THREE.MeshBasicMaterial({map:tt}),g,5.75,3.7,4.435,false);
-  // pátio de caminhões atrás das casas: vagas pintadas e dois caminhões parados descansando
-  [6.3,8.6,10.9].forEach(x=>bloco(0.08,0.012,6.2,AMAR,g,x,0.04,-7.6));
-  bloco(5.0,0.012,0.08,AMAR,g,8.6,0.04,-10.7);
-  [[7.45,-7.4,0xE8433A],[9.75,-7.9,0x2F6FD8]].forEach(([x,z,c])=>{ const t=caminhaoBR(); t.g.position.set(x,0,z); t.g.rotation.y=Math.PI/2; g.add(t.g); });
-  const tPat=placaTex('PÁTIO DE CAMINHÕES','#1F5A3A','#FFFFFF');
-  bloco(0.12,2.0,0.12,toon(0x5B6066),g,11.6,1.0,-2.0); malha(new THREE.PlaneGeometry(2.6,0.42),new THREE.MeshBasicMaterial({map:tPat}),g,10.4,2.1,-1.93,false); bloco(2.7,0.5,0.06,toon(0x1F5A3A),g,10.4,2.1,-1.98);
-  VIZINHOS.push({o:{x:-22.6,abre:0,fecha:24},vitrine:vit,porta:null});
+  VIZINHOS.push({o:{x:POSTO.x,abre:0,fecha:24},vitrine:vit,porta:null});
   // dois frentistas, de boné e camisa vermelha, um em cada ilha
   [-2.4,2.4].forEach((x,k)=>{ const f=montarPop({pele:pega(POP_PELES),cabelo:'bone',corCab:0xC2362B,estilo:'polo',roupa:0xC2362B,calca:0x22345A});
     const lado=x<0?1:-1, base=new THREE.Vector3(POSTO.x+x+lado*0.75,0,POSTO.z+3.4);
@@ -8457,59 +8556,76 @@ function virarClienteFrentista(F){
   pop(F.g.position.clone().setY(2.4),'⛽ Frentista do posto','');
 }
 // ---------- casa num terreno grande, ao lado da Adega ----------
-// Espaço Jani Carvalho (salão de beleza, R. Felice Del Paggio 104), colado na Adega: parede de pedra, porta de enrolar azul com o nome
-(function(){ const W=3.8, D=4.4, H=3.6, g=new THREE.Group(); g.position.set(JANI_POS.x,0,JANI_POS.z); scene.add(g);
-  const tp=texCanvas(256,256,(c)=>{ c.fillStyle='#B9AE9C'; c.fillRect(0,0,256,256); const cs=['#CFC4B0','#A89C88','#BDB19C','#D8CEBC','#9E927E'];
-    for(let y=0;y<256;y+=22) for(let x=(y/22)%2?-18:0;x<256;x+=40){ c.fillStyle=cs[(x*7+y*3)%5]; c.fillRect(x+2,y+2,36+((x+y)%9),18); } });
-  tp.wrapS=tp.wrapT=THREE.RepeatWrapping; tp.repeat.set(1.5,1.5);
-  bloco(W,H,D,new THREE.MeshLambertMaterial({map:tp}),g,0,H/2,0,0.04,0.025);
-  bloco(W+0.2,0.18,D+0.2,toon(0x6E6A64),g,0,H+0.09,0,0.03,0.02);
-  const nome=(w,h,lado)=>texCanvas(w,h,(c)=>{ c.fillStyle='#2F6FD8'; c.fillRect(0,0,w,h); c.fillStyle='#FFFFFF'; c.textAlign='center'; c.textBaseline='middle';
-    c.font='italic 700 '+Math.round(h*0.2)+'px Georgia, serif'; c.fillText('Espaço',w/2,h*0.24); c.font='900 '+Math.round(h*0.27)+'px Nunito, sans-serif'; c.fillText('Jani Carvalho',w/2,h*0.52,w*0.94);
-    c.font='700 '+Math.round(h*0.13)+'px Nunito, sans-serif'; c.fillText(lado?'💇‍♀️ cabelo · unhas · beleza':'salão de beleza',w/2,h*0.8); });
-  malha(new THREE.PlaneGeometry(W*0.86,2.3),new THREE.MeshBasicMaterial({map:nome(256,160,false)}),g,0,1.2,D/2+0.02,false);   // porta de enrolar azul com o nome
-  for(let i=0;i<9;i++) bloco(W*0.86,0.02,0.02,toon(0x24579F),g,0,0.1+i*0.25,D/2+0.035);
-  bloco(W*0.9,0.12,0.6,toon(0x2F6FD8),g,0,2.5,D/2+0.3,0.02,0.01);   // marquise
-  const lat=malha(new THREE.PlaneGeometry(D*0.8,1.4),new THREE.MeshBasicMaterial({map:nome(320,160,true)}),g,W/2+0.02,H-1.05,0,false); lat.rotation.y=Math.PI/2;   // placa na lateral (a câmera vê)
-  [[-W/2-0.2,0.7],[W/2+0.2,0.7]].forEach(([x,s])=>{ const v=malha(new THREE.CylinderGeometry(0.22,0.17,0.45,12),toon(0xE9E2D2),g,x,0.22,D/2+0.35); contorno(v,0.01); const p=malha(ESF,toon(0x4FA34A),g,x,0.6,D/2+0.35); p.scale.setScalar(0.3*s/0.7); });   // vasos na porta
-  hit('jani',g,W+0.6,H+1.4,D+0.6,0,(H+1.4)/2,0);
+// ---------- terreno vazio grande entre o posto e as casinhas da Adega: mato e árvores, da Felice até a BR ----------
+(function(){ const x0=-20.2, x1=-11.9, z0=-15.1, z1=5.0, cx=(x0+x1)/2, cz=(z0+z1)/2;
+  malha(new THREE.BoxGeometry(x1-x0,0.04,z1-z0),toon(0x8CBF63),scene,cx,0.0,cz,false).receiveShadow=true;
+  [[-18.6,-10,2.6,1.8],[-14.2,-4.4,2.2,1.4],[-16.4,1.6,2.4,1.2],[-13.4,-12.4,1.8,1.4]].forEach(([x,z,w,d])=>malha(new THREE.BoxGeometry(w,0.05,d),toon(0xB59A6A),scene,x,0.01,z,false));   // terra
+  for(let i=0;i<30;i++){ const m=malha(ESF,toon(i%3?0x5E9E45:0x78B552),scene,x0+0.5+((i*37)%77)/10,0.2,z0+0.6+((i*53)%189)/10); m.scale.set(0.5,0.32,0.5); }   // moitas de mato
+  bloco(x1-x0,1.2,0.22,toon(0xD9D2C2),scene,cx,0.6,z1,0.02,0.01);   // muro velho na frente
+  bloco(0.22,1.2,z1-z0,toon(0xD9D2C2),scene,x1,0.6,cz,0.02,0.01);
+  ARV_TERRENO=[[-18.6,-13.0,1.1,'copa'],[-14.4,-12.2,1.25,'copa'],[-17.2,-7.6,1.3,'copa'],[-13.4,-6.0,1.0,'jacaranda'],[-15.2,-1.8,1.25,'copa'],[-18.4,2.2,0.85,'copa'],[-13.2,2.4,0.8,'palmeira'],[-19.0,-3.6,0.9,'copa']];   // plantadas junto com as outras árvores
+})();
+// ---------- depois da Adega: 101B (terreno grande com 5 casas e muro baixo), 102 (sobrado que vai até a BR) e 104 (Espaço Jani Carvalho) ----------
+(function(){ const x0=5.6, x1=14.4, cx=(x0+x1)/2, W=x1-x0;
+  malha(new THREE.BoxGeometry(W,0.05,14.4),toon(0xCFC6B4),scene,cx,0.01,-2.3,false).receiveShadow=true;
+  const tm=texFachada(W,1.3,(c,w,h)=>{ FT.ret(c,0,0,w,h,'#BDB8AE'); FT.ret(c,0,0,w,0.1,'#A6A096'); c.strokeStyle='#ABA69C'; c.lineWidth=0.02; for(let x=0.6;x<w;x+=0.6){ c.beginPath(); c.moveTo(x,0.1); c.lineTo(x,h); c.stroke(); }
+    c.fillStyle='rgba(60,60,60,.25)'; c.fillRect(2.2,0.5,0.6,0.35); c.fillStyle='#4a3a30'; c.font='900 0.36px Nunito, sans-serif'; c.fillText('101B',0.35,0.85); });
+  bloco(W,1.3,0.2,toon(0xBDB8AE),scene,cx,0.65,4.9,0.02,0.01); malha(new THREE.PlaneGeometry(W,1.3),new THREE.MeshLambertMaterial({map:tm}),scene,cx,0.65,5.011,false);
+  [[7.7,-7.4,0xB5583E],[12.2,-7.4,0xC8674A],[7.7,-3.0,0xD98C6A],[12.2,-3.0,0xB85C40],[7.7,1.5,0xB5583E]].forEach(([x,z,c])=>casaTelhado(x,z,c,0,3.4,2.9));
+})();
+(function(){ const x0=14.6, x1=17.6, W=x1-x0, cx=(x0+x1)/2, D=4.4, H=5.4, g=new THREE.Group(); g.position.set(cx,0,5.0-D/2); scene.add(g);
+  bloco(W,H,D,toon(0xD2CEC5),g,0,H/2,0,0.03,0.02);
+  const t=texFachada(W,H,(c,w,h)=>{ FT.ret(c,0,0,w,h,'#D2CEC5'); FT.ret(c,1.7,0.7,0.85,0.95,'#FFFFFF'); FT.ret(c,1.76,0.76,0.73,0.83,'#2E5E9E'); FT.ret(c,2.11,0.76,0.03,0.83,'#FFFFFF');
+    FT.ret(c,0,2.6,w,0.3,'#B5523A'); c.fillStyle='#fff'; c.font='700 0.16px Nunito, sans-serif'; c.fillText('N 102',2.3,2.8);
+    FT.ret(c,0.2,2.95,0.6,h-2.95,'#6B4A2E'); FT.grade(c,0.95,2.95,1.95,h-2.95,'#3E4146','#5E6166',0.14); FT.ret(c,0.95,2.95,1.95,0.35,'#4C4F54'); FT.ret(c,1.9,2.95,0.05,h-2.95,'#2a2c30'); });
+  malha(new THREE.PlaneGeometry(W,H),new THREE.MeshLambertMaterial({map:t}),g,0,H/2,D/2+0.012,false);
+  const tel=bloco(W+0.3,0.08,D+0.5,toon(0x8D9196),g,0,H+0.25,0.1); tel.rotation.x=0.12;   // telhado de fibrocimento
+  bloco(W-0.2,3.0,15.2,toon(0xE0DCD2),scene,cx,1.5,-7.6,0.03,0.02); bloco(W,0.12,15.4,toon(0x9A968E),scene,cx,3.06,-7.6);   // o lote vai até a BR
+  VIZINHOS.push({o:{x:cx,janelas:1},vitrine:new THREE.MeshBasicMaterial({color:0x6E8FA0}),porta:null}); })();
+// Espaço Jani Carvalho (nº 104): tijolinho em cima, pedra embaixo, porta de enrolar no meio e grades pretas dos lados
+(function(){ const W=3.8, D=4.4, H=5.8, g=new THREE.Group(); g.position.set(JANI_POS.x,0,JANI_POS.z); scene.add(g);
+  bloco(W,H,D,toon(0xC69C6D),g,0,H/2,0,0.03,0.02);
+  const t=texFachada(W,H,(c,w,h)=>{ FT.tij(c,0,0,w,3.1,'#C69C6D','#A57C50'); FT.ret(c,0,0,w,0.35,'#4A4D52'); FT.ret(c,1.4,0.9,0.5,0.45,'#3A2A1E');
+    FT.ret(c,0,3.1,w,h-3.1,'#B98E62'); c.fillStyle='#C9A274'; c.strokeStyle='#9C7650'; c.lineWidth=0.02; let i=0; for(let y=3.15;y<h;y+=0.22,i++) for(let x=(i%2)*0.2-0.2;x<w;x+=0.4){ c.fillRect(x,y,0.37,0.19); c.strokeRect(x,y,0.37,0.19); }
+    FT.grade(c,0.15,3.4,0.55,h-3.4,'#777','#2B2D30',0.12);
+    FT.enrolar(c,0.95,3.3,1.9,h-3.3,'#A9ADB2','#8E9297'); FT.ret(c,1.75,4.2,0.28,0.22,'#FFFFFF');
+    FT.grade(c,3.05,3.3,0.65,h-3.3,'#777','#2B2D30',0.12); FT.ret(c,3.15,3.6,0.3,0.4,'#FFFFFF'); });
+  malha(new THREE.PlaneGeometry(W,H),new THREE.MeshLambertMaterial({map:t}),g,0,H/2,D/2+0.012,false);
+  bloco(W+0.3,0.16,1.1,toon(0x4A4D52),g,0,H-0.15,D/2+0.3,0.02,0.01); bloco(W+0.2,0.14,D+0.2,toon(0x7C8086),g,0,H+0.07,0,0.02,0.01);
+  [-1.3,-0.5,0.7].forEach(x=>{ const v=malha(new THREE.CylinderGeometry(0.16,0.12,0.3,10),toon(0x8A5A3A),g,x,H+0.29,D/2+0.15); const p=malha(ESF,toon(0x4FA34A),g,x,H+0.55,D/2+0.15); p.scale.setScalar(0.24); });   // plantas na varanda
+  const nome=texCanvas(320,160,(c,w,h)=>{ c.fillStyle='#2F6FD8'; c.fillRect(0,0,w,h); c.fillStyle='#FFFFFF'; c.textAlign='center'; c.textBaseline='middle';
+    c.font='italic 700 32px Georgia, serif'; c.fillText('Espaço',w/2,h*0.24); c.font='900 43px Nunito, sans-serif'; c.fillText('Jani Carvalho',w/2,h*0.52,w*0.94);
+    c.font='700 21px Nunito, sans-serif'; c.fillText('💇‍♀️ cabelo · unhas · beleza',w/2,h*0.8); });
+  const lat=malha(new THREE.PlaneGeometry(D*0.8,1.4),new THREE.MeshBasicMaterial({map:nome}),g,W/2+0.02,H-1.9,0,false); lat.rotation.y=Math.PI/2;   // placa na lateral (a câmera vê)
+  hit('jani',g,W+0.6,H+1.0,D+0.6,0,(H+1.0)/2,0);
   VIZINHOS.push({o:{x:JANI_POS.x,janelas:1},vitrine:new THREE.MeshBasicMaterial({color:0x6E8FA0}),porta:null});
 })();
-// terreno vazio ao lado: mato, terra batida e o muro velho na frente
-(function(){ const x0=11.0, x1=17.4, z0=-5.0, z1=4.9, cx=(x0+x1)/2, cz=(z0+z1)/2;
-  malha(new THREE.BoxGeometry(x1-x0,0.04,z1-z0),toon(0x8CBF63),scene,cx,0.0,cz,false).receiveShadow=true;
-  [[12.4,-1.0,2.4,1.6],[15.6,2.6,1.8,1.2],[14.2,-3.6,2.2,1.2]].forEach(([x,z,w,d])=>malha(new THREE.BoxGeometry(w,0.05,d),toon(0xB59A6A),scene,x,0.01,z,false));   // terra
-  for(let i=0;i<14;i++){ const m=malha(ESF,toon(i%2?0x5E9E45:0x78B552),scene,x0+0.6+((i*37)%58)/10,0.18,z0+0.6+((i*53)%86)/10); m.scale.set(0.45,0.3,0.45); }   // moitas de mato
-  [[x0+1.0,1.8],[x1-1.0,1.8]].forEach(([x,w])=>{ bloco(w,1.4,0.22,toon(0xD9D2C2),scene,x,0.7,z1,0.02,0.01); });
-  bloco(0.22,1.4,z1-z0,toon(0xD9D2C2),scene,x1,0.7,cz,0.02,0.01);
-  ARV_TERRENO=[[12.2,-3.6,1.1,'copa'],[16.2,-2.4,0.9,'palmeira'],[15.8,1.4,0.85,'jacaranda']];   // plantadas junto com as outras árvores
-})();
 // ---------- placa verde da BR-116 ----------
-(function(){ const g=new THREE.Group(); g.position.set(-26.6,0,-15.7); scene.add(g);
+(function(){ const g=new THREE.Group(); g.position.set(-35.6,0,-15.7); scene.add(g);
   [-0.9,0.9].forEach(x=>bloco(0.12,3.0,0.12,toon(0x8A9096),g,x,1.5,0));
   const tx=texCanvas(256,128,(c)=>{ c.fillStyle='#1E7A3E'; c.fillRect(0,0,256,128); c.strokeStyle='#fff'; c.lineWidth=6; c.strokeRect(6,6,244,116);
     c.fillStyle='#fff'; c.textAlign='center'; c.font='900 44px Nunito, sans-serif'; c.fillText('BR-116',128,56); c.font='bold 34px Nunito, sans-serif'; c.fillText('km 274',128,102); });
   malha(new THREE.PlaneGeometry(2.4,1.2),new THREE.MeshBasicMaterial({map:tx}),g,0,3.0,0.07,false);
   bloco(2.5,1.3,0.08,toon(0x8A9096),g,0,3.0,0);
   // placa da rua na esquina
-  bloco(0.08,2.4,0.08,toon(0x5B6066),scene,-27.6,1.2,5.5);
+  bloco(0.08,2.4,0.08,toon(0x5B6066),scene,-36.6,1.2,5.5);
   const pr=texCanvas(256,64,(c)=>{ c.fillStyle='#1F5FA8'; c.fillRect(0,0,256,64); c.fillStyle='#fff'; c.font='bold 24px Nunito, sans-serif'; c.textAlign='center'; c.fillText('R. Felice Del Paggio',128,42); });
-  malha(new THREE.PlaneGeometry(1.6,0.4),new THREE.MeshBasicMaterial({map:pr}),scene,-27.6,2.3,5.56,false);
+  malha(new THREE.PlaneGeometry(1.6,0.4),new THREE.MeshBasicMaterial({map:pr}),scene,-36.6,2.3,5.56,false);
   bloco(0.08,2.4,0.08,toon(0x5B6066),scene,MILTON_X-1.7,1.2,14.0);
   const pm=texCanvas(256,64,(c)=>{ c.fillStyle='#1F5FA8'; c.fillRect(0,0,256,64); c.fillStyle='#fff'; c.font='bold 20px Nunito, sans-serif'; c.textAlign='center'; c.fillText('R. Milton Martins Moura',128,40); });
   const mm=malha(new THREE.PlaneGeometry(1.6,0.4),new THREE.MeshBasicMaterial({map:pm}),scene,MILTON_X-1.64,2.3,14.0,false); mm.rotation.y=Math.PI/2;
 })();
 // guia rebaixada: entrada de carros do Posto 1001 pela Felice
-const ENTRADA_POSTO_X=-21.4;
+const ENTRADA_POSTO_X=-29.8;
 malha(new THREE.BoxGeometry(3.0,0.012,2.6),toon(0xA9AEB3),scene,ENTRADA_POSTO_X,0.056,6.5,false);
 [-1.5,1.5].forEach(d=>malha(new THREE.BoxGeometry(0.12,0.016,2.6),toon(0xF2C31B),scene,ENTRADA_POSTO_X+d,0.058,6.5,false));
 malha(new THREE.BoxGeometry(2.4,0.012,2.6),toon(0xA9AEB3),scene,ENTRADA_CAM_X,0.056,6.5,false);
 [-1.2,1.2].forEach(d=>malha(new THREE.BoxGeometry(0.12,0.016,2.6),toon(0xF2C31B),scene,ENTRADA_CAM_X+d,0.058,6.5,false));
 // placa amarela de ladeira, na subida
-(function(){ bloco(0.08,2.2,0.08,toon(0x5B6066),scene,-24,1.1,7.9);
+(function(){ bloco(0.08,2.2,0.08,toon(0x5B6066),scene,-34.2,1.1,7.9);
   const t=texCanvas(128,128,(c)=>{ c.fillStyle='#F2C31B'; c.beginPath(); c.moveTo(64,4); c.lineTo(124,64); c.lineTo(64,124); c.lineTo(4,64); c.closePath(); c.fill(); c.strokeStyle='#1A1A1A'; c.lineWidth=6; c.stroke();
     c.fillStyle='#1A1A1A'; c.beginPath(); c.moveTo(30,88); c.lineTo(98,88); c.lineTo(98,44); c.closePath(); c.fill(); c.font='bold 18px Nunito, sans-serif'; c.textAlign='center'; c.fillText('SUBIDA',56,112); });
-  malha(new THREE.PlaneGeometry(0.9,0.9),new THREE.MeshBasicMaterial({map:t,transparent:true}),scene,-24,2.3,7.95,false); })();
+  malha(new THREE.PlaneGeometry(0.9,0.9),new THREE.MeshBasicMaterial({map:t,transparent:true}),scene,-34.2,2.3,7.95,false); })();
 // ---------- árvores realistas ----------
 // Tronco que afina, com galhos; copa feita de vários cachos de folhas com tons de verde misturados
 // (mais escuros embaixo, mais claros onde bate sol); três espécies comuns nas ruas de São Paulo:
@@ -8578,7 +8694,7 @@ function balancarArvores(dt){ tVento+=dt; const chuva=typeof choveAgora==='funct
 [[-16.4,7.6],[15.6,7.6],[-12.6,12.9],[5.0,16.0],[17.4,12.9],[-8.3,-2.4]].forEach(p=>arvore(p[0],p[1],0.9+Math.random()*0.3));
 ARV_TERRENO.forEach(([x,z,e,t])=>arvore(x,z,e,t));
 // postes com luz que acende à noite
-const LUZ_POSTE=new THREE.MeshBasicMaterial({color:0xB9BEC4}), BRILHO=[], POSTES_X=[-25.5,-16.4,-11.5,-6.8,8.6,13,22,34.6,44];
+const LUZ_POSTE=new THREE.MeshBasicMaterial({color:0xB9BEC4}), BRILHO=[], POSTES_X=[-34.6,-24.6,-16.4,-11.5,-6.8,8.6,13,17.7,26,34.6,44];
 const texBrilho=texCanvas(128,128,(c)=>{ const g=c.createRadialGradient(64,64,4,64,64,62); g.addColorStop(0,'rgba(255,236,170,.75)'); g.addColorStop(1,'rgba(255,236,170,0)'); c.fillStyle=g; c.fillRect(0,0,128,128); });
 POSTES_X.forEach(x=>{
   const g=new THREE.Group(); g.position.set(x,0,7.9); scene.add(g);
@@ -8622,7 +8738,7 @@ function veiculoRua(soCarro){
 // quem entra ou sai da Felice Del Paggio usa a pista do lado de cá e faz a conversão à direita.
 // Na Felice, quem sobe vai devagar e quem desce vai mais rápido. Na Milton Martins Moura passam carros e motos;
 // na saída dela tem placa de PARE e o motorista espera a Felice ficar livre. Ônibus só na Felice Del Paggio.
-const FZ_SOBE=10.8, FZ_DESCE=8.75, F_X0=-27.0, F_X1=RUA_FIM-0.5;
+const FZ_SOBE=10.8, FZ_DESCE=8.75, F_X0=F_INI+1.5, F_X1=RUA_FIM-0.5;
 const BR_SUL=[CMT_N,CMT_N], BR_NORTE=[CMT_S,CMT_S], BR_Z0=-52, BR_Z1=72;   // na Carlos M. Teixeira: sobe (para a BR) e desce
 const MM_ENTRA=MILTON_X-0.85, MM_SAI=MILTON_X+0.85, MM_Z1=42, MM_BOCA=12.7;
 const V3=(x,z,k,ced)=>{ const v=new THREE.Vector3(x,0,z); v.k=k==null?1:k; if(ced) v.ced=ced; return v; };
@@ -8631,6 +8747,8 @@ function curva(a,c,b,n,k){ const pts=[]; for(let i=1;i<=n;i++){ const t=i/n, u=1
 function tailBR(x){ return [V3(x,-12.6,0.6,()=>vemAlguem(x-16,x+1.2,-18.4,-16.2))].concat(curva(V3(x,-12.6),V3(x,-17.25),V3(x+4.4,-17.25),9,0.45),[V3(100,-17.25,1.4)]); }
 // vem pela BR (sentido leste) e desce a Carlos M. Teixeira (conversão à direita)
 function entraCMT(){ return [V3(-84,-17.25,1.4),V3(CMT_S-4.4,-17.25,0.8)].concat(curva(V3(CMT_S-4.4,-17.25),V3(CMT_S,-17.25),V3(CMT_S,-12.9),9,0.42)); }
+// vem pela BR e entra na Carlos M. Teixeira (a de verdade, a da academia)
+function entraCMR(){ return [V3(-84,-17.25,1.4),V3(CMR_S-4.4,-17.25,0.8)].concat(curva(V3(CMR_S-4.4,-17.25),V3(CMR_S,-17.25),V3(CMR_S,-12.9),9,0.42)); }
 // sobe a Felice até o fim, faz a curva da Guilherme de Almeida e entra na BR (à direita); e o contrário: desce da BR pela Guilherme
 function sobeGuilherme(){ const p=[]; for(let i=1;i<=14;i++){ const q=guiLado(i/14,1.0); p.push(V3(q[0],q[1],0.62)); } const e=p[p.length-1];
   return p.concat(curva(e,V3(e.x+0.4,-17.25),V3(e.x+4.6,-17.25),8,0.5),[V3(100,-17.25,1.4)]); }
@@ -8643,6 +8761,7 @@ const vemAlguem=(x0,x1,z0,z1)=>TRANSITO.some(o=>{ const p=o.g.position; return p
 const R={
   brSul:f=>[V3(f,BR_Z1,1.2)].concat(tailBR(f)),
   brNorte:()=>entraCMT().concat([V3(CMT_S,BR_Z1,1.2)]),
+  brNorteC:()=>entraCMR().concat([V3(CMR_S,BR_Z1,1.2)]),
   brLeste:z=>[V3(-84,z,1.5),V3(104,z,1.5)],
   brOeste:z=>[V3(104,z,1.5),V3(-84,z,1.5)],
   brParaFelice:()=>{ const x=BR_SUL[1]; return [V3(x,BR_Z1,1.4),V3(x,FZ_SOBE+10,1.4),V3(x,FZ_SOBE+2.4,0.7)].concat(curva(V3(x,FZ_SOBE+2.4),V3(x,FZ_SOBE),V3(F_X0+0.4,FZ_SOBE),8)); },
@@ -8661,24 +8780,24 @@ function rotaPosto(cam){
   let k; if(cam){ if(ocup[2]) return null; k=3; } else { const livres=[1,2].filter(k=>!ocup[k-1]); if(!livres.length) return null; k=pega(livres); }
   const xl=POSTO.pistas[k-1], zp=cam?POSTO.paradaCam:POSTO.z+POSTO.parada, xb=BR_SUL[1], zs=POSTO.saidaZ;
   const pista=[V3(xl,4.4,0.45),V3(xl,zp,0.3)]; pista[1].parada=cam?rnd(9,12):rnd(6,9);
-  const saida=[V3(xl,zs+2.0,0.4)].concat(curva(V3(xl,zs+2.0),V3(xl,zs),V3(xl-2.4,zs),6,0.4),[V3(-27.7,zs,0.35,()=>vemAlguem(xb-0.7,xb+0.7,zs-3,zs+13))],
-    curva(V3(-27.7,zs),V3(xb,zs),V3(xb,zs-2.4),6,0.45),tailBR(xb));
+  const saida=[V3(xl,zs+2.0,0.4)].concat(curva(V3(xl,zs+2.0),V3(xl,zs),V3(xl-2.4,zs),6,0.4),[V3(xb+2.05,zs,0.35,()=>vemAlguem(xb-0.7,xb+0.7,zs-3,zs+13))],
+    curva(V3(xb+2.05,zs),V3(xb,zs),V3(xb,zs-2.4),6,0.45),tailBR(xb));
   if(cam){   // caminhão: desce a Felice e entra pela entrada própria, direto na pista de diesel (sem cruzar a entrada dos carros)
-    const ent=desceGuilherme().concat([V3(-14.8,FZ_DESCE,0.8)]).concat(curva(V3(-14.8,FZ_DESCE),V3(xl,FZ_DESCE),V3(xl,5.4),9,0.32));
+    const ent=desceGuilherme().concat([V3(-23.2,FZ_DESCE,0.8)]).concat(curva(V3(-23.2,FZ_DESCE),V3(xl,FZ_DESCE),V3(xl,5.4),9,0.32));
     const q=V3(xl,zp,0.3); q.parada=pista[1].parada;
     return {pts:ent.concat([q],saida),felice:true,posto:k,caminhao:true}; }
   if(Math.random()<0.6){   // vem descendo a Felice e vira à direita na entrada do posto
-    const xe=ENTRADA_POSTO_X, ent=desceGuilherme().concat([V3(-17.2,FZ_DESCE,0.9)]).concat(curva(V3(-17.2,FZ_DESCE),V3(xe,FZ_DESCE),V3(xe,5.6),9,0.4),
+    const xe=ENTRADA_POSTO_X, ent=desceGuilherme().concat([V3(-25.6,FZ_DESCE,0.9)]).concat(curva(V3(-25.6,FZ_DESCE),V3(xe,FZ_DESCE),V3(xe,5.6),9,0.4),
       Math.abs(xl-xe)<0.4?[]:curva(V3(xe,5.6),V3(xe,5.0),V3(xl,4.7),5,0.38));
     return {pts:ent.concat(pista,saida),felice:true,posto:k,caminhao:false}; }
-  const ent=[V3(xb,BR_Z1,1.4),V3(xb,7.2,1.0)].concat(curva(V3(xb,7.2),V3(xb,4.9),V3(-27.2,4.9),6,0.42),[V3(-25.2,4.9,0.4)],curva(V3(-25.2,4.9),V3(xl,4.9),V3(xl,3.9),5,0.38));
+  const ent=[V3(xb,BR_Z1,1.4),V3(xb,7.2,1.0)].concat(curva(V3(xb,7.2),V3(xb,4.9),V3(xb+2.55,4.9),6,0.42),[V3(xb+4.55,4.9,0.4)],curva(V3(xb+4.55,4.9),V3(xl,4.9),V3(xl,3.9),5,0.38));
   return {pts:ent.concat(pista.slice(1),saida),felice:false,br:true,posto:k,caminhao:false}; }
 function sortearRota(){ if(Math.random()<0.18){ const rp=rotaPosto(Math.random()<0.3); if(rp) return rp; }
   const r=Math.random(), livre=!ruaOcupada();
   if(r<0.42||!livre){ const q=Math.random();   // passa pela BR (lá atrás) ou só pela Carlos M. Teixeira
     if(q<0.34) return {pts:R.brLeste(pega(BR_L)),felice:false,br:true};
     if(q<0.68) return {pts:R.brOeste(pega(BR_O)),felice:false,br:true};
-    return {pts:q<0.84?R.brSul(CMT_N):R.brNorte(),felice:false,br:true,caminhao:false}; }
+    const c=Math.random()<0.5; return {pts:q<0.84?R.brSul(c?CMR_N:CMT_N):(c?R.brNorteC():R.brNorte()),felice:false,br:true,caminhao:false}; }
   if(r<0.62){ const p=R.brParaFelice(), vira=Math.random()<0.25; return {pts:vira?p.concat(R.subirParaMilton()):p.concat(R.subir(F_X1),sobeGuilherme()),felice:true,manobra:vira?'V':'S'}; }
   if(r<0.86){ const p=desceGuilherme(), vira=Math.random()<0.2; return {pts:vira?p.concat(R.descerParaMilton()):p.concat(R.feliceParaBR()),felice:true,manobra:vira?'VE':'D'}; }
   const p=R.miltonSai(); return {pts:Math.random()<0.5?p.concat(R.miltonDireita(),R.subir(F_X1),sobeGuilherme()):p.concat(R.miltonEsquerda(),R.feliceParaBR()),felice:true,manobra:'VM'}; }
@@ -8799,7 +8918,7 @@ function atualizarTransito(dt){
     if(v.dz||v.desviando){ const zf=p.z-v.dz, s=(desvioZ(p.x+0.2,zf,null)-desvioZ(p.x-0.2,zf,null))/0.4, dir=Math.cos(v.g.rotation.y)<0?-1:1; v.desviando=Math.abs(s)>1e-4;
       if(Math.abs(_hd.z)<0.2) v.g.rotation.y=-Math.atan2(s*dir,dir); }
     v.rodas.forEach(w=>w.rotation.y-=dt*v.spd*3); piscaSeta(v,dt);
-    v.naFelice=v.felice&&p.x>-28.6&&p.z>7.6&&p.z<12; }
+    v.naFelice=v.felice&&p.x>F_INI-0.1&&p.z>7.6&&p.z<12; }
   atualizarPosto(dt); atualizarMotoboys(dt); atualizarPredios(dt); atualizarBairro(dt);
   FAROL.color.setHex(ehNoite(h)?0xFFF6C8:0xD9DDE0);
   tTransito-=dt;
@@ -8814,15 +8933,15 @@ function atualizarTransito(dt){
   for(let i=PEDESTRES.length-1;i>=0;i--){ const p=PEDESTRES[i]; if(moverPed(p,dt)){ scene.remove(p.g); PEDESTRES.splice(i,1); } }
   tPed-=dt;
   if(tPed<=0){ tPed=rnd(4,8)/Math.max(0.3,mov);
-    if(PEDESTRES.length<6){ const d=Math.random()<0.5?1:-1, z=6.85+rnd(-0.05,0.05), g=pessoa(); g.position.set(d>0?-28.0:RUA_FIM,0,d>0?-15.6:z); scene.add(g);
-      let pts=[new THREE.Vector3(-28.0,0,z),new THREE.Vector3(PONTO_X-2.0,0,z),new THREE.Vector3(PONTO_X-1.6,0,6.25),new THREE.Vector3(PONTO_X+1.7,0,6.25),new THREE.Vector3(PONTO_X+2.1,0,z),new THREE.Vector3(RUA_FIM,0,z)];
-      if(d<0) pts=[new THREE.Vector3(PONTO_X+2.1,0,z),new THREE.Vector3(PONTO_X+1.7,0,6.25),new THREE.Vector3(PONTO_X-1.6,0,6.25),new THREE.Vector3(PONTO_X-2.0,0,z),new THREE.Vector3(-28.0,0,z),new THREE.Vector3(-28.0,0,-15.6),new THREE.Vector3(-27.0,0,-15.7),new THREE.Vector3(40,0,-15.7)];
+    if(PEDESTRES.length<6){ const d=Math.random()<0.5?1:-1, z=6.85+rnd(-0.05,0.05), g=pessoa(); g.position.set(d>0?-36.5:RUA_FIM,0,d>0?-15.6:z); scene.add(g);
+      let pts=[new THREE.Vector3(-36.5,0,z),new THREE.Vector3(PONTO_X-2.0,0,z),new THREE.Vector3(PONTO_X-1.6,0,6.25),new THREE.Vector3(PONTO_X+1.7,0,6.25),new THREE.Vector3(PONTO_X+2.1,0,z),new THREE.Vector3(RUA_FIM,0,z)];
+      if(d<0) pts=[new THREE.Vector3(PONTO_X+2.1,0,z),new THREE.Vector3(PONTO_X+1.7,0,6.25),new THREE.Vector3(PONTO_X-1.6,0,6.25),new THREE.Vector3(PONTO_X-2.0,0,z),new THREE.Vector3(-36.5,0,z),new THREE.Vector3(-36.5,0,-15.6),new THREE.Vector3(-35.5,0,-15.7),new THREE.Vector3(40,0,-15.7)];
       let esperas=null;
       if(Math.random()<0.4){   // atravessa pela faixa da Felice e segue pela calçada de lá, cruzando a Milton pela outra faixa
         const V=(x,z)=>new THREE.Vector3(x,0,z), noPosto=Math.random()<0.5, xf=noPosto?FAIXA_POSTO_X:FAIXA_FELICE_X, okF=noPosto?postoLivre:felicaLivre, fxF=noPosto?'posto':'felice', zo=12.9, xm0=MILTON_X-2.3, xm1=MILTON_X+2.3;
-        if(d>0){ pts=[V(-28.0,z),V(xf,z),V(xf,7.45),V(xf,12.1),V(xf,zo),V(xm0,zo),V(xm0,FAIXA_MILTON_Z),V(xm1,FAIXA_MILTON_Z),V(xm1,zo),V(RUA_FIM,zo)];
-          esperas=[{n:pts.length-3,ok:okF,faixa:fxF},{n:pts.length-7,ok:miltonLivre,faixa:'milton'}]; g.position.set(-28.0,0,-15.6); }
-        else { pts=[V(RUA_FIM,zo),V(xm1,zo),V(xm1,FAIXA_MILTON_Z),V(xm0,FAIXA_MILTON_Z),V(xm0,zo),V(xf,zo),V(xf,12.1),V(xf,7.45),V(xf,z),V(-28.0,z),V(-28.0,-15.6),V(-27.0,-15.7),V(40,-15.7)];
+        if(d>0){ pts=[V(-36.5,z),V(xf,z),V(xf,7.45),V(xf,12.1),V(xf,zo),V(xm0,zo),V(xm0,FAIXA_MILTON_Z),V(xm1,FAIXA_MILTON_Z),V(xm1,zo),V(RUA_FIM,zo)];
+          esperas=[{n:pts.length-3,ok:okF,faixa:fxF},{n:pts.length-7,ok:miltonLivre,faixa:'milton'}]; g.position.set(-36.5,0,-15.6); }
+        else { pts=[V(RUA_FIM,zo),V(xm1,zo),V(xm1,FAIXA_MILTON_Z),V(xm0,FAIXA_MILTON_Z),V(xm0,zo),V(xf,zo),V(xf,12.1),V(xf,7.45),V(xf,z),V(-36.5,z),V(-36.5,-15.6),V(-35.5,-15.7),V(40,-15.7)];
           g.position.set(RUA_FIM,0,zo); esperas=[{n:pts.length-3,ok:miltonLivre,faixa:'milton'},{n:pts.length-7,ok:okF,faixa:fxF}]; } }
       PEDESTRES.push({g,caminho:pts,vel:rnd(1.3,1.8),passo:rnd(0,6),esperas}); } }
 }
@@ -8868,12 +8987,13 @@ const CMT={zA:21.2,xB:JMM_X};
 function placaRua(txt,x,z,rot){ bloco(0.07,2.3,0.07,toon(0x5B6066),scene,x,1.15,z);
   const t=texCanvas(512,96,(c)=>{ c.fillStyle='#1F4D8C'; c.fillRect(0,0,512,96); c.strokeStyle='#fff'; c.lineWidth=6; c.strokeRect(6,6,500,84); c.fillStyle='#fff'; let fs=44; do{ c.font='900 '+fs+'px Nunito, sans-serif'; fs-=2; }while(c.measureText(txt).width>480&&fs>18); c.textAlign='center'; c.textBaseline='middle'; c.fillText(txt,256,50); });
   const pl=malha(new THREE.PlaneGeometry(1.7,0.32),new THREE.MeshBasicMaterial({map:t,side:THREE.DoubleSide}),scene,x,2.2,z,false); pl.rotation.y=rot||0; return pl; }
-placaRua('R. José Maria de Melo',JMM_X-2.9,14.3,Math.PI/2);
-placaRua('R. Carlos M. Teixeira',-27.6,12.6,Math.PI/2);
-placaRua('R. Carlos M. Teixeira',CMT_XA-1.4,-14.6,Math.PI/2);
+placaRua('R. José Maria de Melo',F_INI+0.4,13.6,Math.PI/2);
+placaRua('R. José Maria de Melo',F_INI+0.4,-14.4,Math.PI/2);
+placaRua('R. Carlos M. Teixeira',CMR_X1+0.4,-14.0,Math.PI/2);
+placaRua('R. Carlos M. Teixeira',CMR_X0-0.6,-14.6,Math.PI/2);
 placaRua('R. Me. Teresa de Calcutá',TER_X0-0.4,13.4,Math.PI/2);
 placaRua('R. Guilherme de Almeida',62.2,-14.8,0);
-(function(){ const A=PRED.acad, W=9, D=5, H=4.6, g=new THREE.Group(); g.position.set(CMT_XA-1.6-2.5,0,-9.4); g.rotation.y=Math.PI/2; scene.add(g); A.g=g;
+(function(){ const A=PRED.acad, W=9, D=5, H=4.6, g=new THREE.Group(); g.position.set(ACAD_CAL_X-3.3,0,-9.4); g.rotation.y=Math.PI/2; scene.add(g); A.g=g;
   const fundo=terreoAberto(g,W,D,0x3A3F45,0xEDE8DF); A.fundo=fundo; A.fundoDia=fundo.material; A.fundoNoite=new THREE.MeshBasicMaterial({color:0xFFF8E6});
   bloco(W,H-2.3,D,toon(0x3A3F45),g,0,2.3+(H-2.3)/2,0,0.04,0.025);
   bloco(W+0.2,0.2,D+0.2,toon(0x23272B),g,0,H+0.1,0,0.03,0.02);
@@ -8894,7 +9014,7 @@ placaRua('R. Guilherme de Almeida',62.2,-14.8,0);
   const L=montarPop({pele:pega(POP_PELES),cabelo:'curto',corCab:0x2A1A12,estilo:'blusa',roupa:0x2F8FD8,calca:0x1A1A1A,bermuda:true}); L.position.set(2.0,0.06,1.6); g.add(L); L.visible=false;
   [L.userData.bE,L.userData.bD].forEach(b=>bloco(0.24,0.07,0.07,toon(0x1A1A1A),b,0,-0.31,0.03)); A.halter=L;
   A.porta=naLocal(g,A.portaL,D/2-0.4); A.fora=naLocal(g,A.portaL,D/2+0.9); A.calcX=ACAD_CAL_X;
-  arvore(CMT_XA-2.2,13.6,0.95); arvore(-27.2,CMT.zA+3.6,0.9); arvore(CMT_XA-2.4,-3.4,0.8);
+  arvore(ACAD_CAL_X-0.1,-3.9,0.8); arvore(F_INI+0.5,25.4,0.9);
 })();
 
 // ---------- Corretora SEGSERVI e Banco, ao lado da academia (Rua Carlos M. Teixeira) ----------
@@ -8947,13 +9067,13 @@ function predioSegservi(o){
   hit(o.alvo,g,W+0.6,HB+4.8,D+0.6,0,(HB+4.8)/2,0);
   PRED.segs.push(s); return g; }
 // Corretora SEGSERVI (parceira), logo depois da árvore da academia
-PRED.corrG=predioSegservi({x:CMT_XA-1.6-2.3,z:7.4,portaL:1.9,alvo:'segservi',letreiro:texLetreiroSeg(),lado:texPlacaSeg(),ladoH:0.5,
+PRED.corrG=predioSegservi({x:ACAD_CAL_X-3.1,z:7.4,portaL:1.9,alvo:'segservi',letreiro:texLetreiroSeg(),lado:texPlacaSeg(),ladoH:0.5,
   interior:(g,W,D)=>{ // mesas de atendimento com computador
     [-1.4,0.4].forEach(x=>{ bloco(1.3,0.08,0.7,toon(0xF4F1EA),g,x,0.76,0.9,0.01,0.01); bloco(0.08,0.72,0.6,toon(0x8A9096),g,x-0.55,0.38,0.9); bloco(0.08,0.72,0.6,toon(0x8A9096),g,x+0.55,0.38,0.9);
       bloco(0.5,0.34,0.04,toon(0x1E2226),g,x-0.25,1.02,0.85); bloco(0.46,0.3,0.02,new THREE.MeshBasicMaterial({color:0x5FD3FF}),g,x-0.25,1.02,0.82);
       bloco(0.45,0.45,0.45,toon(0x0F3C96),g,x,0.25,0.15,0.04,0.015); }); }});
 // Banco do bairro, depois da corretora: prédio tradicional, de pedra clara, com escadaria, colunas e frontão
-(function(){ const W=5.6, D=4.6, H=4.4, g=new THREE.Group(); g.position.set(CMT_XA-1.6-2.3,0,0.8); g.rotation.y=Math.PI/2; scene.add(g); PRED.bancoG=g;
+(function(){ const W=5.6, D=4.6, H=4.4, g=new THREE.Group(); g.position.set(ACAD_CAL_X-3.1,0,0.8); g.rotation.y=Math.PI/2; scene.add(g); PRED.bancoG=g;
   const PEDRA=toon(0xE9E1CC), PEDRA_ESC=toon(0xCFC4A8), BRANCO=toon(0xF7F5EE), GRANITO=toon(0xA9A9A4), JAN=new THREE.MeshBasicMaterial({color:0x4F6C7C});
   // corpo do prédio, cornija e platibanda
   bloco(W,H,D-0.6,PEDRA,g,0,H/2,-0.3,0.04,0.025);
@@ -9107,17 +9227,27 @@ PRED.corrG=predioSegservi({x:CMT_XA-1.6-2.3,z:7.4,portaL:1.9,alvo:'segservi',let
   for(let z=z0+4;z<z1-3;z+=7){ const d=malha(new THREE.PlaneGeometry(4.2,4.4),new THREE.MeshLambertMaterial({color:0x6E7881}),scene,x0-0.03,2.2,z,false); d.rotation.y=-Math.PI/2; }
   malha(new THREE.BoxGeometry(TER_X1+1.2-x0+W,0.05,0.1),toon(0xD8D2C4),scene,cx,0,z0-0.3,false);
 })();
-// ---------- Posto 1001: o terreno vai da Felice até a BR, com dois galpões de metal no fundo ----------
-(function(){ malha(new THREE.BoxGeometry(17.0,0.06,4.4),toon(0xBFC3C7),scene,-19.4,0.0,-12.9,false).receiveShadow=true;
-  const tm=texCanvas(256,128,(c,w,h)=>{ c.fillStyle='#C7CCD1'; c.fillRect(0,0,w,h); for(let x=0;x<w;x+=12){ c.fillStyle='#AEB4BA'; c.fillRect(x,0,5,h); c.fillStyle='#E1E5E8'; c.fillRect(x+6,0,2,h); } });
-  tm.wrapS=tm.wrapT=THREE.RepeatWrapping;
-  [[-23.4,-13.0,7.6,3.8,4.0],[-15.2,-13.2,7.0,3.4,3.6]].forEach(([x,z,w,d,h],k)=>{ const t=tm.clone(); t.needsUpdate=true; t.repeat.set(w/2.2,1);
-    const g=new THREE.Group(); g.position.set(x,0,z); scene.add(g); bloco(w,h,d,new THREE.MeshLambertMaterial({map:t}),g,0,h/2,0,0.03,0.02);
-    const tt=new THREE.Shape(); tt.moveTo(-w/2-0.2,0); tt.lineTo(0,0.9); tt.lineTo(w/2+0.2,0); tt.lineTo(-w/2-0.2,0);
-    const gt=new THREE.ExtrudeGeometry(tt,{depth:d+0.3,bevelEnabled:false}); gt.translate(0,0,-(d+0.3)/2); contorno(malha(gt,toon(0x9AA2AA),g,0,h,0),0.02);
-    const pt=texCanvas(128,128,(c)=>{ c.fillStyle='#8E9396'; c.fillRect(0,0,128,128); for(let y=0;y<128;y+=8){ c.fillStyle='#A9AEB1'; c.fillRect(0,y,128,4); } });
-    malha(new THREE.PlaneGeometry(2.6,2.8),new THREE.MeshLambertMaterial({map:pt}),g,k?1.2:-1.5,1.4,d/2+0.01,false);   // portão de enrolar
-    if(!k) malha(new THREE.PlaneGeometry(2.6,0.5),new THREE.MeshBasicMaterial({map:placaTex('POSTO 1001','#C2362B','#FFFFFF')}),g,1.9,h-0.6,d/2+0.02,false); });
+// ---------- Posto 1001: galpão 2, em L (perna comprida subindo ao lado do terreno, perna curta na Felice): conveniência e oficina ----------
+(function(){ const tm=texCanvas(256,128,(c,w,h)=>{ c.fillStyle='#C9CED3'; c.fillRect(0,0,w,h); for(let x=0;x<w;x+=12){ c.fillStyle='#AEB4BA'; c.fillRect(x,0,5,h); c.fillStyle='#E1E5E8'; c.fillRect(x+6,0,2,h); } });
+  tm.wrapS=tm.wrapT=THREE.RepeatWrapping; const H=4.2, TEL=toon(0x9AA2AA);
+  const peca=(x0,x1,z0,z1)=>{ const w=x1-x0, d=z1-z0, t=tm.clone(); t.needsUpdate=true; t.repeat.set(Math.max(w,d)/2.2,1);
+    bloco(w,H,d,new THREE.MeshLambertMaterial({map:t}),scene,(x0+x1)/2,H/2,(z0+z1)/2,0.03,0.02);
+    bloco(w+0.3,0.14,d+0.3,TEL,scene,(x0+x1)/2,H+0.07,(z0+z1)/2,0.02,0.01); };
+  peca(-22.8,-20.5,-2.3,4.2);   // perna comprida, do lado do terreno
+  peca(-25.0,-22.8,1.7,4.2);    // perna curta, ao longo da Felice
+  bloco(2.2,2.6,0.8,toon(0xA0785A),scene,-21.7,1.3,-2.7,0.03,0.02); bloco(2.5,0.12,1.0,toon(0x7A5A40),scene,-21.7,2.66,-2.7);   // telhadinho marrom atrás
+  // conveniência na perna curta (de frente para a Felice) e a oficina com portão de enrolar na perna comprida
+  const vit=VIZINHOS.find(v=>v.o.x===POSTO.x).vitrine;
+  malha(new THREE.PlaneGeometry(1.5,1.4),vit,scene,-24.0,1.1,4.212,false); bloco(0.8,2.0,0.04,toon(0x6E8FA0),scene,-23.0,1.0,4.22);
+  malha(new THREE.PlaneGeometry(2.1,0.42),new THREE.MeshBasicMaterial({map:placaTex('Conveniência 24h','#FFFFFF','#C2362B')}),scene,-23.9,2.45,4.222,false);
+  const pt=texCanvas(128,128,(c)=>{ c.fillStyle='#8E9396'; c.fillRect(0,0,128,128); for(let y=0;y<128;y+=8){ c.fillStyle='#A9AEB1'; c.fillRect(0,y,128,4); } });
+  malha(new THREE.PlaneGeometry(1.9,2.8),new THREE.MeshLambertMaterial({map:pt}),scene,-21.65,1.4,4.212,false);
+  const lp=malha(new THREE.PlaneGeometry(4.2,0.55),new THREE.MeshBasicMaterial({map:placaTex('POSTO 1001 · OFICINA','#C2362B','#FFFFFF')}),scene,-20.488,H-0.6,0.8,false); lp.rotation.y=Math.PI/2;
+  // contêineres no pátio, entre os galpões
+  bloco(1.2,1.1,1.0,toon(0x8A6A4A),scene,-24.3,0.55,-1.1,0.02,0.015); bloco(1.0,1.0,1.0,toon(0x6E7881),scene,-24.3,0.5,0.5,0.02,0.015);
+  // no pátio aberto, lá atrás: um caminhão descansando e um carro parado
+  setTimeout(()=>{ try{ const t=caminhaoBR(); t.g.position.set(-28.6,0,-11.4); t.g.rotation.y=Math.PI/2; scene.add(t.g);
+    const car=veiculoRua(true); car.g.position.set(-23.4,0,-12.2); car.g.rotation.y=Math.PI/2; scene.add(car.g); }catch(e){} },0);
 })();
 // ---------- quem anda por lá ----------
 const roupaTreino=()=>montarPop({pele:pega(POP_PELES),cabelo:pega(['curto','coque','cacheado','careca','bone']),corCab:pega(POP_CABELOS),estilo:'blusa',
@@ -9239,7 +9369,7 @@ function popProfessor(){ const fem=Math.random()<0.55, cab=fem?pega(['coque','ca
     calca:pega([0x1A1A1A,0x22345A,0x5B4636]),cinto:true,oculos:Math.random()<0.35,cilios:fem&&cab==='coque',item:Math.random()<0.5?'prancheta':null}); }
 
 // ================= Academia (24 horas) =================
-const ACAD_X_CAL=ACAD_CAL_X, ACAD_X_CARRO=CMT_EST, ACAD_X_FAIXA=CMT_S;
+const ACAD_X_CAL=ACAD_CAL_X, ACAD_X_CARRO=CMT_EST, ACAD_X_FAIXA=CMR_S;
 function intervaloAcademia(h){ const ds=dsBairro();
   if(h>=22||h<5) return rnd(26,42);
   if(ds===6) return h>=8&&h<13?rnd(9,15):rnd(20,32);
@@ -9247,7 +9377,7 @@ function intervaloAcademia(h){ const ds=dsBairro();
   if(h<9||(h>=17&&h<21)) return rnd(5,9);
   return rnd(11,18); }
 const instrPresente=(i,h)=>{ if(i===2) return true; const ds=dsBairro(); if(ds===6) return h>=8&&h<13; if(ds===5) return h>=7&&h<15; return h>=6&&h<22; };
-function rotaAcadIda(vaga){ const zp=vaga.z, z0=Math.max(zp-3.9,-12.4), pts=entraCMT();
+function rotaAcadIda(vaga){ const zp=vaga.z, z0=Math.max(zp-3.9,-12.4), pts=entraCMR();
   pts.push(V3(ACAD_X_FAIXA,z0,0.5));
   for(let i=1;i<=5;i++){ const t=i/5, s=t*t*(3-2*t); pts.push(V3(ACAD_X_FAIXA+(ACAD_X_CARRO-ACAD_X_FAIXA)*s,z0+(zp-0.4-z0)*t,0.4)); }
   pts.push(V3(ACAD_X_CARRO,zp,0.2)); return pts; }
@@ -9374,6 +9504,9 @@ function atualizarLuminariasB(dt,h){
 // A câmera vê o fundo destas lojas (com a porta marrom): a clientela entra por ali, por uma calçadinha nos fundos.
 const Z_FUNDO=19.15, Z_PORTA=18.5;
 function clienteLoja(L){
+  if(L.porta){ const g=pessoa(), a=pega(L.acc), b=pega(L.acc), zp=L.porta[1]+rnd(-0.4,0.4), xa=a[0];   // entra pela frente (Bar do Pomba, na calçada da José Maria de Melo)
+    ator(g,[{pos:V0(a[0],a[1])},{vis:true,vel:rnd(1.2,1.6)},{ir:[V0(xa,zp),V0(L.porta[0],zp)]},{vis:false},{espera:L.tempo},{pos:V0(L.porta[0],zp)},{vis:true},{item:Math.random()<0.6?L.item:null},
+      {ir:[V0(xa,zp),V0(b[0],b[1])],vel:rnd(1.2,1.6)}]); return; }
   const g=pessoa(), xs=L.xd+rnd(-0.15,0.15), a=pega(L.acc), b=pega(L.acc);
   ator(g,[{pos:V0(a[0],a[1])},{vis:true,vel:rnd(1.2,1.6)},{ir:[V0(a[0],Z_FUNDO),V0(xs,Z_FUNDO),V0(xs,Z_PORTA)]},{vis:false},{espera:L.tempo},{pos:V0(xs,Z_PORTA)},{vis:true},{item:Math.random()<0.8?L.item:null},
     {ir:[V0(xs,Z_FUNDO),V0(b[0],Z_FUNDO),V0(b[0],b[1])],vel:rnd(1.2,1.6)}]); }
@@ -9389,7 +9522,7 @@ function atualizarLojasB(dt,h){
 function iniciarBairro(){
   BAIRRO.pronto=true;
   // calçadinha nos fundos das três lojas
-  [[-27.4,JMM_X-3.1],[JMM_X+2.5,-9.6]].forEach(([a,b])=>malha(new THREE.BoxGeometry(b-a,0.1,1.0),toon(0xD8D2C4),scene,(a+b)/2,0.0,19.1,false).receiveShadow=true);
+  [[F_INI+1.0,-26.7]].forEach(([a,b])=>malha(new THREE.BoxGeometry(b-a,0.1,1.0),toon(0xD8D2C4),scene,(a+b)/2,0.0,19.1,false).receiveShadow=true);
   // academia: vagas junto ao meio-fio e quem trabalha lá dentro
   [-9.6,-6.4,-3.2,0.0,3.2].forEach(z=>BAIRRO.acad.vagas.push({z,ocupada:false,v:null}));
   const A=PRED.acad;
@@ -9412,8 +9545,11 @@ function iniciarBairro(){
   // lojinhas da Felice
   const dono=(L)=>{ const p=montarPop({pele:pega(POP_PELES),cabelo:pega(['curto','coque','careca','bone']),corCab:pega(POP_CABELOS),estilo:'polo',roupa:L.cor,calca:0x22345A});
     p.visible=false; ator(p,[{fn:cicloDono}],{fixo:true,loja:L,interno:true}); };
-  [{xd:POMBA_POS.x-0.33*6.6,abre:10,fecha:24,cor:0x1C1C1E,acc:[[-28.0,40],[JMM_X-2.3,44]],freq:h=>(h>=17||h<1)?6:(h>=11.5&&h<14)?9:16,tempo:()=>rnd(30,80),item:itemCaixa(0.12,0.3,0.12,0x3E7A2E)},
-   {xd:MARC_POS.x-0.33*4.4,abre:8,fecha:18,cor:0x8E5B32,acc:[[JMM_X+2.0,44]],freq:()=>22,tempo:()=>rnd(20,50),item:itemCaixa(0.9,0.08,0.22,0xD7A86E)}].forEach(L=>{ L.t=rnd(2,9); BAIRRO.lojas.push(L); dono(L); }); }
+  [{xd:-35.0-0.33*1.8,abre:7,fecha:22,cor:0xD98A1E,acc:[[F_INI+0.5,40]],freq:h=>((h>=6.5&&h<9)||(h>=11.5&&h<14)||(h>=17&&h<20))?8:15,tempo:()=>rnd(8,18),item:itemCaixa(0.2,0.16,0.14,0xE9D6B0)},
+   {xd:-33.2-0.33*1.8,abre:8,fecha:19,cor:0x3A6FB0,acc:[[F_INI+0.5,40]],freq:()=>14,tempo:()=>rnd(14,34),item:itemCaixa(0.32,0.44,0.14,0xA0612F)},
+   {xd:-31.4-0.33*1.8,abre:7,fecha:20,cor:0x4F9A2E,acc:[[F_INI+0.5,40]],freq:h=>((h>=8&&h<12)||(h>=16&&h<19))?9:16,tempo:()=>rnd(16,40),item:itemCaixa(0.3,0.24,0.18,0x6BBF5B)},
+   {xd:MARC_POS.x-0.33*3.6,abre:8,fecha:18,cor:0x8E5B32,acc:[[F_INI+0.5,40]],freq:()=>22,tempo:()=>rnd(20,50),item:itemCaixa(0.9,0.08,0.22,0xD7A86E)},
+   {xd:POMBA_POS.x,porta:[CMT_XA-1.45,POMBA_POS.z],semDono:true,abre:10,fecha:24,cor:0x1C1C1E,acc:[[CMT_XA-0.5,44],[CMT_XA-0.5,-14.9]],freq:h=>(h>=17||h<1)?6:(h>=11.5&&h<14)?9:16,tempo:()=>rnd(30,80),item:itemCaixa(0.12,0.3,0.12,0x3E7A2E)}].forEach(L=>{ L.t=rnd(2,9); BAIRRO.lojas.push(L); if(!L.semDono) dono(L); }); }
 function atualizarBairro(dt){
   if(BAIRRO.off) return;
   try{
@@ -9497,8 +9633,7 @@ function atualizarBancoSegB(dt,h){
   if(BS.t.car<=0){ BS.t.car=rnd(10,22)/Math.max(0.35,FLUXO_HORA[Math.floor(h)]);
     if(brLivre()&&TRANSITO.length<16) lancar(veiculoRua(),rotaEntradaCMT(),null,null,true); } }
 // entrar na Carlos M. Teixeira vindo da BR (pista da direita, conversão à direita) e descer para o bairro
-function rotaEntradaCMT(){ const x=JMM_X-0.8, pts=R.brParaFelice(); pts.push(V3(x-3.0,FZ_SOBE,0.7));
-  curva(V3(x-3.0,FZ_SOBE),V3(x,FZ_SOBE),V3(x,13.4),8,0.42).forEach(p=>pts.push(p)); pts.push(V3(x,58,1.0)); return pts; }
+function rotaEntradaCMT(){ return R.brNorteC(); }   // vem pela BR e desce a Carlos M. Teixeira
 
 // ================= Seta (pisca-pisca): o motorista sinaliza antes de virar =================
 // Olha uns 9 m do trajeto à frente: se ele vira mais de ~35°, liga a seta do lado da conversão (e mantém até terminar a curva).
