@@ -462,7 +462,8 @@ async function carregarFaturamentos(){
     try{ sessionStorage.setItem('senhaBalcao',senha); }catch(e){}
   }catch(e){
     box.innerHTML=''; const k=Object.keys(MSG).find(x=>e.message.indexOf(x)>=0);
-    box.appendChild(el('p','vazio',k?MSG[k]:(/balcao_faturamentos/.test(e.message)?'Esta consulta ainda não foi instalada no banco. Rode o balcao-faturamentos.sql no Supabase.':'Não foi possível carregar agora. Confira a internet.')));
+    box.appendChild(el('p','vazio',k?MSG[k]:(/Could not find|schema cache|does not exist|PGRST202/i.test(e.message)?'Esta consulta ainda não foi instalada no banco. Rode o balcao-faturamentos.sql no Supabase.':'Não foi possível carregar agora.')));
+    if(!k) box.appendChild(el('p','pequeno','Detalhe do erro: '+String(e.message||'').slice(0,240)));
   }finally{ $('#btnFaturamentos').disabled=false; }
 }
 function baixarFaturamentosCSV(){
