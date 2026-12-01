@@ -20,6 +20,8 @@
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --painel:#25333B; --painel2:#2F414B; --texto:#F6EFE6; --sub:#B9C4C9; --trilho:#3C4F59; color-scheme:dark; } }
 :root[data-theme="dark"]{ --painel:#25333B; --painel2:#2F414B; --texto:#F6EFE6; --sub:#B9C4C9; --trilho:#3C4F59; color-scheme:dark; }
+/* cartões de fundo claro: no modo escuro do celular o texto continua escuro (vem antes, então cores próprias de cada cartão continuam valendo) */
+.licao-op,.ck-dia,.yt-sec,.tempo-dia,.tempo-ef span,.data-linha,.santo-qr,.saque-conta,.fiado-real,.fiado-trava,.margem-quadro,.dez-linha.lucro,.dez-linha.perde,.dez-chips button,.dez-isca,.div-cartinha,.stat.destaque,.cat-filtros button,.cat-busca,.cat-real,#cadRespBox,.cam-ctl button,.compra-box,.compra-linha.melhor,.imprev-reserva,.des-card,.seg-ramos span,.cc-dica,.rk-licoes span,.cupom-novo,.ent-pista,.ent-aviso,.meta-premio,.meta-lista span,.cor-chip,.cor-nav button,.cor-cx,.cor-nota,.combo,.rf-taxas,.freg-tab,.atac-kombi,.vit-etq,.yt-novo,.yt-turbo,.yt-link,.missao .mi-canal-ir,.santo-topo,.rk-nv,.papo-aviso,.alerta,.tarefa .rec,.corr-aporte input,.conta-linha input{--texto:#2A1A12;--sub:#6B5646;--painel:#FFFFFF;--painel2:#FFF0CF;--trilho:#EADCC2;color:var(--texto);-webkit-text-fill-color:currentColor}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -86,6 +88,13 @@ body:not(.jogando) .btn-canal{display:none}
 #canalSelo{display:flex;gap:10px;align-items:center}#canalSelo small{display:block;color:var(--sub);font-weight:700;font-size:.8rem}
 .fa-selo{width:46px;height:46px;border-radius:50%;border:3px solid var(--contorno);display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex:0 0 auto}
 .rk-fa{margin-right:3px}
+.ck-dias{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px}
+.ck-dia{background:#fff;border:2.5px solid var(--contorno);border-radius:12px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center}
+.ck-dia small{font-weight:800;color:var(--sub);font-size:.72rem}.ck-dia b{font-size:.78rem}.ck-dia em{font-style:normal;font-weight:900;font-size:.66rem;color:#C2362B}
+.ck-ic{font-size:1.35rem;line-height:1.2}
+.ck-dia.pego{background:#E7F8EC}.ck-dia.hoje{background:#FFF3C4;box-shadow:0 0 0 3px #FFC93C;animation:pulo 1.6s ease-in-out infinite}
+.ck-dia.sete{grid-column:span 2;background:linear-gradient(#FFF0D9,#FFE0B2)}.ck-dia.sete.pego{background:#E7F8EC}
+.ck-banner{display:block;width:100%;text-align:left;font:800 .95rem 'Nunito',sans-serif;cursor:pointer}
 #canal-codigo[hidden],#canal-fa[hidden]{display:none!important}
 .mi-canal-cab{display:flex;flex-direction:column;margin:14px 0 4px;padding-top:10px;border-top:2.5px dashed #D9CFBF}.mi-canal-cab b{font:400 1.15rem 'Lilita One',sans-serif}.mi-canal-cab small{color:var(--sub);font-weight:700;font-size:.82rem}
 .missao .mi-canal-ir{background:linear-gradient(#FF6B5E,#E8433A 55%,#B8261C);color:#fff;text-decoration:none;text-align:center}
@@ -221,7 +230,8 @@ body:not(.jogando) .cobrar{display:none !important}
 .stat{display:flex;justify-content:space-between;gap:10px;background:var(--painel2);border:2.5px solid var(--contorno);border-radius:12px;padding:7px 10px;font-size:.92rem}
 .stat b{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
 .stat .prox{color:var(--verde-esc)}
-:root:not([data-theme="light"]) .stat .prox{color:#7CF0A6}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .stat .prox{color:#7CF0A6} }
+:root[data-theme="dark"] .stat .prox{color:#7CF0A6}
 .marcos{display:flex;gap:4px;margin-top:10px;align-items:center;font-size:.8rem;color:var(--sub)}
 .marcos .trilho{flex:1;height:10px;background:var(--trilho);border:2px solid var(--contorno);border-radius:6px;overflow:hidden}
 .marcos .trilho i{display:block;height:100%;background:linear-gradient(#FFD866,#F2A516)}
@@ -252,9 +262,11 @@ body:not(.jogando) .cobrar{display:none !important}
 .aceite{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-weight:700;line-height:1.35;font-size:.92rem}
 .aceite input{width:24px;height:24px;flex:none;accent-color:#3CB371;margin:0}
 .aceite a{color:var(--azul-esc)}
-:root:not([data-theme="light"]) .aceite a{color:#8CC8FF}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .aceite a{color:#8CC8FF} }
+:root[data-theme="dark"] .aceite a{color:#8CC8FF}
 .link-btn{display:block;width:100%;margin-top:12px;background:none;border:none;color:var(--azul-esc);font-weight:900;text-decoration:underline;font-size:.95rem;padding:6px}
-:root:not([data-theme="light"]) .link-btn{color:#8CC8FF}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .link-btn{color:#8CC8FF} }
+:root[data-theme="dark"] .link-btn{color:#8CC8FF}
 .erro{color:var(--vermelho);font-weight:800;min-height:1.2em;margin:10px 0 0}
 .tela{touch-action:pan-y}
 #dinheiro{cursor:pointer}
@@ -392,13 +404,16 @@ body:not(.jogando) .alerta{display:none}
 .licao-edu p{margin:0 0 6px;font-size:.95rem;background:var(--painel2);border:3px solid var(--contorno);border-radius:4px 14px 14px 14px;padding:7px 10px}
 .licao-perg{font-weight:900;font-size:1.05rem;margin:12px 0 6px}
 .licao-ops{display:flex;flex-direction:column;gap:8px}
-.licao-op{font:800 .95rem 'Nunito',sans-serif;text-align:left;background:#fff;color:var(--texto);border:3px solid var(--contorno);border-radius:12px;padding:9px 12px;box-shadow:0 3px 0 var(--contorno);cursor:pointer}
+.licao-op{font:800 .95rem 'Nunito',sans-serif;text-align:left;background:#fff;color:#2A1A12;-webkit-text-fill-color:#2A1A12;-webkit-appearance:none;appearance:none;border:3px solid var(--contorno);border-radius:12px;padding:9px 12px;box-shadow:0 3px 0 var(--contorno);cursor:pointer}
 .licao-op.certa{background:#7FD88F}
-.licao-op.errada{background:#F3B1AB;opacity:.8}
+.licao-op:disabled{color:#2A1A12;-webkit-text-fill-color:#2A1A12;opacity:1}
+.licao-op.errada{background:#F3B1AB;opacity:.85}
 .licao-op:disabled{cursor:default}
 .licao-res{font-weight:900;margin:10px 0 0;font-size:.95rem}
 .licao-res:empty{display:none}
 .licao-res.bom{color:var(--verde-esc)} .licao-res.ruim{color:#C0392B}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .licao-res.ruim{color:#FF8A80} :root:not([data-theme="light"]) .licao-res.bom{color:#7CF0A6} :root:not([data-theme="light"]) .mi-canal-insc a{color:#FF8A80} :root:not([data-theme="light"]) .papo-denunciar{color:#FF8A80} :root:not([data-theme="light"]) .fiado-nums .ruim b{color:#FF8A80} }
+:root[data-theme="dark"] .licao-res.ruim{color:#FF8A80} :root[data-theme="dark"] .licao-res.bom{color:#7CF0A6} :root[data-theme="dark"] .mi-canal-insc a{color:#FF8A80} :root[data-theme="dark"] .papo-denunciar{color:#FF8A80} :root[data-theme="dark"] .fiado-nums .ruim b{color:#FF8A80}
 .licao-premio{font-size:.82rem;color:var(--sub);margin:8px 0 0}
 .licao-fim{display:flex;flex-direction:column;gap:8px;margin:12px 0 2px}
 .licao-fim .btn.peq{font-size:1rem;padding:8px 12px}
@@ -1088,6 +1103,14 @@ body:not(.jogando) .alerta{display:none}
   </div>
 </section>
 
+<section class="tela" id="telaCheckin" hidden>
+  <div class="caixa">
+    <div class="papo-topo"><h2 class="titulo" style="font-size:1.6rem">📆 Check-in diário</h2><button class="pilula" id="btnCheckinFechar" type="button" aria-label="Fechar">✕</button></div>
+    <div class="ck-dias" id="checkinDias"></div>
+    <p class="txt" id="checkinTxt" style="text-align:center"></p>
+    <button class="btn amarelo" id="btnCheckin" type="button">Fazer check-in</button>
+  </div>
+</section>
 <section class="tela" id="telaCanal" hidden>
   <div class="caixa">
     <div class="papo-topo"><h2 class="titulo" style="font-size:1.5rem">📺 Canal do Edu</h2><button class="pilula" id="btnCanalFechar" type="button" aria-label="Fechar">✕</button></div>
@@ -4045,6 +4068,7 @@ function atualizarBtnMissoes(){
   const M=S.missoes; let n=0;
   if(M&&M.lista){ n=M.lista.filter(m=>m.prog>=m.n&&!m.pega).length; if(!M.bauPego&&M.lista.filter(m=>!m.evento).every(m=>m.pega)) n++; }
   if(typeof pendentesCanal==='function') n+=pendentesCanal();
+  if(typeof checkinPendente==='function'&&checkinPendente()) n++;
   const bd=$('#missoesBadge'); bd.textContent=n; bd.hidden=!n;
 }
 function textoMissao(m){ const p=POOL_MISSOES.find(x=>x.tipo===m.tipo); return p?p.txt(m.n,m.setor):''; }
@@ -4077,6 +4101,7 @@ function renderMissoes(){
   else { bb.textContent='🔒'; bb.disabled=true; }
   bau.appendChild(bb); b.appendChild(bau);
   if(typeof renderMissoesCanal==='function') renderMissoesCanal(b);
+  if(typeof renderCheckinMissoes==='function') renderCheckinMissoes(b);
   add('<p class="txt" style="font-size:.82rem;color:var(--sub)">Os prêmios das missões entram no seu caixa. Novas missões chegam 6 horas depois de cada rodada. As 2 primeiras rodadas do dia pagam o prêmio cheio; as seguintes, metade. Abra o baú em todas as rodadas para aumentar a sequência (até +30%).</p>');
 }
 function abrirMissoes(){ garantirMissoes(); renderMissoes(); $('#telaMissoes').hidden=false; SOM.abrir(); }
@@ -7185,7 +7210,7 @@ function ajustar(){
 // da BR-116 até o terreno ao lado da Adega, e da loja até as lojas do outro lado.
 const MUNDO={x0:-36,x1:58,z0:-5.5,z1:31};
 const DIR_D=new THREE.Vector3(1,0,-1).normalize(), DIR_F=new THREE.Vector3(-1,0,-1).normalize();
-const LIM_UV=(()=>{ const us=[],vs=[]; [[MUNDO.x0,MUNDO.z0],[MUNDO.x0,MUNDO.z1],[MUNDO.x1,MUNDO.z0],[MUNDO.x1,MUNDO.z1],[-27,44]].forEach(([x,z])=>{ us.push(x*DIR_D.x+z*DIR_D.z); vs.push(x*DIR_F.x+z*DIR_F.z); });
+const LIM_UV=(()=>{ const us=[],vs=[]; [[MUNDO.x0,MUNDO.z0],[MUNDO.x0,MUNDO.z1],[MUNDO.x1,MUNDO.z0],[MUNDO.x1,MUNDO.z1],[-27,44],[-22,-12.5]].forEach(([x,z])=>{ us.push(x*DIR_D.x+z*DIR_D.z); vs.push(x*DIR_F.x+z*DIR_F.z); });
   return {u0:Math.min(...us),u1:Math.max(...us),v0:Math.min(...vs),v1:Math.max(...vs)}; })();
 const ZOOM_MIN=3.2, zoomMax=()=>window.innerWidth<window.innerHeight?8.5:12;
 function posCam(){
@@ -7511,6 +7536,42 @@ function renderMissoesCanal(b){
   });
 }
 canalMudou();
+
+// ================= Check-in diário: 7 dias seguidos, prêmio crescente; perdeu um dia, recomeça do 1 =================
+// O dia é o de São Paulo. O prêmio acompanha o tamanho da adega (minutos de faturamento), com um mínimo para quem está começando.
+const CHECKIN=[{min:3,piso:100},{min:4,piso:150},{min:5,piso:200},{min:6,piso:250},{min:8,piso:300},{min:10,piso:400},{min:15,piso:700,turbo:15}];
+const ontemSP=()=>diaSP(Date.now()-864e5);
+function estadoCheckin(){ if(!S.checkin) S.checkin={ultimo:null,seq:0}; const c=S.checkin, hoje=diaSP(Date.now());
+  const feitoHoje=c.ultimo===hoje, continua=c.ultimo===ontemSP();
+  const dia=feitoHoje?((c.seq-1)%7)+1:(continua?(c.seq%7)+1:1);   // dia (1 a 7) de hoje no ciclo
+  return {c,hoje,feitoHoje,dia,quebrou:!feitoHoje&&!continua&&c.seq>0}; }
+function premioCheckin(i){ const d=CHECKIN[i]; let r=0; try{ r=taxaPorMin(); }catch(e){} return Math.max(d.piso,Math.round(Math.min(r*d.min,d.piso*40)/10)*10); }
+function fazerCheckin(){ const E=estadoCheckin(); if(E.feitoHoje) return null; const i=E.dia-1, d=CHECKIN[i], p=premioCheckin(i);
+  E.c.seq=E.dia===1?1:E.c.seq+1; E.c.ultimo=E.hoje; E.c.total=(E.c.total||0)+1;
+  S.din+=p; if(d.turbo&&typeof darTurbo==='function') darTurbo(d.turbo); ganharXP('missao',1); SOM.marco(); salvar(); atualizarHUD(true); if(typeof atualizarBtnMissoes==='function') atualizarBtnMissoes();
+  return {p,dia:E.dia,turbo:d.turbo}; }
+function renderCheckin(msg){
+  const E=estadoCheckin(), box=$('#checkinDias'); box.innerHTML='';
+  CHECKIN.forEach((d,i)=>{ const n=i+1, pego=E.feitoHoje?n<=E.dia:n<E.dia, hojeN=n===E.dia;
+    const el=document.createElement('div'); el.className='ck-dia'+(pego?' pego':'')+(hojeN&&!E.feitoHoje?' hoje':'')+(n===7?' sete':'');
+    el.innerHTML=`<small>Dia ${n}</small><span class="ck-ic">${pego?'✅':n===7?'🎁':'💵'}</span><b>${fmt(premioCheckin(i))}</b>${d.turbo?'<em>+ turbo</em>':''}`; box.appendChild(el); });
+  $('#checkinTxt').innerHTML=msg||(E.feitoHoje?`Check-in de hoje feito! Volte amanhã para o <b>dia ${E.dia%7+1}</b>.`
+    :E.quebrou?'Você pulou um dia, então a sequência recomeçou do dia 1. Entre todo dia para chegar ao prêmio do dia 7!'
+    :`Entre no jogo todo dia e faça o check-in. No <b>dia 7</b> o prêmio é maior e vem com <b>15 minutos de turbo</b> de clientes.`);
+  const b=$('#btnCheckin'); b.disabled=E.feitoHoje; b.textContent=E.feitoHoje?'✔ Check-in feito hoje':`Fazer check-in do dia ${E.dia}`;
+}
+function abrirCheckin(){ if(!S) return; renderCheckin(); $('#telaCheckin').hidden=false; SOM.abrir(); }
+$('#btnCheckin').addEventListener('click',()=>{ const r=fazerCheckin(); if(!r) return;
+  renderCheckin(`🎉 <b>+${fmt(r.p)}</b> no caixa!${r.turbo?' E o turbo de clientes está ligado por '+r.turbo+' minutos.':''} Volte amanhã para o <b>dia ${r.dia%7+1}</b>.`); });
+$('#btnCheckinFechar').addEventListener('click',()=>{ $('#telaCheckin').hidden=true; });
+const checkinPendente=()=>!!(S&&S.perfil&&!S.falido&&!estadoCheckin().feitoHoje);
+// abre sozinho uma vez por dia, quando o jogador já está jogando e nenhuma outra tela está aberta
+setInterval(()=>{ if(!checkinPendente()||!document.body.classList.contains('jogando')||algumaTelaAberta()) return;
+  const h=diaSP(Date.now()); if(S.checkin.avisado===h) return; S.checkin.avisado=h; salvar(); abrirCheckin(); },4000);
+function renderCheckinMissoes(b){ if(!S||!S.perfil) return; const E=estadoCheckin();
+  const d=document.createElement('button'); d.type='button'; d.className='ev-banner ck-banner';
+  d.innerHTML=E.feitoHoje?`📆 Check-in diário: dia ${E.dia} de 7 feito ✔`:`📆 Check-in diário: pegue o prêmio do <b>dia ${E.dia}</b> de 7!`;
+  d.addEventListener('click',()=>{ $('#telaMissoes').hidden=true; abrirCheckin(); }); b.insertBefore(d,b.firstChild); }
 
 // ================= Início, ganhos offline, prestígio =================
 function comecar(){
@@ -7854,7 +7915,7 @@ const atoresNaCMT=()=>{ try{ return BAIRRO.atores.filter(a=>a.g.visible&&!a.inte
 const pessoasRua=()=>PEDESTRES.concat(clientes.filter(c=>c.g&&c.g.parent),POSTO.frentistas.filter(F=>F.fora==='indo'),atoresNaCMT());
 const naPistaFelice=q=>q.z>7.6&&q.z<12;
 const naPistaMilton=q=>q.z>12&&q.x>MILTON_X-1.7&&q.x<MILTON_X+1.7;
-const naEntradaPosto=q=>(q.z>5.0&&q.z<7.8&&q.x>ENTRADA_POSTO_X-1.7&&q.x<ENTRADA_POSTO_X+1.7)||(q.x>-28.7&&q.x<-27.0&&q.z>-3.2&&q.z<6.5);
+const naEntradaPosto=q=>(q.z>5.0&&q.z<7.8&&q.x>ENTRADA_POSTO_X-1.7&&q.x<ENTRADA_POSTO_X+1.7)||(q.x>-28.7&&q.x<-27.0&&q.z>-7.6&&q.z<6.5)||(q.z>5.0&&q.z<7.8&&q.x>ENTRADA_CAM_X-1.3&&q.x<ENTRADA_CAM_X+1.3);
 const pedestresNaRua=()=>pessoasRua().filter(p=>{ const q=p.g.position; return naPistaFelice(q)||naPistaMilton(q)||naEntradaPosto(q)||naPistaCMT(q); }).map(p=>p.g);
 const faixaAtiva=f=>pessoasRua().some(p=>p.aguarda===f||(f==='cmt'?naPistaCMT(p.g.position)&&Math.abs(p.g.position.x-FAIXA_CMT_X)<1.3:f==='felice'?naPistaFelice(p.g.position)&&Math.abs(p.g.position.x-FAIXA_FELICE_X)<1.3:f==='posto'?naPistaFelice(p.g.position)&&Math.abs(p.g.position.x-FAIXA_POSTO_X)<1.3:naPistaMilton(p.g.position)&&Math.abs(p.g.position.z-FAIXA_MILTON_Z)<1.3));
 // pontos da faixa onde os carros precisam parar (um por mão)
@@ -8076,40 +8137,64 @@ casaTelhado(-7.2,17.6,0xF4D9C4,Math.PI,4.2,3.6);
 [[-14.2,0xA8D8F4],[-9.9,0xF4B8A8]].forEach(([x,c])=>vizinho({x,z:2.2,w:3.6,d:3,h:2.2,cor:c,janelas:2}));
 // ---------- Posto 1001, esquina com a BR-116 ----------
 // Movimento do posto: carros do trânsito que entram, abastecem e saem pela BR-116 (sem fila: no máximo um por pista)
-const POSTO={x:-22.6,z:0.6,pistas:[-23.55,-21.65],parada:2.0,visores:[[],[]],frentistas:[]};
+// Posto maior (dez/2026): cobertura mais alta e comprida, pista própria de diesel para caminhões (a 3ª, do lado das casas),
+// loja de conveniência recuada para o fundo e um pátio de caminhões atrás das casas.
+const POSTO={x:-22.6,z:0.6,pistas:[-23.55,-21.65,-18.5],ilhas:[-25.0,-20.2,-20.2],lados:[-1,1,-1],parada:2.0,paradaCam:-1.56,saidaZ:-6.3,visores:[[],[],[]],frentistas:[]};
 (function(){ const g=new THREE.Group(); g.position.set(-22.6,0,0.6); scene.add(g);
-  malha(new THREE.BoxGeometry(10.6,0.06,9.6),toon(0xBFC3C7),g,0,0.0,0,false).receiveShadow=true;   // pátio de concreto
-  const VERM=toon(0xC2362B), BRANCO=toon(0xF5F5F1);
-  // cobertura sobre as bombas
-  [[-4.1,-0.4],[4.1,-0.4],[-4.1,3.2],[4.1,3.2]].forEach(([x,z])=>bloco(0.3,3.3,0.3,BRANCO,g,x,1.65,z));
-  // cobertura vista "em corte", como a Adega: o teto é translúcido para ver o abastecimento; a faixa vermelha em volta é sólida
+  const CONC=toon(0xBFC3C7);
+  malha(new THREE.BoxGeometry(11.3,0.06,16.2),CONC,g,0.35,0.0,-3.3,false).receiveShadow=true;   // pátio de concreto
+  malha(new THREE.BoxGeometry(6.0,0.06,11.3),CONC,g,9.0,0.0,-6.95,false).receiveShadow=true;    // pátio dos caminhões, atrás das casas
+  const VERM=toon(0xC2362B), BRANCO=toon(0xF5F5F1), AMAR=toon(0xF2C31B);
+  // cobertura alta (caminhão passa folgado) cobrindo as três pistas
+  const H=3.9, cx=0.3, cz=-0.9, W=10.6, D=8.6;
+  [-4.7,5.3].forEach(x=>[-4.9,-0.9,3.1].forEach(z=>bloco(0.3,H,0.3,BRANCO,g,x,H/2,z)));
   const tetoMat=new THREE.MeshLambertMaterial({color:0xFFFFFF,transparent:true,opacity:0.28,depthWrite:false});
-  malha(new THREE.BoxGeometry(9.6,0.12,5.2),tetoMat,g,0,3.52,1.4,false);
-  [[0,3.1,-1.2,9.7,0.42,0.14],[0,3.1,4.0,9.7,0.42,0.14],[-4.8,3.1,1.4,0.14,0.42,5.3],[4.8,3.1,1.4,0.14,0.42,5.3]].forEach(([x,y,z,w,h,d])=>bloco(w,h,d,VERM,g,x,y,z,0.02));
-  [[0,3.38,-1.2,9.8,0.16,0.2],[0,3.38,4.0,9.8,0.16,0.2],[-4.85,3.38,1.4,0.2,0.16,5.4],[4.85,3.38,1.4,0.2,0.16,5.4]].forEach(([x,y,z,w,h,d])=>bloco(w,h,d,BRANCO,g,x,y,z,0.02));
+  malha(new THREE.BoxGeometry(W-0.2,0.12,D-0.2),tetoMat,g,cx,H+0.12,cz,false);
+  [[cx,H-0.3,cz-D/2,W+0.1,0.46,0.14],[cx,H-0.3,cz+D/2,W+0.1,0.46,0.14],[cx-W/2,H-0.3,cz,0.14,0.46,D+0.1],[cx+W/2,H-0.3,cz,0.14,0.46,D+0.1]].forEach(([x,y,z,w,h,d])=>bloco(w,h,d,VERM,g,x,y,z,0.02));
+  [[cx,H,cz-D/2,W+0.2,0.16,0.2],[cx,H,cz+D/2,W+0.2,0.16,0.2],[cx-W/2-0.05,H,cz,0.2,0.16,D+0.2],[cx+W/2+0.05,H,cz,0.2,0.16,D+0.2]].forEach(([x,y,z,w,h,d])=>bloco(w,h,d,BRANCO,g,x,y,z,0.02));
   const tPosto=placaTex('POSTO 1001','#C2362B','#FFFFFF');
-  malha(new THREE.PlaneGeometry(4.4,0.38),new THREE.MeshBasicMaterial({map:tPosto}),g,0,3.1,4.09,false);
-  const lt=malha(new THREE.PlaneGeometry(3.4,0.36),new THREE.MeshBasicMaterial({map:tPosto}),g,4.89,3.1,1.4,false); lt.rotation.y=Math.PI/2;
-  // ilhas com bombas, uma de cada lado das duas pistas de abastecimento (o visor acende quando abastece)
-  [-2.4,2.4].forEach((x,k)=>{ bloco(0.9,0.2,3.0,toon(0x9A9EA3),g,x,0.1,1.4); const lado=x<0?1:-1;
+  malha(new THREE.PlaneGeometry(4.6,0.42),new THREE.MeshBasicMaterial({map:tPosto}),g,cx,H-0.3,cz+D/2+0.09,false);
+  const lt=malha(new THREE.PlaneGeometry(4.0,0.42),new THREE.MeshBasicMaterial({map:tPosto}),g,cx+W/2+0.09,H-0.3,cz,false); lt.rotation.y=Math.PI/2;
+  const tDiesel=placaTex('DIESEL · CAMINHÕES','#1F5A3A','#FFFFFF');
+  malha(new THREE.PlaneGeometry(2.2,0.32),new THREE.MeshBasicMaterial({map:tDiesel}),g,4.1,H-0.62,cz+D/2+0.09,false);
+  // ilhas compridas; bombas de gasolina/etanol para os carros (perto da frente) e uma bomba de diesel virada para a pista dos caminhões
+  [-2.4,2.4].forEach((x,k)=>{ bloco(0.9,0.2,6.0,toon(0x9A9EA3),g,x,0.1,-0.1); bloco(0.94,0.06,6.04,AMAR,g,x,0.2,-0.1); const lado=x<0?1:-1;
     [0.5,2.3].forEach(z=>{ bloco(0.5,1.25,0.32,BRANCO,g,x,0.82,z,0.05,0.015); bloco(0.52,0.28,0.34,VERM,g,x,1.32,z);
       const vis=malha(new THREE.PlaneGeometry(0.3,0.22),new THREE.MeshBasicMaterial({color:0x2A3A44}),g,x+lado*0.26,0.95,z,false); vis.rotation.y=lado*Math.PI/2; POSTO.visores[k].push(vis.material); }); });
-  // loja de conveniência no fundo
-  bloco(6.4,2.6,2.8,toon(0xF2EFE8),g,0,1.3,-3.2,0.04,0.025); bloco(6.6,0.18,3.0,VERM,g,0,2.68,-3.2);
-  const vit=new THREE.MeshBasicMaterial({color:0x9FC7D8}); malha(new THREE.PlaneGeometry(3.8,1.4),vit,g,-0.8,1.0,-1.79,false);
-  bloco(0.9,1.9,0.04,toon(0x6E8FA0),g,2.1,0.95,-1.78);
-  malha(new THREE.PlaneGeometry(4.6,0.42),new THREE.MeshBasicMaterial({map:placaTex('Conveniência 24h','#FFFFFF','#C2362B')}),g,0,2.25,-1.78,false);
-  // totem na calçada
-  bloco(0.22,3.6,0.22,toon(0x5B6066),g,4.6,1.8,4.1); bloco(1.3,1.8,0.25,VERM,g,4.6,3.5,4.1,0.04,0.02);
+  // bomba de diesel (verde) na ilha da direita, virada para os caminhões
+  { const x=2.4, z=-1.6; bloco(0.5,1.45,0.36,toon(0x2E7D4F),g,x,0.92,z,0.05,0.015); bloco(0.52,0.28,0.38,toon(0xF2F2EE),g,x,1.52,z);
+    const vis=malha(new THREE.PlaneGeometry(0.3,0.22),new THREE.MeshBasicMaterial({color:0x2A3A44}),g,x+0.27,1.05,z,false); vis.rotation.y=Math.PI/2; POSTO.visores[2].push(vis.material);
+    const vis2=malha(new THREE.PlaneGeometry(0.3,0.22),new THREE.MeshBasicMaterial({color:0x2A3A44}),g,x-0.27,1.05,z,false); vis2.rotation.y=-Math.PI/2; POSTO.visores[2].push(vis2.material); }
+  // faixas pintadas no chão: pista dos caminhões e a saída pelos fundos
+  [[3.2,-0.9,0.08,8.2],[5.0,-0.9,0.08,8.2]].forEach(([x,z,w,d])=>bloco(w,0.012,d,AMAR,g,x,0.04,z));
+  const tChao=texCanvas(256,96,(c)=>{ c.fillStyle='rgba(0,0,0,0)'; c.clearRect(0,0,256,96); c.fillStyle='#F2C31B'; c.font='900 56px Nunito, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('DIESEL',128,50); });
+  const ch=malha(new THREE.PlaneGeometry(1.5,0.55),new THREE.MeshBasicMaterial({map:tChao,transparent:true}),g,4.1,0.045,2.6,false); ch.rotation.x=-Math.PI/2;
+  // loja de conveniência no fundo, depois da saída
+  bloco(7.4,2.8,3.0,toon(0xF2EFE8),g,-0.5,1.4,-9.6,0.04,0.025); bloco(7.6,0.18,3.2,VERM,g,-0.5,2.88,-9.6);
+  const vit=new THREE.MeshBasicMaterial({color:0x9FC7D8}); malha(new THREE.PlaneGeometry(4.2,1.5),vit,g,-1.4,1.05,-8.09,false);
+  bloco(0.95,2.0,0.04,toon(0x6E8FA0),g,1.9,1.0,-8.08);
+  malha(new THREE.PlaneGeometry(4.8,0.44),new THREE.MeshBasicMaterial({map:placaTex('Conveniência 24h','#FFFFFF','#C2362B')}),g,-0.5,2.42,-8.08,false);
+  // calibrador e água, ao lado da loja
+  bloco(0.35,1.1,0.35,toon(0x2F6FD8),g,4.3,0.55,-8.4,0.04,0.015); bloco(0.35,0.2,0.36,BRANCO,g,4.3,1.0,-8.4);
+  // totem na esquina (fora do caminho dos caminhões)
+  bloco(0.22,3.8,0.22,toon(0x5B6066),g,5.75,1.9,4.3); bloco(1.3,1.8,0.25,VERM,g,5.75,3.7,4.3,0.04,0.02);
   const tt=texCanvas(128,180,(c)=>{ c.fillStyle='#C2362B'; c.fillRect(0,0,128,180); c.fillStyle='#fff'; c.font='900 46px Nunito, sans-serif'; c.textAlign='center'; c.fillText('1001',64,62); c.fillRect(14,82,100,4);
     c.font='bold 18px Nunito, sans-serif'; c.fillText('GASOLINA',64,116); c.fillText('ETANOL',64,140); c.fillText('DIESEL',64,164); });
-  malha(new THREE.PlaneGeometry(1.15,1.6),new THREE.MeshBasicMaterial({map:tt}),g,4.6,3.5,4.235,false);
+  malha(new THREE.PlaneGeometry(1.15,1.6),new THREE.MeshBasicMaterial({map:tt}),g,5.75,3.7,4.435,false);
+  // pátio de caminhões atrás das casas: vagas pintadas e dois caminhões parados descansando
+  [6.3,8.6,10.9].forEach(x=>bloco(0.08,0.012,6.2,AMAR,g,x,0.04,-7.6));
+  bloco(5.0,0.012,0.08,AMAR,g,8.6,0.04,-10.7);
+  [[7.45,-7.4,0xE8433A],[9.75,-7.9,0x2F6FD8]].forEach(([x,z,c])=>{ const t=caminhaoBR(); t.g.position.set(x,0,z); t.g.rotation.y=Math.PI/2; g.add(t.g); });
+  const tPat=placaTex('PÁTIO DE CAMINHÕES','#1F5A3A','#FFFFFF');
+  bloco(0.12,2.0,0.12,toon(0x5B6066),g,11.6,1.0,-2.0); malha(new THREE.PlaneGeometry(2.6,0.42),new THREE.MeshBasicMaterial({map:tPat}),g,10.4,2.1,-1.93,false); bloco(2.7,0.5,0.06,toon(0x1F5A3A),g,10.4,2.1,-1.98);
   VIZINHOS.push({o:{x:-22.6,abre:0,fecha:24},vitrine:vit,porta:null});
   // dois frentistas, de boné e camisa vermelha, um em cada ilha
   [-2.4,2.4].forEach((x,k)=>{ const f=montarPop({pele:pega(POP_PELES),cabelo:'bone',corCab:0xC2362B,estilo:'polo',roupa:0xC2362B,calca:0x22345A});
     const lado=x<0?1:-1, base=new THREE.Vector3(POSTO.x+x+lado*0.75,0,POSTO.z+3.4);
     f.position.copy(base); f.rotation.y=Math.PI; scene.add(f); POSTO.frentistas.push({g:f,base,pista:k,caminho:[],vel:1.6,passo:0,estado:'livre'}); });
 })();
+// segunda entrada pela Felice, só para caminhões (vai direto para a pista de diesel, sem cruzar a entrada dos carros)
+const ENTRADA_CAM_X=POSTO.pistas[2];
 // De vez em quando, um frentista dá uma passada na Adega: vai pela calçada, compra como qualquer cliente e volta para a bomba.
 // Enquanto ele está fora, o outro frentista atende as duas pistas.
 POSTO.tCompra=rnd(70,140);
@@ -8179,7 +8264,7 @@ function atualizarMotoboys(dt){
 // ---------- atendimento na bomba: bico e mangueira, tampa do tanque, óleo e para-brisa ----------
 const _v1=new THREE.Vector3(), _v2=new THREE.Vector3();
 const matMangueira=new THREE.MeshLambertMaterial({color:0x1E1E22});
-function bicoDaBomba(k){ const ix=POSTO.x+(k===0?-2.4:2.4), lado=k===0?1:-1; return new THREE.Vector3(ix+lado*0.28,0.95,POSTO.z+2.3); }
+function bicoDaBomba(k){ const ix=POSTO.ilhas[k], lado=-POSTO.lados[k]; return k===2?new THREE.Vector3(ix+lado*0.28,1.05,POSTO.z-1.6):new THREE.Vector3(ix+lado*0.28,0.95,POSTO.z+2.3); }
 function mangueira(F,k){   // mangueira da bomba até a mão do frentista
   if(!F.mang){ F.mang=new THREE.Mesh(new THREE.BufferGeometry(),matMangueira); scene.add(F.mang); }
   F.g.updateMatrixWorld(true); const mao=F.g.userData.bD.localToWorld(_v1.set(0,-0.3,0.04)).clone(), b=bicoDaBomba(k);
@@ -8198,8 +8283,8 @@ function olharPara(F,x,z){ F.g.rotation.y=lerpAng(F.g.rotation.y,Math.atan2(x-F.
 function andarAte(F,p,dt){ if(F.g.position.distanceTo(p)<0.06){ const u=F.g.userData; u.pE.rotation.x=u.pD.rotation.x=0; u.corpo.position.y=0; return true; }
   const ch=p.x.toFixed(2)+'|'+p.z.toFixed(2); if(F.alvoAtual!==ch){ F.caminho=[p.clone()]; F.alvoAtual=ch; } mover(F,dt); return false; }
 // pontos ao redor do carro parado na pista k (o carro aponta para -z; a bomba fica do lado da ilha)
-function pontosCarro(v,k){ const xl=POSTO.pistas[k], zc=v.g.position.z, lado=k===0?-1:1, lg=v.moto?1.0:(v.g.userData.lg||2);
-  return {tampa:new THREE.Vector3(xl+lado*0.78,0,zc+lg*0.28), boca:new THREE.Vector3(xl+lado*0.55,0.75,zc+lg*0.28),
+function pontosCarro(v,k){ const xl=POSTO.pistas[k], zc=v.g.position.z, lado=POSTO.lados[k], lg=v.moto?1.0:(v.g.userData.lg||2), cam=v.caminhaoBR, ld=cam?1.12:0.78;
+  return {tampa:new THREE.Vector3(xl+lado*ld,0,zc+lg*0.28), boca:new THREE.Vector3(xl+lado*(cam?0.9:0.55),cam?0.9:0.75,zc+lg*0.28),
           frente:new THREE.Vector3(xl+lado*0.25,0,zc-lg/2-0.55), vidro:new THREE.Vector3(xl+lado*0.85,0,zc-lg*0.12)}; }
 function atenderBomba(F,dt){
   const J=F.job, v=J.v, k=J.k, P=pontosCarro(v,k), u=F.g.userData; J.t+=dt;
@@ -8229,9 +8314,9 @@ function atualizarPosto(dt){
   const t=performance.now()/1000;
   const presentes=POSTO.frentistas.filter(F=>!F.fora);
   // carros parados na bomba que ainda não foram atendidos recebem um frentista (o da pista; se ele estiver fora, o outro)
-  [0,1].forEach(k=>{ const v=TRANSITO.find(o=>o.posto===k+1&&o.abastecendo&&!o.servido); if(!v||POSTO.frentistas.some(F=>F.job&&F.job.v===v)) return;
+  [0,1,2].forEach(k=>{ const v=TRANSITO.find(o=>o.posto===k+1&&o.abastecendo&&!o.servido); if(!v||POSTO.frentistas.some(F=>F.job&&F.job.v===v)) return;
     const F=presentes.find(f=>f.pista===k&&!f.job)||presentes.find(f=>!f.job); if(!F) return;
-    const r=Math.random(); F.job={v,k,fase:'ir',t:0,dur:rnd(4,6),extra:v.moto?null:(r<0.35?'oleo':r<0.6?'vidro':null)}; });
+    const r=Math.random(); F.job={v,k,fase:'ir',t:0,dur:v.caminhaoBR?rnd(7,10):rnd(4,6),extra:(v.moto||v.caminhaoBR)?null:(r<0.35?'oleo':r<0.6?'vidro':null)}; });
   POSTO.frentistas.forEach(F=>{
     if(F.fora==='indo'){ if(mover(F,dt)) virarClienteFrentista(F); return; }
     if(F.fora) return;
@@ -8239,7 +8324,7 @@ function atualizarPosto(dt){
     if(F.job){ atenderBomba(F,dt); return; }
     semMangueira(F);
     if(andarAte(F,F.base,dt)) F.g.rotation.y=lerpAng(F.g.rotation.y,Math.PI,0.12); });
-  [0,1].forEach(k=>{ const on=POSTO.frentistas.some(F=>F.job&&F.job.k===k&&F.job.abast); POSTO.visores[k].forEach(m=>m.color.setHex(on&&Math.sin(t*6)>-0.6?0x3BE07A:0x2A3A44)); });
+  [0,1,2].forEach(k=>{ const on=POSTO.frentistas.some(F=>F.job&&F.job.k===k&&F.job.abast); POSTO.visores[k].forEach(m=>m.color.setHex(on&&Math.sin(t*6)>-0.6?0x3BE07A:0x2A3A44)); });
   // hora de alguém dar uma passada na Adega?
   POSTO.tCompra-=dt;
   if(POSTO.tCompra<=0){ POSTO.tCompra=rnd(150,300);
@@ -8297,6 +8382,8 @@ function virarClienteFrentista(F){
 const ENTRADA_POSTO_X=-21.4;
 malha(new THREE.BoxGeometry(3.0,0.012,2.6),toon(0xA9AEB3),scene,ENTRADA_POSTO_X,0.056,6.5,false);
 [-1.5,1.5].forEach(d=>malha(new THREE.BoxGeometry(0.12,0.016,2.6),toon(0xF2C31B),scene,ENTRADA_POSTO_X+d,0.058,6.5,false));
+malha(new THREE.BoxGeometry(2.4,0.012,2.6),toon(0xA9AEB3),scene,ENTRADA_CAM_X,0.056,6.5,false);
+[-1.2,1.2].forEach(d=>malha(new THREE.BoxGeometry(0.12,0.016,2.6),toon(0xF2C31B),scene,ENTRADA_CAM_X+d,0.058,6.5,false));
 // placa amarela de ladeira, na subida
 (function(){ bloco(0.08,2.2,0.08,toon(0x5B6066),scene,-24,1.1,7.9);
   const t=texCanvas(128,128,(c)=>{ c.fillStyle='#F2C31B'; c.beginPath(); c.moveTo(64,4); c.lineTo(124,64); c.lineTo(64,124); c.lineTo(4,64); c.closePath(); c.fill(); c.strokeStyle='#1A1A1A'; c.lineWidth=6; c.stroke();
@@ -8367,7 +8454,7 @@ function arvore(x,z,e,tipo){
 let tVento=0;
 function balancarArvores(dt){ tVento+=dt; const chuva=typeof choveAgora==='function'&&choveAgora(), v=chuva?2.2:1;
   for(const a of ARVORES){ const t=tVento+a.fase; a.g.rotation.z=(Math.sin(t*1.25)*0.018+Math.sin(t*2.9)*0.006)*v*a.forca; a.g.rotation.x=Math.cos(t*1.05)*0.013*v*a.forca; } }
-[[-16.4,7.6],[15.6,7.6],[-12.6,12.9],[5.0,16.0],[17.4,12.9],[-12.2,-4.4]].forEach(p=>arvore(p[0],p[1],0.9+Math.random()*0.3));
+[[-16.4,7.6],[15.6,7.6],[-12.6,12.9],[5.0,16.0],[17.4,12.9],[-8.3,-2.4]].forEach(p=>arvore(p[0],p[1],0.9+Math.random()*0.3));
 ARV_TERRENO.forEach(([x,z,e,t])=>arvore(x,z,e,t));
 // postes com luz que acende à noite
 const LUZ_POSTE=new THREE.MeshBasicMaterial({color:0xB9BEC4}), BRILHO=[], POSTES_X=[-25.5,-16.4,-11.5,-6.8,8.6,13,22,34.6,44];
@@ -8437,19 +8524,24 @@ const R={
   miltonEsquerda:()=>curva(V3(MM_SAI,MM_BOCA+0.9),V3(MM_SAI,FZ_DESCE),V3(MM_SAI-2.6,FZ_DESCE),9),
 };
 // entra no posto pela Felice (descendo para a BR) ou pela BR-116, abastece e sai pela BR-116 dando a preferência
-function rotaPosto(){
-  const ocup=[1,2].map(k=>TRANSITO.some(o=>o.posto===k)); const livres=[1,2].filter((k,i)=>!ocup[i]); if(!livres.length) return null;
-  const k=pega(livres), xl=POSTO.pistas[k-1], zp=POSTO.z+POSTO.parada, xb=BR_SUL[1], zs=-0.8;
-  const pista=[V3(xl,4.4,0.45),V3(xl,zp,0.3)]; pista[1].parada=rnd(6,9);
-  const saida=[V3(xl,0.2,0.4)].concat(curva(V3(xl,0.2),V3(xl,zs),V3(xl-2.4,zs),6,0.4),[V3(-27.7,zs,0.35,()=>vemAlguem(xb-0.7,xb+0.7,zs-3,zs+13))],
+function rotaPosto(cam){
+  const ocup=[1,2,3].map(k=>TRANSITO.some(o=>o.posto===k));
+  let k; if(cam){ if(ocup[2]) return null; k=3; } else { const livres=[1,2].filter(k=>!ocup[k-1]); if(!livres.length) return null; k=pega(livres); }
+  const xl=POSTO.pistas[k-1], zp=cam?POSTO.paradaCam:POSTO.z+POSTO.parada, xb=BR_SUL[1], zs=POSTO.saidaZ;
+  const pista=[V3(xl,4.4,0.45),V3(xl,zp,0.3)]; pista[1].parada=cam?rnd(9,12):rnd(6,9);
+  const saida=[V3(xl,zs+2.0,0.4)].concat(curva(V3(xl,zs+2.0),V3(xl,zs),V3(xl-2.4,zs),6,0.4),[V3(-27.7,zs,0.35,()=>vemAlguem(xb-0.7,xb+0.7,zs-3,zs+13))],
     curva(V3(-27.7,zs),V3(xb,zs),V3(xb,zs-2.4),6,0.45),[V3(xb,BR_Z0,1.4)]);
+  if(cam){   // caminhão: desce a Felice e entra pela entrada própria, direto na pista de diesel (sem cruzar a entrada dos carros)
+    const ent=[V3(F_X1,FZ_DESCE,1.05),V3(-14.8,FZ_DESCE,0.8)].concat(curva(V3(-14.8,FZ_DESCE),V3(xl,FZ_DESCE),V3(xl,5.4),9,0.32));
+    const q=V3(xl,zp,0.3); q.parada=pista[1].parada;
+    return {pts:ent.concat([q],saida),felice:true,posto:k,caminhao:true}; }
   if(Math.random()<0.6){   // vem descendo a Felice e vira à direita na entrada do posto
     const xe=ENTRADA_POSTO_X, ent=[V3(F_X1,FZ_DESCE,1.05),V3(-17.2,FZ_DESCE,0.9)].concat(curva(V3(-17.2,FZ_DESCE),V3(xe,FZ_DESCE),V3(xe,5.6),9,0.4),
       Math.abs(xl-xe)<0.4?[]:curva(V3(xe,5.6),V3(xe,5.0),V3(xl,4.7),5,0.38));
-    return {pts:ent.concat(pista,saida),felice:true,posto:k}; }
+    return {pts:ent.concat(pista,saida),felice:true,posto:k,caminhao:false}; }
   const ent=[V3(xb,BR_Z1,1.4),V3(xb,7.2,1.0)].concat(curva(V3(xb,7.2),V3(xb,4.9),V3(-27.2,4.9),6,0.42),[V3(-25.2,4.9,0.4)],curva(V3(-25.2,4.9),V3(xl,4.9),V3(xl,3.9),5,0.38));
-  return {pts:ent.concat(pista.slice(1),saida),felice:false,br:true,posto:k}; }
-function sortearRota(){ if(Math.random()<0.16){ const rp=rotaPosto(); if(rp) return rp; }
+  return {pts:ent.concat(pista.slice(1),saida),felice:false,br:true,posto:k,caminhao:false}; }
+function sortearRota(){ if(Math.random()<0.18){ const rp=rotaPosto(Math.random()<0.3); if(rp) return rp; }
   const r=Math.random(), livre=!ruaOcupada();
   if(r<0.42||!livre){ const sul=Math.random()<0.5; return {pts:sul?R.brSul(pega(BR_SUL)):R.brNorte(pega(BR_NORTE)),felice:false,br:true}; }
   if(r<0.62){ const p=R.brParaFelice(), vira=Math.random()<0.25; return {pts:vira?p.concat(R.subirParaMilton()):p.concat(R.subir(F_X1)),felice:true,manobra:vira?'V':'S'}; }
@@ -8579,7 +8671,7 @@ function atualizarTransito(dt){
   if(tTransito<=0){ tTransito=rnd(0.9,2.2)/Math.max(0.35,mov);
     if(TRANSITO.length<16){ const rota=sortearRota(), ini=rota.pts[0];
       if(!TRANSITO.some(o=>o.g.position.distanceTo(ini)<7)){
-        const caminhao=rota.br&&Math.random()<0.3, v=caminhao?caminhaoBR():veiculoRua();
+        const caminhao=rota.caminhao!==undefined?rota.caminhao:(rota.br&&Math.random()<0.3), v=caminhao?caminhaoBR():veiculoRua();
         v.caminhaoBR=caminhao; v.base=caminhao?rnd(7,8.5):v.moto?rnd(8.5,10):rnd(7,8.6); v.spd=v.base*ini.k; v.felice=rota.felice; v.manobra=rota.manobra||null; v.posto=rota.posto||null;
         v.rota={pts:rota.pts.slice(1),i:0}; v.g.position.copy(ini); const nx=rota.pts[1]; v.g.rotation.y=-Math.atan2(nx.z-ini.z,nx.x-ini.x);
         scene.add(v.g); TRANSITO.push(v); } } }
@@ -9342,7 +9434,7 @@ grafPronto=true;
 (function(){
   const VOLTAR={telaConta:'#btnContaFechar',telaSenha:'#btnSenhaDepois',telaPersonagem:'#btnPersFechar',telaCaderninho:'#btnCadernoFechar',
     telaVitrine:'#btnVitrineFechar',telaCatalogo:'#btnCatFechar',telaAtac:'#btnAtacFechar',telaFregueses:'#btnFregFechar',telaBoletos:'#btnBoletosOk',
-    telaDez:'#btnDezFechar',telaImprev:'#imprevDepois',telaSanto:'#btnSantoFechar',telaSeg:'#btnSegFechar',telaCanal:'#btnCanalFechar',telaLicao:'#btnLicaoFechar',telaCorretora:'#btnCorretoraFechar',telaGuiaCorr:'#guiaCorrFechar',telaMissoes:'#btnMissoesFechar',
+    telaDez:'#btnDezFechar',telaImprev:'#imprevDepois',telaSanto:'#btnSantoFechar',telaSeg:'#btnSegFechar',telaCanal:'#btnCanalFechar',telaCheckin:'#btnCheckinFechar',telaLicao:'#btnLicaoFechar',telaCorretora:'#btnCorretoraFechar',telaGuiaCorr:'#guiaCorrFechar',telaMissoes:'#btnMissoesFechar',
     telaVenda:'#btnVendaFechar',telaPdr:'#btnPdrFechar',telaPapo:'#btnPapoFechar',telaPedido:'#btnFecharPedido',telaFimEntrega:'#btnVoltarAdega',
     telaRanking:'#btnFecharRanking',telaTempo:'#btnTempoFechar',telaCombos:'#btnCombosFechar',telaMargem:'#btnMargemFechar',telaCupom:'#cpFechar',telaSairConfirma:'#btnSairNao',telaRecuperar:'#btnRecVoltar',telaMeta:'#btnMetaOk',
     telaT2:'#btnT2Ok',telaPrestigio:'#btnFicar',telaOffline:'#btnOffline'};
