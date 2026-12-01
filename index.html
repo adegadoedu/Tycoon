@@ -1180,7 +1180,16 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 28/11/2026 · 22h00 · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 01/12/2026 · 10h50 · 🎄</p>
+  </div>
+</section>
+
+<section class="tela" id="telaPausa" hidden>
+  <div class="caixa centro">
+    <div style="font-size:3rem;line-height:1" aria-hidden="true">⏸️</div>
+    <h2 class="titulo" style="font-size:1.8rem">Adega pausada</h2>
+    <p class="txt" id="pausaTexto">A adega só vende com o jogo aberto e com você jogando. Enquanto estiver pausada, ela não recebe clientes e não fatura nada.</p>
+    <button class="btn" id="btnPausaVoltar" type="button">▶️ Voltar a vender</button>
   </div>
 </section>
 
@@ -2731,6 +2740,19 @@ async function declararFalencia(){
   if(rankingAtivo()&&S.perfil&&S.perfil.id){
     try{ await sincronizar(); await rpc('declarar_falencia',{p_id:S.perfil.id,p_token:S.perfil.token}); S.falenciaEnviada=true; salvar(); }catch(e){}
   }
+}
+// A Adega do Edu pode reabrir uma adega falida pelo Supabase (reabrir_adega). Ao abrir o jogo, uma adega falida
+// pergunta ao servidor: se foi reaberta, tira a tela de falência, repõe o estoque e volta a funcionar.
+async function conferirReabertura(){
+  if(!(rankingAtivo()&&S.perfil&&S.perfil.id)) return reenviarFalencia();
+  let r=null; try{ const x=await rpc('situacao_adega',{p_id:S.perfil.id,p_token:S.perfil.token}); r=Array.isArray(x)?x[0]:x; }catch(e){}
+  if(r&&r.falido===false&&r.reaberta_em&&String(r.reaberta_em)!==String(S.reabertaEm||'')){
+    S.falido=false; delete S.falidoApelido; delete S.falenciaEnviada; S.reabertaEm=String(r.reaberta_em);
+    if(S.apelidosFalidos) S.apelidosFalidos=S.apelidosFalidos.filter(x=>x!==String(S.perfil.apelido||'').toLowerCase());
+    IDS.forEach(id=>{ const e=S.est[id]; if(e&&e.aberta){ e.estoque=undefined; e.pedido=0; } }); S.din=Math.max(S.din||0,200);
+    salvar(); location.reload(); return;
+  }
+  return reenviarFalencia();
 }
 async function reenviarFalencia(){
   if(S.falido&&!S.falenciaEnviada&&rankingAtivo()&&S.perfil&&S.perfil.id){
@@ -5197,7 +5219,7 @@ function desistirCorredor(){
 }
 // estoque parado (compra por impulso): sai aos poucos, pelo preço de custo
 setInterval(()=>{
-  const P=S&&S.parado; if(!P||!(P.v>0)||!document.body.classList.contains('jogando')) return;
+  const P=S&&S.parado; if(!P||!(P.v>0)||!document.body.classList.contains('jogando')||adegaPausada()) return;
   const x=Math.min(P.v,Math.max(1,Math.round(P.ini*0.06*100)/100)); P.v=Math.round((P.v-x)*100)/100; S.din+=x; S.total+=x;
   if(P.v<=0){ const min=Math.max(1,Math.round(((S.tempoJogo||0)-(P.desde||0))/60)); toastMissao(`📦 O estoque parado saiu: ${fmt(P.ini)} ficaram presos uns ${min} min, sem lucro nenhum.`); S.parado=null; }
   salvar(); atualizarHUD(true);
@@ -7763,6 +7785,28 @@ $('#btnFicar').onclick=()=>{$('#telaPrestigio').hidden=true;};
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ salvar(); sincronizar(); } else if(document.body.classList.contains('jogando')&&verificarOffline()) document.body.classList.remove('jogando'); });
 setInterval(salvar,5000);
 
+// ================= Só fatura com o jogo aberto e ativo =================
+// Regra da Adega do Edu: sem ganho offline. A adega para de vender quando a aba/app fica em segundo plano,
+// quando a janela perde o foco (outro programa na frente) e quando o jogador fica 3 min sem tocar em nada.
+const INATIVO_MS=3*60*1000;
+let pausaOculta=false, pausaManual=false, ultimoToque=performance.now();
+function adegaPausada(){ return pausaOculta||pausaManual||document.hidden; }
+function pausarAdega(motivo){
+  if(pausaManual||!S||!S.viuInicio||S.saiu||S.falido) return;
+  if(!document.body.classList.contains('jogando')&&!ENT.ativo) return;
+  pausaManual=true; salvar(); try{ sincronizar(true); }catch(e){}
+  $('#pausaTexto').textContent=(motivo==='inativo'?'Você ficou um tempo sem jogar, então a adega fechou as portas. ':'O jogo saiu da tela, então a adega fechou as portas. ')+'Ela só vende com o jogo aberto e com você jogando: enquanto estiver pausada, não recebe clientes e não fatura nada.';
+  $('#telaPausa').hidden=false;
+}
+function voltarDaPausa(){ pausaManual=false; ultimoToque=performance.now(); $('#telaPausa').hidden=true; relogio.getDelta(); }
+$('#btnPausaVoltar').addEventListener('click',voltarDaPausa);
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{ ultimoToque=performance.now(); },{passive:true,capture:true}));
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ pausaOculta=true; } else { pausaOculta=false; ultimoToque=performance.now(); relogio.getDelta(); } });
+addEventListener('pagehide',()=>{ pausaOculta=true; try{ salvar(); }catch(e){} });
+addEventListener('pageshow',()=>{ pausaOculta=document.hidden; });
+addEventListener('blur',()=>{ setTimeout(()=>{ if(!document.hasFocus()&&!document.hidden) pausarAdega('foco'); },1500); });
+setInterval(()=>{ if(!adegaPausada()&&performance.now()-ultimoToque>INATIVO_MS) pausarAdega('inativo'); },5000);
+
 // ================= Laço =================
 const relogio=new THREE.Clock();
 let proxCliente=1.0, tGerente=0, tSelos=0;
@@ -7796,9 +7840,9 @@ function atualizarEdu(dt){
 function laco(){
   requestAnimationFrame(laco);
   const dt=Math.min(relogio.getDelta(),0.05);
-  if(ENT.ativo){ atualizarEntrega(dt); renderer.render(cenaEnt,camEnt); return; }
+  if(ENT.ativo){ if(!adegaPausada()) atualizarEntrega(dt); renderer.render(cenaEnt,camEnt); return; }
   if(tempoPronto){ atualizarCeu(dt); tRel+=dt; if(tRel>0.5){ tRel=0; atualizarRelogio(); if(ruaPronta) atualizarVizinhos(); } if(ruaPronta) atualizarTransito(dt); atualizarArvore(dt); if(typeof balancarArvores==='function') balancarArvores(dt); if(grafPronto){ atualizarRealismo(dt); atualizarGuardaChuvas(dt); } }
-  if(document.body.classList.contains('jogando')){
+  if(document.body.classList.contains('jogando')&&!adegaPausada()){
     S.tempoJogo=(S.tempoJogo||0)+dt;
     proxCliente-=dt;
     if(proxCliente<=0){ if(clientes.length<18) novoCliente(); proxCliente=proximoCliente(); }
@@ -7842,9 +7886,9 @@ function renderPainelLeve(){
 }
 if(document.fonts&&document.fonts.load){ document.fonts.load('150px "Lilita One"').then(desenharPlaca).catch(()=>{}); }
 atualizarEstacoes(); atualizarMesas(); atualizarEquipe(); IDS.forEach(atualizarProdutos); atualizarHUD();
-if(S.pendente){ const p=S.pendente; if(p.fat>0){ S.din+=p.fat; S.total+=p.fat; } if(p.caixa>0) S.din+=p.caixa; S.pendente=null; }
+if(S.pendente){ const p=S.pendente; S.pendente=null; if(p.fat>0){ S.din+=p.fat; S.total+=p.fat; } if(p.caixa>0) S.din+=p.caixa; salvar(); }
 if(S.mes===undefined){ S.mes=mesAtual(); S.totalInicioMes=S.total; }
-if(S.falido){ $('#telaInicio').hidden=true; mostrarFalencia(); reenviarFalencia(); }
+if(S.falido){ $('#telaInicio').hidden=true; mostrarFalencia(); conferirReabertura(); }
 else if(!S.perfil){ mostrarCadastro(); }
 else if(S.saiu){ $('#telaInicio').hidden=true; mostrarSaiu(); }
 else if(!S.viuInicio){ $('#telaInicio').hidden=false; }
