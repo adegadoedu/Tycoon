@@ -1535,11 +1535,22 @@ const CMR_X0=-53.0, CMR_X1=-47.0, CMR_N=-48.25, CMR_S=-50.3, F_INI=-37.0;
 const BRZ=-20, BR_L=[-17.25,-19.05], BR_O=[-20.95,-22.75];
 // R. José Maria de Melo (desce da Felice para o bairro) e a esquina da Guilherme de Almeida com a Madre Teresa de Calcutá
 const JMM_X=-38.8, TER_X0=54.7, TER_X1=58.7, TER_X=56.7;
-// Guilherme de Almeida: curva que sai do fim da Felice e sobe até a BR (pontos de controle da curva)
-const GUI=[[52,9.8],[60.5,9.8],[63,-3],[66.5,-16.4]];
-function guiPt(t){ const u=1-t, a=u*u*u, b=3*u*u*t, c=3*u*t*t, d=t*t*t; return [a*GUI[0][0]+b*GUI[1][0]+c*GUI[2][0]+d*GUI[3][0], a*GUI[0][1]+b*GUI[1][1]+c*GUI[2][1]+d*GUI[3][1]]; }
+// Guilherme de Almeida: continua a Madre Teresa para cima e vira para o leste, paralela à BR (não sai na BR)
+const GUI_Z=-6.5, GUI_FIM=104;
+const bezPt=(P,t)=>{ const u=1-t, a=u*u*u, b=3*u*u*t, c=3*u*t*t, d=t*t*t; return [a*P[0][0]+b*P[1][0]+c*P[2][0]+d*P[3][0], a*P[0][1]+b*P[1][1]+c*P[2][1]+d*P[3][1]]; };
+// linha central como polilinha, percorrida por comprimento (t de 0 a 1)
+function polilinha(pts){ const L=[0]; for(let i=1;i<pts.length;i++) L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  const tot=L[L.length-1]; return {tot,pt:t=>{ const s=Math.max(0,Math.min(1,t))*tot; let i=1; while(i<L.length-1&&L[i]<s) i++; const f=(s-L[i-1])/((L[i]-L[i-1])||1); return [pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f, pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f]; }}; }
+const GUI_LINHA=polilinha((()=>{ const p=[[TER_X,11.8],[TER_X,1.0]], C=[[TER_X,1.0],[TER_X,GUI_Z+1.6],[TER_X+5,GUI_Z],[TER_X+10,GUI_Z]]; for(let i=1;i<=24;i++) p.push(bezPt(C,i/24)); p.push([GUI_FIM,GUI_Z]); return p; })());
+function guiPt(t){ return GUI_LINHA.pt(t); }
+const guiT=(z)=>{ let a=0,b=0.5; for(let k=0;k<30;k++){ const m=(a+b)/2; if(guiPt(m)[1]>z) a=m; else b=m; } return (a+b)/2; };   // t onde a Guilherme passa por esse z (no trecho que sobe)
+// alça do fim da Felice: sai da Felice e sobe até a Guilherme (mão única, sentido Guilherme)
+const T_ALCA=guiT(-1.5);
+const ALCA=(()=>{ const e=guiPt(T_ALCA); const E=[e[0]+1.0,e[1]]; return polilinha((()=>{ const C=[[41.5,10.3],[46,8.5],[55.5,2.0],E], p=[]; for(let i=0;i<=24;i++) p.push(bezPt(C,i/24)); return p; })()); })();
+function alcaLado(t,off){ const p=ALCA.pt(t), q=ALCA.pt(Math.min(1,t+0.01)), r=ALCA.pt(Math.max(0,t-0.01)), hx=q[0]-r[0], hz=q[1]-r[1], L=Math.hypot(hx,hz)||1; return [p[0]-hz/L*off, p[1]+hx/L*off]; }
+const CAL_N_FIM=43.4; let TRIANGULO_GUI=null;   // a calçada da Felice (lado da Adega) termina onde a alça começa
 function guiLado(t,off){ const p=guiPt(t), q=guiPt(Math.min(1,t+0.01)), r=guiPt(Math.max(0,t-0.01)), hx=q[0]-r[0], hz=q[1]-r[1], L=Math.hypot(hx,hz)||1; return [p[0]-hz/L*off, p[1]+hx/L*off]; }   // off>0: lado direito de quem sobe
-const calcada=malha(new THREE.BoxGeometry(RUA_FIM-F_INI,0.1,2.6),toon(0xD8D2C4),scene,(RUA_FIM+F_INI)/2,0.0,6.5,false); calcada.receiveShadow=true;
+const calcada=malha(new THREE.BoxGeometry(CAL_N_FIM-F_INI,0.1,2.6),toon(0xD8D2C4),scene,(CAL_N_FIM+F_INI)/2,0.0,6.5,false); calcada.receiveShadow=true;
 const rua=malha(new THREE.BoxGeometry(RUA_FIM-F_INI,0.05,4),toon(0x4A4E55),scene,(RUA_FIM+F_INI)/2,-0.01,9.8,false);
 const FAIXA_FELICE_X=1.6, FAIXA_MILTON_Z=15.0;   // faixas de pedestre: em frente à Adega e na Milton Martins Moura
 const FAIXA_POSTO_X=-32.6;   // faixa de pedestres em frente ao posto
@@ -1558,7 +1569,7 @@ for(let x=MILTON_X-1.25;x<MILTON_X+1.4;x+=0.55) malha(new THREE.BoxGeometry(0.3,
 malha(new THREE.BoxGeometry(200,0.05,7.4),rua.material,scene,10,-0.012,BRZ,false);
 [-0.1,0.1].forEach(d=>malha(new THREE.BoxGeometry(200,0.06,0.08),toon(0xF2C31B),scene,10,0.0,BRZ+d,false));
 for(let x=-88;x<=108;x+=3.2){ if(x>CMR_X0-1&&x<F_INI+0.5) continue; [BRZ-1.85,BRZ+1.85].forEach(z=>malha(new THREE.BoxGeometry(1.4,0.06,0.12),BRANCA,scene,x,0.0,z,false)); }
-[[-90,CMR_X0],[F_INI,63.6],[70.2,110]].forEach(([a,b])=>malha(new THREE.BoxGeometry(b-a,0.1,1.2),CAL,scene,(a+b)/2,0.0,-15.7,false).receiveShadow=true);   // calçada do lado do bairro
+[[-90,CMR_X0],[F_INI,110]].forEach(([a,b])=>malha(new THREE.BoxGeometry(b-a,0.1,1.2),CAL,scene,(a+b)/2,0.0,-15.7,false).receiveShadow=true);   // calçada do lado do bairro
 malha(new THREE.BoxGeometry(200,0.1,1.6),CAL,scene,10,0.0,BRZ-4.5,false);   // calçada do outro lado
 malha(new THREE.BoxGeometry(200,0.02,9),toon(0x6FB56A),scene,10,-0.015,BRZ-9.8,false);   // canteiro do outro lado da BR
 // Rua Carlos Marques Teixeira: sai da BR, passa pela boca da Felice e desce para o bairro
@@ -1585,17 +1596,31 @@ malha(new THREE.BoxGeometry(TER_X1-52,0.05,4),rua.material,scene,(52+TER_X1)/2,-
 for(let z=15;z<=78;z+=2.2) malha(new THREE.BoxGeometry(0.14,0.06,1.0),BRANCA,scene,TER_X,0.0,z,false);
 malha(new THREE.BoxGeometry(0.8,0.1,68),CAL,scene,TER_X0-0.4,0.0,14+34,false);
 malha(new THREE.BoxGeometry(1.2,0.1,68),CAL,scene,TER_X1+0.6,0.0,11.8+34,false);
-// Rua Guilherme de Almeida: a Felice faz a curva e sobe até a BR (fita de asfalto seguindo a curva)
-{ const N=40, pos=[], idx=[], tira=(off0,off1,y)=>{ const b=pos.length/3; for(let i=0;i<=N;i++){ const t=i/N, a=guiLado(t,off0), c=guiLado(t,off1); pos.push(a[0],y,a[1],c[0],y,c[1]); }
-    for(let i=0;i<N;i++){ const k=b+i*2; idx.push(k,k+2,k+1,k+1,k+2,k+3); } };
-  tira(-2,2,-0.009); const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setIndex(idx); geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,new THREE.MeshToonMaterial({color:0x4A4E55,gradientMap:degraus,side:THREE.DoubleSide})); m.receiveShadow=true; scene.add(m);
-  const pc=[], ic=[]; [[-2.0,-3.4],[2.0,3.0]].forEach(([o0,o1])=>{ for(let i=0;i<N;i++){ const t0=i/N*0.96, t1=(i+1)/N*0.96, a0=guiLado(t0,o0), c0=guiLado(t0,o1), a1=guiLado(t1,o0), c1=guiLado(t1,o1);
-      if(o0>0&&a0[0]<TER_X1+0.3) continue;   // do lado de fora da curva, a calçada começa depois da Teresa de Calcutá
-      const k=pc.length/3; pc.push(a0[0],0.05,a0[1],c0[0],0.05,c0[1],a1[0],0.05,a1[1],c1[0],0.05,c1[1]); ic.push(k,k+2,k+1,k+1,k+2,k+3); } });
-  const gc=new THREE.BufferGeometry(); gc.setAttribute('position',new THREE.Float32BufferAttribute(pc,3)); gc.setIndex(ic); gc.computeVertexNormals();
-  scene.add(new THREE.Mesh(gc,new THREE.MeshToonMaterial({color:0xD8D2C4,gradientMap:degraus,side:THREE.DoubleSide})));
-  for(let i=3;i<N-2;i+=2){ const p=guiPt(i/N), q=guiPt((i+0.6)/N), tr=malha(new THREE.BoxGeometry(Math.hypot(q[0]-p[0],q[1]-p[1]),0.06,0.16),BRANCA,scene,(p[0]+q[0])/2,0.0,(p[1]+q[1])/2,false); tr.rotation.y=-Math.atan2(q[1]-p[1],q[0]-p[0]); } }
+// Rua Guilherme de Almeida (paralela à BR) + alça e triângulo no fim da Felice
+{ const ASF=new THREE.MeshToonMaterial({color:0x4A4E55,gradientMap:degraus,side:THREE.DoubleSide}), CALM=new THREE.MeshToonMaterial({color:0xD8D2C4,gradientMap:degraus,side:THREE.DoubleSide});
+  const fita=(lado,off0,off1,y,t0,t1,N,mat,pula)=>{ const pos=[], idx=[]; let k=0;
+    for(let i=0;i<N;i++){ const ta=t0+(t1-t0)*i/N, tb=t0+(t1-t0)*(i+1)/N; if(pula&&pula(ta)) continue; const a0=lado(ta,off0), c0=lado(ta,off1), a1=lado(tb,off0), c1=lado(tb,off1);
+      pos.push(a0[0],y,a0[1],c0[0],y,c0[1],a1[0],y,a1[1],c1[0],y,c1[1]); idx.push(k,k+2,k+1,k+1,k+2,k+3); k+=4; }
+    const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m=new THREE.Mesh(geo,mat); m.receiveShadow=true; scene.add(m); return m; };
+  fita(guiLado,-2,2,-0.009,0,1,90,ASF);                                   // a Guilherme
+  fita(alcaLado,-1.65,1.65,-0.008,0,1,40,ASF);                            // a alça
+  fita(guiLado,2.0,3.2,0.05,0,1,90,CALM);                                 // calçada do lado de fora (REPUME / BR)
+  fita(guiLado,-2.0,-3.2,0.05,T_ALCA+0.01,1,80,CALM);                     // calçada do lado de dentro, depois da alça
+  const tAlcaCal=(()=>{ let t=0; while(t<1&&alcaLado(t,-2.2)[1]>7.6) t+=0.01; return t; })();
+  fita(alcaLado,-1.65,-2.9,0.05,tAlcaCal,1,36,CALM);                      // calçada da alça (lado da quadra)
+  // faixa tracejada no meio da Guilherme (fora do cruzamento)
+  for(let i=2;i<120;i+=2){ const t=i/120, p=guiPt(t), q=guiPt(t+0.5/GUI_LINHA.tot*1.0); if(p[1]>7.4) continue;
+    const tr=malha(new THREE.BoxGeometry(Math.hypot(q[0]-p[0],q[1]-p[1])||0.5,0.06,0.16),BRANCA,scene,(p[0]+q[0])/2,0.0,(p[1]+q[1])/2,false); tr.rotation.y=-Math.atan2(q[1]-p[1],q[0]-p[0]); }
+  // triângulo gramado entre a alça, a Felice e a Guilherme (com guia)
+  const bd=[]; for(let i=0;i<=60;i++){ const q=alcaLado(i/60,1.75); if(q[1]<7.75&&q[0]<TER_X0-0.05) bd.push(q); } bd.push([TER_X0-0.05,7.75]);
+  const cx=bd.reduce((s,q)=>s+q[0],0)/bd.length, cz=bd.reduce((s,q)=>s+q[1],0)/bd.length;
+  const forma=(enc,h,cor)=>{ const sh=new THREE.Shape(); bd.forEach((q,i)=>{ const x=cx+(q[0]-cx)*enc, z=cz+(q[1]-cz)*enc; i?sh.lineTo(x,-z):sh.moveTo(x,-z); });
+    const m=malha(new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false}),toon(cor),scene,0,0,0,false); m.rotation.x=-Math.PI/2; return m; };
+  forma(1,0.16,0xC9C2B0); forma(0.88,0.2,0x7FA35A);
+  TRIANGULO_GUI={x:cx,z:cz};
+}
+
 }
 
 // ---------- Loja ----------
@@ -4524,10 +4549,10 @@ const LINHAS_ONIBUS=[
   {cor:'verde',letreiro:'CIRCULAR 06',num:'881'},
   {cor:'vermelho',letreiro:'C4 S.JUDAS',num:'677'},
   {cor:'vermelho',letreiro:'CIRCULAR 04',num:'710'},
-  {cor:'emtu',letreiro:'834 C.LIMPO',num:'11536',emtu:true},
-  {cor:'emtu',letreiro:'834 S.MORITZ',num:'11541',emtu:true}
+  {cor:'emtu',letreiro:'834 C.LIMPO',num:'11.769',emtu:true},
+  {cor:'emtu',letreiro:'834 S.MORITZ',num:'11.793',emtu:true}
 ];
-const COR_ONIBUS={verde:{faixa:'#6DBE45',faixa2:'#3E8E2A',saia:'#6DBE45'},vermelho:{faixa:'#E2382B',faixa2:'#9A9A9A',saia:'#E2382B'},emtu:{faixa:'#3FA9E0',faixa2:'#1B3F8F',saia:'#1B3F8F'}};
+const COR_ONIBUS={verde:{faixa:'#6DBE45',faixa2:'#3E8E2A',saia:'#6DBE45'},vermelho:{faixa:'#E2382B',faixa2:'#9A9A9A',saia:'#E2382B'},emtu:{faixa:'#E53935',faixa2:'#1D3E9A',saia:'#C4C7CC',corpo:'#2C40A0'}};
 function ledTexto(c,txt,x,y,w,h,tam){
   c.fillStyle='#111'; c.fillRect(x,y,w,h);
   c.fillStyle='#FFB300'; c.font=`bold ${tam}px "Courier New", monospace`; c.textAlign='center'; c.textBaseline='middle';
@@ -4540,7 +4565,7 @@ function texLateralOnibus(l,frenteDireita){
     const X=x=>frenteDireita?x:1024-x;                       // x medido da traseira (0) para a frente (1024)
     const ret=(x0,y,x1,h,cor)=>{ c.fillStyle=cor; const a=X(x0),b=X(x1); c.fillRect(Math.min(a,b),y,Math.abs(b-a),h); };
     const poli=(pts,cor)=>{ c.fillStyle=cor; c.beginPath(); pts.forEach(([x,y],i)=>i?c.lineTo(X(x),y):c.moveTo(X(x),y)); c.closePath(); c.fill(); };
-    c.fillStyle='#F6F6F2'; c.fillRect(0,0,1024,256);
+    c.fillStyle=C.corpo||'#F6F6F2'; c.fillRect(0,0,1024,256);
     // faixa das janelas e colunas
     ret(30,44,1000,92,'#26323B');
     for(let x=140;x<900;x+=118) ret(x,44,x+10,92,'#B9C4CC');
@@ -4554,18 +4579,22 @@ function texLateralOnibus(l,frenteDireita){
       poli([[560,226],[620,256],[120,256],[60,238]],C.faixa);
       poli([[1000,170],[470,150],[430,160],[960,190]],C.faixa);
       poli([[980,186],[500,166],[470,172],[950,196]],C.faixa2);
-    } else if(l.cor==='emtu'){   // EMTU: branco, saia azul-escura e faixa azul-clara em diagonal
-      ret(0,200,1024,40,C.faixa2);
-      poli([[200,200],[620,150],[720,150],[560,200]],C.faixa);
-      c.fillStyle=C.faixa2; c.font='900 54px Nunito, Arial, sans-serif'; c.textAlign='center'; c.textBaseline='alphabetic'; c.fillText('EMTU',X(560),130);
-      c.font='900 40px Nunito, Arial, sans-serif'; c.fillText('834',X(780),182);
+    } else if(l.cor==='emtu'){   // EMTU / Intervias: azul, frente prata com faixas diagonais azul, branca e vermelha
+      poli([[1024,136],[1024,256],[560,256],[640,136]],C.saia);
+      poli([[640,136],[560,256],[588,256],[668,136]],C.faixa2);
+      poli([[668,136],[588,256],[610,256],[690,136]],'#FFFFFF');
+      poli([[690,136],[610,256],[648,256],[728,136]],C.faixa);
+      ret(890,136,960,200,'#1E2A31'); ret(924,136,927,200,'#B9C4CC');   // porta da frente por cima do prata
+      ret(0,212,70,44,C.saia);                                           // para-choque de trás
+      c.fillStyle=C.faixa2; c.textAlign='center'; c.textBaseline='alphabetic';
+      c.font='900 30px Nunito, Arial, sans-serif'; c.fillText('EMTU',X(805),180); c.font='italic 800 22px Nunito, Arial, sans-serif'; c.fillText('Intervias',X(805),206);
     } else {
       ret(0,206,190,50,C.saia); ret(840,214,1024,42,C.saia);
       poli([[150,232],[620,150],[700,150],[230,232]],C.faixa);
       poli([[240,232],[700,158],[740,158],[290,232]],C.faixa2);
     }
     // número
-    c.fillStyle='#1B1B1B'; c.font='bold 46px Nunito, Arial, sans-serif'; c.textAlign='center'; c.textBaseline='alphabetic';
+    c.fillStyle=l.emtu?'#FFFFFF':'#1B1B1B'; c.font='bold 46px Nunito, Arial, sans-serif'; c.textAlign='center'; c.textBaseline='alphabetic';
     c.fillText(l.num,X(300),192);
     // caixas das rodas
     c.fillStyle='#2A2A2A'; [170,830].forEach(x=>{ c.beginPath(); c.arc(X(x),256,62,Math.PI,0); c.fill(); });
@@ -4574,28 +4603,29 @@ function texLateralOnibus(l,frenteDireita){
 function texFrenteOnibus(l){
   const C=COR_ONIBUS[l.cor];
   return texCanvas(256,288,(c)=>{
-    c.fillStyle='#F6F6F2'; c.fillRect(0,0,256,288);
+    c.fillStyle=C.corpo||'#F6F6F2'; c.fillRect(0,0,256,288);
     ledTexto(c,l.letreiro,10,8,236,40,l.letreiro.length>10?27:30);
     c.fillStyle='#1E2A31'; c.fillRect(12,56,232,132);         // para-brisa
     c.fillStyle='#46596A'; c.fillRect(20,64,104,116); c.fillRect(132,64,104,116);
     c.fillStyle=C.saia; c.fillRect(0,222,256,66);              // para-choque colorido
     c.fillStyle='#FFFFFF'; [[40,212],[216,212]].forEach(([x,y])=>{ c.beginPath(); c.arc(x,y,13,0,Math.PI*2); c.fill(); });
-    c.fillStyle='#1B1B1B'; c.font='bold 26px Nunito, Arial, sans-serif'; c.textAlign='center'; c.fillText(l.num,128,212);
+    if(l.emtu){ c.fillStyle=C.faixa; c.beginPath(); c.moveTo(0,222); c.lineTo(70,222); c.lineTo(40,288); c.lineTo(0,288); c.fill(); }   // faixa vermelha no canto do para-choque
+    c.fillStyle=l.emtu?'#FFFFFF':'#1B1B1B'; c.font='bold 26px Nunito, Arial, sans-serif'; c.textAlign='center'; c.fillText(l.num,128,212);
   });
 }
 function texTrasOnibus(l){
   const C=COR_ONIBUS[l.cor];
   return texCanvas(256,288,(c)=>{
-    c.fillStyle='#F6F6F2'; c.fillRect(0,0,256,288);
+    c.fillStyle=C.corpo||'#F6F6F2'; c.fillRect(0,0,256,288);
     c.fillStyle='#26323B'; c.fillRect(24,30,208,110);
     c.fillStyle=C.saia; c.fillRect(0,230,256,58);
     c.fillStyle='#E53935'; c.fillRect(10,160,22,60); c.fillRect(224,160,22,60);
-    c.fillStyle='#1B1B1B'; c.font='bold 40px Nunito, Arial, sans-serif'; c.textAlign='center'; c.fillText(l.num,128,205);
+    c.fillStyle=l.emtu?'#FFFFFF':'#1B1B1B'; c.font='bold 40px Nunito, Arial, sans-serif'; c.textAlign='center'; c.fillText(l.num,128,205);
   });
 }
 function criarOnibus(l){
   const g=new THREE.Group(); g.visible=false; scene.add(g);
-  contorno(malha(geoArred(5.6,1.5,1.3,0.12),toon(0xF4F4F0),g,0,1.13,0),0.03);
+  contorno(malha(geoArred(5.6,1.5,1.3,0.12),toon(l.emtu?0x2C40A0:0xF4F4F0),g,0,1.13,0),0.03);
   const ladoA=malha(new THREE.PlaneGeometry(5.5,1.44),new THREE.MeshBasicMaterial({map:texLateralOnibus(l,true)}),g,0,1.12,0.657,false);
   const ladoB=malha(new THREE.PlaneGeometry(5.5,1.44),new THREE.MeshBasicMaterial({map:texLateralOnibus(l,false)}),g,0,1.12,-0.657,false); ladoB.rotation.y=Math.PI;
   const frente=malha(new THREE.PlaneGeometry(1.24,1.44),new THREE.MeshBasicMaterial({map:texFrenteOnibus(l)}),g,2.807,1.12,0,false); frente.rotation.y=Math.PI/2;
@@ -4659,9 +4689,12 @@ function rotaOnibusVolta(){ const x=TER_SOBE; return {i:0,pts:[V3(x,84),V3(x,FZ_
 function rotaOnibusCMT(){ const a=CMT_N, b=CMR_S, z=FZ_DESCE; const p=V3(b,PONTO3.z-2.22); p.parada=3;
   return {i:0,pts:curva(V3(F_X0+0.4,z),V3(a,z),V3(a,z-2.6),8).concat([V3(a,-13.8)],curva(V3(a,-13.8),V3(a,Z_BIF),V3(a-2.6,Z_BIF),8),[V3(b+2.6,Z_BIF)],curva(V3(b+2.6,Z_BIF),V3(b,Z_BIF),V3(b,-12.4),8),[p,V3(b,84)])}; }
 // alguém logo à frente do ônibus? (nos trechos de curva o ônibus anda pela rota e precisa esperar)
+// fim da Felice: passa pelo lado de baixo do triângulo, vira à esquerda no cruzamento e segue a Guilherme pela pista de fora
+function rotaOnibusGuilherme(){ const x=TER_SOBE, t0=guiT(7.4), p=[V3(TER_DESCE-2.6,FZ_SOBE)].concat(curva(V3(TER_DESCE-2.6,FZ_SOBE),V3(x,FZ_SOBE),V3(x,FZ_SOBE-2.4),9));
+  for(let i=0;i<=30;i++){ const q=guiLado(t0+(1-t0)*i/30,1.0); p.push(V3(q[0],q[1])); } return {i:0,pts:p}; }
 function frenteLivreOnibus(o){ const ry=o.g.rotation.y, fx=Math.cos(ry), fz=-Math.sin(ry), p=o.g.position;
   return !TRANSITO.some(v=>{ const dx=v.g.position.x-p.x, dz=v.g.position.z-p.z, f=dx*fx+dz*fz, l=Math.abs(dz*fx-dx*fz), vr=v.g.rotation.y, mesmo=Math.cos(vr)*fx-Math.sin(vr)*fz; return f>0.5&&f<6.5&&l<1.5&&mesmo>0.3; }); }   // só quem vai no mesmo sentido (quem cruza passa logo)
-function entradaOnibusLivre(f){ const e=f==='ida'?[[CMR_N,70],[CMR_N,58]]:[[TER_SOBE,70],[TER_SOBE,58]];
+function entradaOnibusLivre(f){ const e=f==='ida'?[[CMR_N,70],[CMR_N,58]]:[[GUI_FIM-6,GUI_Z-1],[GUI_FIM-18,GUI_Z-1]];
   return !TRANSITO.some(v=>e.some(([x,z])=>Math.hypot(v.g.position.x-x,v.g.position.z-z)<9)); }
 function ruaLivreParaOnibus(){ return FORN.estado==='ocioso'&&!FORN.fila.length&&(typeof VAN==='undefined'||(VAN.estado==='ocioso'&&!(PDR().liberado&&VAN.t<4))); }
 const POS_PONTO={1:()=>new THREE.Vector3(PONTO_X,2.4,PONTO_Z),2:()=>new THREE.Vector3(PONTO2.x,2.4,PONTO2.z),3:()=>new THREE.Vector3(PONTO3.x,2.4,PONTO3.z)};
@@ -4687,7 +4720,7 @@ function atualizarOnibus(dt){
     o.rodas.forEach(r=>r.rotation.y-=dt*o.vel*2.6);
     if(!segurarNaFaixa(o.g.position.x,o.g.position.z,o.dir,2.9)) o.g.position.x+=o.dir*o.vel*dt; if(o.dir<0){ o.g.position.z=FAIXAS_ONIBUS.volta.z+desvioZ(o.g.position.x,FAIXAS_ONIBUS.volta.z,o.g); rumoDesvio(o.g,o.g.position.x,FAIXAS_ONIBUS.volta.z,-1); }
     if(o.dir<0&&o.g.position.x<=F_X0+0.4){ o.rota=rotaOnibusCMT(); o.fase='sai'; o.rotaVel=5.5; return; }
-    if(o.dir>0&&o.g.position.x>=TER_DESCE-2.6){ o.rota=rotaOnibusTeresa(); o.fase='sai'; o.rotaVel=5.5; return; }
+    if(o.dir>0&&o.g.position.x>=TER_DESCE-2.6){ o.rota=rotaOnibusGuilherme(); o.fase='sai'; o.rotaVel=5.5; return; }   // pelo lado de baixo do triângulo, e segue a Guilherme
     if(o.dir<0&&!o.parou&&o.g.position.x<=PARADA_ONIBUS_X){ o.g.position.x=PARADA_ONIBUS_X; o.parou=true; pararOnibus(o,1); }
     if(o.dir>0&&!o.parou&&o.g.position.x>=PONTO2.x-2.22){ o.g.position.x=PONTO2.x-2.22; o.parou=true; pararOnibus(o,2); } });
   tOnibus-=dt;
@@ -4701,7 +4734,7 @@ function atualizarOnibus(dt){
   const emtu=parados.filter(o=>o.linha.emtu), circ=parados.filter(o=>!o.linha.emtu);   // o 834 vem em metade das vezes
   const f=pega(livres), F=FAIXAS_ONIBUS[f], o=pega((Math.random()<0.5&&emtu.length)||!circ.length?emtu:circ);
   o.ativo=true; o.faixa=f; o.dir=F.dir; o.vel=F.dir>0?rnd(3.6,4.4):rnd(6,7.2); o.parou=false; o.estado='andando'; o.espera=0;
-  o.rota=F.dir>0?rotaOnibusIda():rotaOnibusVolta(); o.fase=F.dir>0?'entra':'desce'; o.rotaVel=F.dir>0?6:6.5;
+  o.rota=F.dir>0?rotaOnibusIda():{i:0,pts:desceGuilherme()}; o.fase=F.dir>0?'entra':'desce'; o.rotaVel=F.dir>0?6:6.5;
   o.g.position.copy(o.rota.pts[0]); o.g.rotation.y=Math.PI/2*(F.dir>0?1:1); o.g.visible=true;
 }
 
@@ -8323,7 +8356,14 @@ function texPomba(w,h,menu){ return texCanvas(w,h,(c)=>{ c.fillStyle='#1C1C1E'; 
 [[-35.0,'🥟 Salgados','#D98A1E',7,22],[-33.2,'🐶 Ração','#3A6FB0',8,19],[-31.4,'🥬 Sacolão','#4F9A2E',7,20]].forEach(([x,nome,cor,abre,fecha])=>{
   const o={x,z:16.3,w:1.8,d:4.2,h:4.6,cor:0xC4C1B8,nome,fundo:cor,letra:'#FFFFFF',abre,fecha}; const g=lojaOutroLado(o);
   const jan=new THREE.MeshBasicMaterial({color:0xF4F4F2}); [-1,1].forEach(l=>malha(new THREE.PlaneGeometry(0.5,0.55),jan,g,0.35,3.55,l*(o.d/2+0.012),false).rotation.y=l<0?Math.PI:0);
-  bloco(o.w,0.12,0.14,toon(0x9E9A90),g,0,2.45,o.d/2+0.06); bloco(o.w*0.9,0.3,0.05,toon(parseInt(cor.slice(1),16)),g,0,2.25,o.d/2+0.1); });
+  bloco(o.w,0.12,0.14,toon(0x9E9A90),g,0,2.45,o.d/2+0.06); bloco(o.w*0.9,0.3,0.05,toon(parseInt(cor.slice(1),16)),g,0,2.25,o.d/2+0.1);
+  // toldo listrado na cor da loja: um na frente (Felice) e um nos fundos, sobre a porta que a câmera vê
+  const tx=texCanvas(256,64,(c,w,h)=>{ for(let i=0;i<8;i++){ c.fillStyle=i%2?'#FFFFFF':cor; c.fillRect(i*w/8,0,w/8,h); } });
+  const lona=new THREE.MeshLambertMaterial({map:tx,side:THREE.DoubleSide}), aba=texCanvas(256,32,(c,w,h)=>{ for(let i=0;i<8;i++){ c.fillStyle=i%2?'#FFFFFF':cor; c.fillRect(i*w/8,0,w/8,h); c.beginPath(); c.arc(i*w/8+w/16,h*0.75,w/16,0,Math.PI); c.fill(); } c.clearRect(0,h*0.75,0,0); });
+  [[1,2.62],[-1,2.15]].forEach(([l,y])=>{ const sup=new THREE.Group(); sup.position.set(0,y,l*(o.d/2+0.02)); g.add(sup);
+    const t=malha(new THREE.PlaneGeometry(o.w-0.04,0.95),lona,sup,0,-0.15,l*0.44,false); t.rotation.x=-Math.PI/2+l*0.36;
+    const a=malha(new THREE.PlaneGeometry(o.w-0.04,0.2),new THREE.MeshLambertMaterial({map:aba,side:THREE.DoubleSide,transparent:true}),sup,0,-0.4,l*0.88,false);
+    [-1,1].forEach(s=>bloco(0.03,0.03,0.9,toon(0x5B6066),sup,s*(o.w/2-0.05),-0.17,l*0.44)); }); });
 // Pizzaria Santo Forno: logo depois da Milton Martins Moura, literalmente na esquina, com a fachada virada
 // para a descida da Felice Del Paggio. A câmera vê a lateral, que tem o logo pintado.
 (function(){ const o={x:14.6,z:16.6,w:5,d:4,h:3.3,pintado:true,nome:'🍕 Pizzaria Santo Forno',abre:18,fecha:24};
@@ -8542,7 +8582,7 @@ function sairMotoboy(vg){ const v=vg.v; scene.remove(vg.p.g); segurar(vg.p,null)
   const x=vg.x, casa=Math.random()<0.85?pega(ENTREGAS_CASAS):null;
   let pts=[V3(x,Z_MOTO,0.3),V3(x+1.3,11.55,0.3,cedMoto(v,x)),V3(x+3.2,FZ_SOBE,0.6)];
   if(casa){ pts=pts.concat([V3(casa.sx-2.4,FZ_SOBE,0.7),V3(casa.sx-1.0,11.65,0.3),V3(casa.sx,Z_MOTO,0.2)]); v.aoChegar=()=>entregarPizza(v,casa); }
-  else pts.push(V3(F_X1,FZ_SOBE,1.0),...sobeGuilherme());
+  else pts.push(...sobeGuilherme());
   soltarNoTransito(v,pts,null); vg.v=null; vg.p=null; vg.estado='livre'; vg.esfria=rnd(6,14); }
 function posFila(i){ return new THREE.Vector3(14.25-0.62*i,0,13.72); }
 function atualizarMotoboys(dt){
@@ -8845,10 +8885,10 @@ function entraCMT(){ return [V3(-84,-17.25,1.4),V3(CMT_S-4.4,-17.25,0.8)].concat
 // vem pela BR e entra na Carlos M. Teixeira (a de verdade, a da academia)
 function entraCMR(){ return [V3(-84,-17.25,1.4),V3(CMR_S-4.4,-17.25,0.8)].concat(curva(V3(CMR_S-4.4,-17.25),V3(CMR_S,-17.25),V3(CMR_S,-12.9),9,0.42)); }
 // sobe a Felice até o fim, faz a curva da Guilherme de Almeida e entra na BR (à direita); e o contrário: desce da BR pela Guilherme
-function sobeGuilherme(){ const p=[]; for(let i=1;i<=14;i++){ const q=guiLado(i/14,1.0); p.push(V3(q[0],q[1],0.62)); } const e=p[p.length-1];
-  return p.concat(curva(e,V3(e.x+0.4,-17.25),V3(e.x+4.6,-17.25),8,0.5),[V3(100,-17.25,1.4)]); }
-function desceGuilherme(){ const p=[V3(100,-20.95,1.4),V3(72.5,-20.95,0.8)], q0=guiLado(1,-1.0); curva(V3(72.5,-20.95),V3(q0[0]+0.6,-20.95),V3(q0[0],q0[1]+0.4),9,0.42).forEach(v=>p.push(v));
-  for(let i=13;i>=1;i--){ const q=guiLado(i/14,-1.0); p.push(V3(q[0],q[1],0.75)); } p.push(V3(F_X1+0.5,FZ_DESCE,0.95)); return p; }
+function sobeGuilherme(){ const p=[V3(38.5,FZ_SOBE,0.9)]; for(let i=1;i<=14;i++){ const q=alcaLado(i/14,0); p.push(V3(q[0],q[1],0.6)); }
+  const n=30; for(let i=1;i<=n;i++){ const t=T_ALCA+(1-T_ALCA)*i/n, q=guiLado(t,1.0); p.push(V3(q[0],q[1],q[1]<GUI_Z+1.3?1.2:0.7)); } return p; }
+function desceGuilherme(){ const p=[], n=30, tD=guiT(5.6); for(let i=0;i<=n;i++){ const t=1-(1-tD)*i/n, q=guiLado(t,-1.0); p.push(V3(q[0],q[1],q[1]<GUI_Z-0.7?1.2:0.75)); }
+  const e=p[p.length-1]; curva(V3(e.x,e.z),V3(e.x,FZ_DESCE),V3(e.x-2.6,FZ_DESCE),8,0.42).forEach(v=>p.push(v)); p.push(V3(F_X1+0.5,FZ_DESCE,0.95)); return p; }
 const TRANSITO=[];
 // alguém nesta área andando nesta direção? (para dar a preferência)
 const vemAlguem=(x0,x1,z0,z1)=>TRANSITO.some(o=>{ const p=o.g.position; return p.x>=x0&&p.x<=x1&&p.z>=z0&&p.z<=z1; })||especiais().some(g=>g.position.x>=x0&&g.position.x<=x1&&g.position.z>=z0&&g.position.z<=z1);
@@ -8893,9 +8933,9 @@ function sortearRota(){ if(Math.random()<0.18){ const rp=rotaPosto(Math.random()
     if(q<0.34) return {pts:R.brLeste(pega(BR_L)),felice:false,br:true};
     if(q<0.68) return {pts:R.brOeste(pega(BR_O)),felice:false,br:true};
     const c=Math.random()<0.5; return {pts:q<0.84?R.brSul(c?CMR_N:CMT_N):(c?R.brNorteC():R.brNorte()),felice:false,br:true,caminhao:false}; }
-  if(r<0.62){ const p=R.brParaFelice(), vira=Math.random()<0.25; return {pts:vira?p.concat(R.subirParaMilton()):p.concat(R.subir(F_X1),sobeGuilherme()),felice:true,manobra:vira?'V':'S'}; }
+  if(r<0.62){ const p=R.brParaFelice(), vira=Math.random()<0.25; return {pts:vira?p.concat(R.subirParaMilton()):p.concat(sobeGuilherme()),felice:true,manobra:vira?'V':'S'}; }
   if(r<0.86){ const p=desceGuilherme(), vira=Math.random()<0.2; return {pts:vira?p.concat(R.descerParaMilton()):p.concat(R.feliceParaBR()),felice:true,manobra:vira?'VE':'D'}; }
-  const p=R.miltonSai(); return {pts:Math.random()<0.5?p.concat(R.miltonDireita(),R.subir(F_X1),sobeGuilherme()):p.concat(R.miltonEsquerda(),R.feliceParaBR()),felice:true,manobra:'VM'}; }
+  const p=R.miltonSai(); return {pts:Math.random()<0.5?p.concat(R.miltonDireita(),sobeGuilherme()):p.concat(R.miltonEsquerda(),R.feliceParaBR()),felice:true,manobra:'VM'}; }
 // veículos da loja (caminhão, van, ônibus, carro do Edu) também são obstáculos
 function especiais(){ const l=[]; if(typeof caminhao!=='undefined'&&caminhao.visible&&FORN.estado!=='parado') l.push(caminhao); if(typeof vanPdr!=='undefined'&&vanPdr.visible&&!['parado','aguardando'].includes(VAN.estado)) l.push(vanPdr);
   if(typeof carroEdu!=='undefined'&&carroEdu.visible&&['partindo','chegando','saindoBR'].includes(atacFase)) l.push(carroEdu); FROTA_ONIBUS.forEach(o=>{ if(o.ativo&&o.estado!=='parado') l.push(o.g); }); return l; }
@@ -9028,8 +9068,8 @@ function atualizarTransito(dt){
   for(let i=PEDESTRES.length-1;i>=0;i--){ const p=PEDESTRES[i]; if(moverPed(p,dt)){ scene.remove(p.g); PEDESTRES.splice(i,1); } }
   tPed-=dt;
   if(tPed<=0){ tPed=rnd(4,8)/Math.max(0.3,mov);
-    if(PEDESTRES.length<6){ const d=Math.random()<0.5?1:-1, z=6.85+rnd(-0.05,0.05), g=pessoa(); g.position.set(d>0?-36.5:RUA_FIM,0,d>0?-15.6:z); scene.add(g);
-      let pts=[new THREE.Vector3(-36.5,0,z),new THREE.Vector3(PONTO_X-2.0,0,z),new THREE.Vector3(PONTO_X-1.6,0,6.25),new THREE.Vector3(PONTO_X+1.7,0,6.25),new THREE.Vector3(PONTO_X+2.1,0,z),new THREE.Vector3(RUA_FIM,0,z)];
+    if(PEDESTRES.length<6){ const d=Math.random()<0.5?1:-1, z=6.85+rnd(-0.05,0.05), g=pessoa(); g.position.set(d>0?-36.5:CAL_N_FIM-0.4,0,d>0?-15.6:z); scene.add(g);
+      let pts=[new THREE.Vector3(-36.5,0,z),new THREE.Vector3(PONTO_X-2.0,0,z),new THREE.Vector3(PONTO_X-1.6,0,6.25),new THREE.Vector3(PONTO_X+1.7,0,6.25),new THREE.Vector3(PONTO_X+2.1,0,z),new THREE.Vector3(CAL_N_FIM-0.4,0,z)];
       if(d<0) pts=[new THREE.Vector3(PONTO_X+2.1,0,z),new THREE.Vector3(PONTO_X+1.7,0,6.25),new THREE.Vector3(PONTO_X-1.6,0,6.25),new THREE.Vector3(PONTO_X-2.0,0,z),new THREE.Vector3(-36.5,0,z),new THREE.Vector3(-36.5,0,-15.6),new THREE.Vector3(-35.5,0,-15.7),new THREE.Vector3(40,0,-15.7)];
       let esperas=null;
       if(Math.random()<0.4){   // atravessa pela faixa da Felice e segue pela calçada de lá, cruzando a Milton pela outra faixa
@@ -9052,7 +9092,7 @@ function caminhaoBR(){ const g=new THREE.Group(), rodas=[], cor=pega([0xE8433A,0
     c.strokeStyle='#fff'; c.lineWidth=5; c.stroke(); c.fillStyle='#fff'; c.font='900 38px Nunito, sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('PARE',64,66); });
   malha(new THREE.PlaneGeometry(0.62,0.62),new THREE.MeshBasicMaterial({map:t,transparent:true}),scene,MM_SAI+1.55,2.05,MM_BOCA+0.25,false); })();
 // casas no alto da rua (para o trânsito sumir longe, e não no meio do nada)
-setTimeout(()=>{ [[45.4,2.0,'palmeira'],[48.2,3.2,'copa'],[50.8,1.6,'palmeira']].forEach(([x,z,t])=>{ try{ arvore(x,z,1.0,t); }catch(e){} }); },0);   // palmeiras no fim da Felice
+setTimeout(()=>{ [[45.4,2.0,'palmeira'],[48.2,3.2,'copa'],[50.8,1.6,'palmeira'],[TRIANGULO_GUI.x+0.6,TRIANGULO_GUI.z+0.5,'palmeira']].forEach(([x,z,t])=>{ try{ arvore(x,z,1.0,t); }catch(e){} }); },0);   // palmeiras no fim da Felice
 // ================= Prédios do bairro (nomes genéricos) =================
 // Academia na esquina da BR com a Carlos Marques Teixeira; a loja de luminárias de vidro mais acima; e a escola no fim da rua, do lado de baixo.
 const PRED={gente:[],acad:{},esc:{},loja:{},tA:1,tE:1,tL:4,noite:null};
@@ -9087,7 +9127,7 @@ placaRua('R. José Maria de Melo',F_INI+0.4,-14.4,Math.PI/2);
 placaRua('R. Carlos M. Teixeira',CMR_X1+0.4,-14.0,Math.PI/2);
 placaRua('R. Carlos M. Teixeira',CMR_X0-0.6,-14.6,Math.PI/2);
 placaRua('R. Me. Teresa de Calcutá',TER_X0-0.4,13.4,Math.PI/2);
-placaRua('R. Guilherme de Almeida',62.2,-14.8,0);
+placaRua('R. Guilherme de Almeida',64.5,-9.6,0);
 (function(){ const A=PRED.acad, W=9, D=5, H=4.6, g=new THREE.Group(); g.position.set(ACAD_CAL_X-3.3,0,-9.4); g.rotation.y=Math.PI/2; scene.add(g); A.g=g;
   const fundo=terreoAberto(g,W,D,0x3A3F45,0xEDE8DF); A.fundo=fundo; A.fundoDia=fundo.material; A.fundoNoite=new THREE.MeshBasicMaterial({color:0xFFF8E6});
   bloco(W,H-2.3,D,toon(0x3A3F45),g,0,2.3+(H-2.3)/2,0,0.04,0.025);
@@ -9274,6 +9314,119 @@ PRED.corrG=predioSegservi({x:ACAD_CAL_X-3.1,z:7.4,portaL:1.9,alvo:'segservi',let
   [[-2.6,0xE8433A],[-1.6,0x2F8FD8],[-0.6,0x1A1A1A]].forEach(([x,c])=>{ bloco(0.6,0.7,0.04,toon(c),g,x,1.75,-D/2+0.2,0.01,0.01); });
   Lj.porta=naLocal(g,Lj.portaL,D/2-0.5); Lj.fora=naLocal(g,Lj.portaL,D/2+0.9);
 })();
+// ---------- Pelada na quadra society: só em alguns horários do relógio do jogo ----------
+// Seg a sex: 19h às 22h30 (e uma turminha batendo bola das 16h às 17h). Sábado: 9h às 12h e 16h às 21h. Domingo e feriado: 8h30 às 12h30.
+// Meia hora antes de cada pelada chegam uns 3 para aquecer. No resto do tempo a quadra fica vazia.
+const QUADRA={g:null,W:15.6,D:10,jog:[],bola:null,b:{x:0,z:0,y:0.2,vx:0,vz:0,vy:0,dono:null,parada:0},modo:'init',fase:'',placar:[0,0],chavePlacar:'',acesa:null,tg:0,ultimo:null,gol:null};
+const QD_SEMANA=[[19,22.5]], QD_SAB=[[9,12],[16,21]], QD_DOM=[[8.5,12.5]], QD_RACHAO=[[16,17]];
+function horariosQuadra(){ const ds=dsBairro(), fer=!TESTE_BAIRRO&&feriado(diaAgora()); return ds===6||fer?QD_DOM:ds===5?QD_SAB:QD_SEMANA; }
+function modoQuadra(h){ const hs=horariosQuadra(); for(const [a,b] of hs){ if(h>=a&&h<b) return 'jogo'; if(h>=a-0.5&&h<a) return 'treino'; }
+  if(hs===QD_SEMANA) for(const [a,b] of QD_RACHAO) if(h>=a&&h<b) return 'treino';
+  return 'vazia'; }
+const fmtHQ=h=>Math.floor(h)+'h'+(h%1?String(Math.round(h%1*60)).padStart(2,'0'):'');
+function desenharPlacarQ(){ const Q=QUADRA, c=Q.placarCv.getContext('2d'), w=Q.placarCv.width, h=Q.placarCv.height;
+  c.fillStyle='#14181C'; c.fillRect(0,0,w,h); c.strokeStyle='#5B6066'; c.lineWidth=8; c.strokeRect(4,4,w-8,h-8);
+  c.textAlign='center'; c.textBaseline='middle';
+  if(Q.modo==='jogo'){ c.fillStyle='#F2C31B'; c.font='900 30px Nunito, sans-serif'; c.fillText('PELADA',w/2,30);
+    [[0xE8433A,w*0.17],[0x2F8FD8,w*0.83]].forEach(([cor,x])=>{ c.fillStyle='#'+cor.toString(16).padStart(6,'0'); c.fillRect(x-26,58,52,52); });
+    c.fillStyle='#FFFFFF'; c.font='900 70px Nunito, sans-serif'; c.fillText(Q.placar[0]+' x '+Q.placar[1],w/2,90); }
+  else { const hs=horariosQuadra(); c.fillStyle='#F2C31B'; c.font='900 30px Nunito, sans-serif'; c.fillText('PELADA HOJE',w/2,34);
+    c.fillStyle='#FFFFFF'; c.font='800 '+(hs.length>1?30:40)+'px Nunito, sans-serif'; c.fillText(hs.map(([a,b])=>fmtHQ(a)+' às '+fmtHQ(b)).join(' · '),w/2,88); }
+  Q.placarTex.needsUpdate=true; }
+// formação no sentido do ataque (o time 0 ataca o gol da direita, +x)
+const QD_FORM=[[-6.9,0],[-4.2,0],[-1.4,-2.5],[-1.4,2.5],[2.0,0]], QD_TREINO=[[2.6,-2.0],[2.6,2.0],[4.4,0]], QD_PORTAO=[6.4,4.3];
+const QD_LX=7.3, QD_LZ=4.55, QD_BR=0.2;
+function qdBase(j){ const Q=QUADRA, d=j.lado?-1:1, f=Q.modo==='treino'?QD_TREINO[j.k]:QD_FORM[j.i]; return [f[0]*d,f[1]]; }
+function trocarModoQuadra(novo,inicio){ const Q=QUADRA, B=Q.b, velho=Q.modo; Q.modo=novo; Q.gol=null; if(Q.golSpr) Q.golSpr.visible=false;
+  const entra=(j,lado,k)=>{ j.lado=lado; j.k=k; j.festa=0; if(!j.ativo){ j.ativo=true; j.p.visible=true; j.vx=j.vz=0;
+      if(inicio){ const b=qdBase(j); j.x=b[0]+rnd(-0.6,0.6); j.z=b[1]+rnd(-0.6,0.6); j.estado='campo'; } else { j.x=QD_PORTAO[0]+rnd(-0.3,0.3); j.z=QD_PORTAO[1]; j.estado='entra'; } } else j.estado='campo'; };
+  if(novo==='vazia'){ Q.jog.forEach(j=>{ if(j.ativo){ if(inicio){ j.ativo=false; j.p.visible=false; } else j.estado='sai'; } }); Q.bola.visible=false; B.dono=null; Q.fase=''; }
+  else if(novo==='treino'){ const T=[Q.jog[1],Q.jog[7],Q.jog[3]]; Q.jog.forEach(j=>{ if(j.ativo&&!T.includes(j)) j.estado='sai'; }); T.forEach((j,k)=>entra(j,1,k));
+    Q.fase='treino'; if(!Q.bola.visible||velho==='jogo'){ Q.bola.visible=true; Object.assign(B,{x:-3,z:0,y:QD_BR,vx:0,vz:0,vy:0,dono:null}); } }
+  else { Q.placar=[0,0]; Q.jog.forEach(j=>entra(j,j.t,0)); Q.bola.visible=true; Object.assign(B,{x:0,z:0,y:QD_BR,vx:0,vz:0,vy:0,dono:null});
+    Q.fase=inicio?'jogo':'entrando'; Q.tg=inicio?0:9; if(inicio) saidaQuadra(Math.random()<0.5?0:1); }
+  Q.chavePlacar=''; }
+function saidaQuadra(lado){ const Q=QUADRA, B=Q.b, a=Q.jog[lado*5+4]; Object.assign(B,{x:0,z:0,y:QD_BR,vx:0,vz:0,vy:0,dono:a}); a.x=lado?0.35:-0.35; a.z=0; a.dec=rnd(0.4,0.9); Q.fase='jogo'; }
+function chutarQ(j,tx,tz,vel,vy){ const B=QUADRA.b, dx=tx-B.x, dz=tz-B.z, d=Math.hypot(dx,dz)||1; B.vx=dx/d*vel; B.vz=dz/d*vel; B.vy=vy||0; B.dono=null; j.cd=0.45; j.chute=0.25; QUADRA.ultimo=j; }
+function decidirQ(j){ const Q=QUADRA, B=Q.b, d=j.lado?-1:1, gx=d*QD_LX, dist=Math.hypot(gx-j.x,j.z), comp=Q.jog.filter(o=>o.ativo&&o!==j&&o.lado===j.lado&&o.estado==='campo');
+  if(j.i===0&&Q.modo==='jogo'){ const alvo=pega(comp.filter(o=>o.i>0)); if(alvo){ chutarQ(j,alvo.x+alvo.vx*0.5,alvo.z+alvo.vz*0.5,rnd(8,10),rnd(1.5,3.2)); return; } }
+  if(dist<5.4&&Math.random()<0.5){ chutarQ(j,gx+d*0.3,rnd(-1.4,1.4),rnd(8.5,11),Math.random()<0.5?rnd(0.5,2.4):0); return; }
+  const frente=comp.filter(o=>o.i!==0&&(o.x-j.x)*d>-1.5);
+  if((frente.length||comp.length)&&Math.random()<0.72){ const o=pega(frente.length?frente:comp), px=o.x+o.vx*0.4, pz=o.z+o.vz*0.4, dd=Math.hypot(px-B.x,pz-B.z);
+    chutarQ(j,px,pz,Math.min(9.5,Math.max(4.5,dd*1.3+2.6)),dd>6&&Math.random()<0.4?2.6:0); return; }
+  j.dec=rnd(0.5,1.1); }
+function atualizarQuadra(dt,h,noite){
+  const Q=QUADRA; if(!Q.g) return;
+  const m=modoQuadra(h); if(m!==Q.modo) trocarModoQuadra(m,Q.modo==='init');
+  const acesa=Q.modo!=='vazia'&&(noite||h>=17.6);
+  if(acesa!==Q.acesa){ Q.acesa=acesa; Q.lamp.color.setHex(acesa?0xFFF6D0:0x8F9290); Q.brilho.visible=acesa; }
+  const ch=Q.modo+'|'+Q.placar+'|'+(Q.modo==='jogo'?'':horariosQuadra().join());
+  if(ch!==Q.chavePlacar){ Q.chavePlacar=ch; desenharPlacarQ(); }
+  if(Q.golSpr.visible){ Q.golT+=dt; const k=Q.golT; Q.golSpr.scale.set(3.2*Math.min(1,k*4),1.25*Math.min(1,k*4),1); Q.golSpr.position.y=2.6+k*0.35; Q.golSpr.material.opacity=k<1.6?1:Math.max(0,1-(k-1.6)/0.6); if(k>2.2) Q.golSpr.visible=false; }
+  const ativos=Q.jog.filter(j=>j.ativo); if(!ativos.length) return;
+  const B=Q.b; dt=Math.min(dt,0.05);
+  // fases do jogo
+  if(Q.fase==='entrando'){ Q.tg-=dt; if(Q.tg<=0||ativos.every(j=>j.estado==='campo'&&Math.hypot(...qdBase(j).map((v,n)=>v-(n?j.z:j.x)))<0.6)) saidaQuadra(Math.random()<0.5?0:1); }
+  if(Q.fase==='gol'){ Q.tg-=dt; if(Q.tg<1&&B.dono==null&&Q.bola.visible&&Math.abs(B.x)>6){ Object.assign(B,{x:0,z:0,y:QD_BR,vx:0,vz:0,vy:0}); } if(Q.tg<=0){ ativos.forEach(j=>j.festa=0); saidaQuadra(Q.gol.lado?0:1); Q.gol=null; } }
+  const jogando=Q.fase==='jogo'||Q.fase==='treino';
+  // quem corre atrás da bola: o mais perto de cada time (o goleiro só sai na área dele)
+  const cacador=[null,null];
+  if(jogando&&!B.dono){ [0,1].forEach(l=>{ let md=1e9; ativos.forEach(j=>{ if(j.lado!==l||j.estado!=='campo'||(j.i===0&&Q.modo==='jogo')) return; const d=Math.hypot(j.x-B.x,j.z-B.z); if(d<md){ md=d; cacador[l]=j; } }); }); }
+  else if(jogando&&B.dono){ const l=1-B.dono.lado; let md=1e9; ativos.forEach(j=>{ if(j.lado!==l||j.estado!=='campo'||j.i===0) return; const d=Math.hypot(j.x-B.x,j.z-B.z); if(d<md){ md=d; cacador[l]=j; } }); }
+  ativos.forEach(j=>{
+    const d=j.lado?-1:1; let tx, tz, vm=2.0;
+    if(j.estado==='sai'){ tx=QD_PORTAO[0]; tz=QD_PORTAO[1]; vm=1.6; if(Math.hypot(tx-j.x,tz-j.z)<0.35){ j.ativo=false; j.p.visible=false; if(B.dono===j) B.dono=null; return; } }
+    else if(j.estado==='entra'){ [tx,tz]=qdBase(j); vm=2.2; if(Math.hypot(tx-j.x,tz-j.z)<0.5) j.estado='campo'; }
+    else if(Q.fase==='gol'){ const g=Q.gol;
+      if(j===g.autor){ tx=g.lado?-5.6:5.6; tz=j.z>0?3.6:-3.6; vm=2.6; }
+      else if(j.lado===g.lado&&j.i>0){ tx=g.autor.x-d*0.7; tz=g.autor.z+(j.i-2)*0.45; vm=2.4; }
+      else { [tx,tz]=qdBase(j); vm=1.2; } }
+    else if(Q.fase==='entrando'){ [tx,tz]=qdBase(j); vm=2.0; }
+    else if(B.dono===j){ const gx=d*QD_LX; tx=j.x+d*2; tz=j.z+(0-j.z)*0.3+Math.sin(performance.now()/500+j.i)*0.8; if(Math.abs(gx-j.x)<2){ tx=gx; tz=0; } vm=2.1;
+      j.dec-=dt; if(j.dec<=0) decidirQ(j); }
+    else if(j.i===0&&Q.modo==='jogo'){ const gx=-d*QD_LX; tx=gx+d*0.45; tz=Math.max(-0.95,Math.min(0.95,B.z*0.5)); vm=2.4;
+      if(!B.dono&&Math.abs(B.x-gx)<2.6&&Math.abs(B.z)<2.4&&Math.hypot(B.vx,B.vz)<5){ tx=B.x; tz=B.z; vm=2.8; } }
+    else if(cacador[j.lado]===j){ tx=B.x+B.vx*0.25; tz=B.z+B.vz*0.25; vm=B.dono?2.6:3.0; }
+    else { const [bx,bz]=qdBase(j); tx=Math.max(-6.4,Math.min(6.4,bx+B.x*0.5)); tz=bz+(B.z-bz)*0.3; vm=1.9; if(Q.modo==='treino'){ tx=bx; tz=bz; } }
+    let dx=tx-j.x, dz=tz-j.z; const dist=Math.hypot(dx,dz), alvo=Math.min(vm,dist*2.2);
+    let wx=dist>1e-3?dx/dist*alvo:0, wz=dist>1e-3?dz/dist*alvo:0;
+    ativos.forEach(o=>{ if(o===j) return; const ox=j.x-o.x, oz=j.z-o.z, od=Math.hypot(ox,oz); if(od<0.55&&od>1e-3){ wx+=ox/od*(0.55-od)*4; wz+=oz/od*(0.55-od)*4; } });
+    const k=Math.min(1,dt*7); j.vx+=(wx-j.vx)*k; j.vz+=(wz-j.vz)*k;
+    j.x=Math.max(-7.55,Math.min(7.55,j.x+j.vx*dt)); j.z=Math.max(-4.7,Math.min(4.7,j.z+j.vz*dt)); if(j.estado!=='campo') j.z=Math.min(j.z,4.5);
+    j.cd=Math.max(0,(j.cd||0)-dt);
+  });
+  // bola
+  if(Q.bola.visible){
+    if(B.dono&&B.dono.ativo){ const j=B.dono, s=Math.hypot(j.vx,j.vz), fx=s>0.2?j.vx/s:Math.sin(j.p.rotation.y), fz=s>0.2?j.vz/s:Math.cos(j.p.rotation.y);
+      const nx=j.x+fx*0.34, nz=j.z+fz*0.34; B.vx=(nx-B.x)/Math.max(dt,1e-3); B.vz=(nz-B.z)/Math.max(dt,1e-3); B.x=nx; B.z=nz; B.y=QD_BR; B.vy=0;
+      if(Q.fase==='jogo') ativos.forEach(o=>{ if(B.dono!==j||o.lado===j.lado||o.estado!=='campo') return; if(Math.hypot(o.x-B.x,o.z-B.z)<0.45&&Math.random()<dt*1.6){ const a=rnd(0,6.28); B.dono=null; B.vx=Math.cos(a)*2.4+o.vx; B.vz=Math.sin(a)*2.4+o.vz; j.cd=0.7; } }); }
+    else { B.dono=null;
+      B.vy-=9.8*dt; B.y+=B.vy*dt; if(B.y<QD_BR){ B.y=QD_BR; B.vy=B.vy<-1.2?-B.vy*0.45:0; }
+      const fr=B.y>QD_BR+0.02?0.1:1.1; B.vx*=Math.max(0,1-fr*dt); B.vz*=Math.max(0,1-fr*dt);
+      B.x+=B.vx*dt; B.z+=B.vz*dt;
+      const boca=Math.abs(B.z)<1.0&&B.y<1.55;
+      if(Math.abs(B.x)>QD_LX&&boca){ // entrou no gol
+        if(Math.abs(B.x)>7.6){ B.x=Math.sign(B.x)*7.6; B.vx*=-0.15; B.vz*=0.3; }
+        if(Q.fase==='jogo'&&Math.abs(B.x)>QD_LX+0.15){ const lado=B.x>0?0:1; Q.placar[lado]++; const a=Q.ultimo&&Q.ultimo.lado===lado&&Q.ultimo.ativo?Q.ultimo:Q.jog[lado*5+4];
+          Q.gol={lado,autor:a}; a.festa=3.4; Q.fase='gol'; Q.tg=4.2; Q.golT=0; Q.golSpr.position.set(B.x>0?5.2:-5.2,2.6,0); Q.golSpr.material.opacity=1; Q.golSpr.visible=true; Q.chavePlacar=''; } }
+      else { if(Math.abs(B.x)>7.55){ B.x=Math.sign(B.x)*7.55; B.vx=-B.vx*0.55; } if(Math.abs(B.z)>4.72){ B.z=Math.sign(B.z)*4.72; B.vz=-B.vz*0.55; } }
+      if(jogando&&B.y<0.6){ const sp=Math.hypot(B.vx,B.vz);
+        for(const j of ativos){ if(j.cd>0||j.estado!=='campo') continue; if(Math.hypot(j.x-B.x,j.z-B.z)>(j.i===0&&Q.modo==='jogo'?0.6:0.36)) continue;
+          if(j.i===0&&Q.modo==='jogo'&&sp>6&&Math.random()<0.68){ B.vx=-B.vx*0.35+rnd(-2,2); B.vz=rnd(-3,3); B.vy=rnd(0.5,2); j.cd=0.6; j.chute=0.2; break; }   // espalmou
+          if(sp>6.5&&j.i>0&&Math.random()<0.6){ j.cd=0.35; continue; }   // não dominou
+          B.dono=j; j.dec=j.i===0&&Q.modo==='jogo'?rnd(0.9,1.6):rnd(0.35,1.1); break; } }
+      if(B.dono==null&&Q.fase==='treino'&&Math.abs(B.x)>QD_LX+0.1&&Math.hypot(B.vx,B.vz)<0.3){ Object.assign(B,{x:6.9*Math.sign(B.x),vx:-Math.sign(B.x)*1.2,vz:rnd(-0.5,0.5)}); } }
+    Q.bola.position.set(B.x,B.y,B.z); Q.bola.rotation.z-=B.vx*dt/QD_BR; Q.bola.rotation.x+=B.vz*dt/QD_BR; }
+  // bonecos: corrida, chute e comemoração
+  ativos.forEach(j=>{ const u=j.u, p=j.p, s=Math.hypot(j.vx,j.vz); p.position.x=j.x; p.position.z=j.z;
+    let ang=s>0.25?Math.atan2(j.vx,j.vz):Math.atan2(B.x-j.x,B.z-j.z), dif=ang-p.rotation.y; while(dif>Math.PI) dif-=Math.PI*2; while(dif<-Math.PI) dif+=Math.PI*2; p.rotation.y+=dif*Math.min(1,dt*9);
+    j.fase+=dt*(3+s*3.4); const a=Math.min(1,s/2.2), sn=Math.sin(j.fase);
+    u.pE.rotation.x=sn*0.9*a; u.pD.rotation.x=-sn*0.9*a; u.bE.rotation.x=-sn*0.75*a; u.bD.rotation.x=sn*0.75*a; u.corpo.position.y=Math.abs(sn)*0.07*a;
+    if(j.chute>0){ j.chute-=dt; u.pD.rotation.x=-1.25*Math.sin(Math.PI*(1-Math.max(0,j.chute)/0.25)); }
+    if(j.festa>0){ j.festa-=dt; u.bE.rotation.z=-2.6; u.bD.rotation.z=2.6; u.bE.rotation.x=u.bD.rotation.x=0; u.corpo.position.y=Math.abs(Math.sin(performance.now()/160))*0.16; }
+    else if(j.i===0&&Q.modo==='jogo'){ u.bE.rotation.z=-0.55; u.bD.rotation.z=0.55; }
+    else { u.bE.rotation.z=-0.14; u.bD.rotation.z=0.14; } });
+}
 // ---------- Quadra society (grama sintética, alambrado, refletores), ao lado do terreno ----------
 (function(){ const Lj=PRED.loja, W=15.6, D=10, X=29.6, Z=-1.6, g=new THREE.Group(); g.position.set(X,0,Z); scene.add(g);
   const tg=texCanvas(512,320,(c,w,h)=>{ for(let i=0;i<10;i++){ c.fillStyle=i%2?'#3E9B4A':'#46A853'; c.fillRect(i*w/10,0,w/10,h); }
@@ -9288,13 +9441,25 @@ PRED.corrG=predioSegservi({x:ACAD_CAL_X-3.1,z:7.4,portaL:1.9,alvo:'segservi',let
     const r=malha(new THREE.PlaneGeometry(L,HR),REDE,g,x,HM+HR/2,z,false); if(rot) r.rotation.y=Math.PI/2;
     const n=Math.round(L/2.6); for(let i=0;i<=n;i++){ const t=-L/2+i*L/n; bloco(0.08,HM+HR,0.08,PST,g,rot?x:t,(HM+HR)/2,rot?t:z); }
     bloco(rot?0.06:L,0.06,rot?L:0.06,PST,g,x,HM+HR,z); });
-  // refletores (acendem à noite e com a quadra aberta)
+  // refletores (acendem quando tem gente jogando no fim da tarde e à noite)
+  QUADRA.lamp=new THREE.MeshBasicMaterial({color:0x8F9290});
   [[-W/2,-D/2],[W/2,-D/2],[-W/2,D/2],[W/2,D/2]].forEach(([x,z])=>{ bloco(0.16,6.2,0.16,PST,g,x,3.1,z); const r=bloco(0.9,0.4,0.25,toon(0x2A2A2E),g,x-Math.sign(x)*0.3,6.2,z-Math.sign(z)*0.3,0.02,0.01);
-    const l=malha(new THREE.PlaneGeometry(0.8,0.3),Lj.lamp,g,x-Math.sign(x)*0.3,6.2,z-Math.sign(z)*0.3+(z<0?0.13:-0.13),false); if(z>0) l.rotation.y=Math.PI; });
-  // dois times jogando (bonequinhos parados em posição)
-  [[-4,1.2,0xE8433A],[-2,-2.4,0xE8433A],[-5.6,-1,0xE8433A],[3,2,0x2F8FD8],[4.6,-1.6,0x2F8FD8],[1.6,-0.4,0x2F8FD8]].forEach(([x,z,c])=>{ const p=montarPop({pele:pega(POP_PELES),cabelo:pega(['curto','careca','bone']),corCab:pega(POP_CABELOS),estilo:'blusa',roupa:c,calca:0x1A1A1A,bermuda:true});
-    p.position.set(x,0.06,z); p.rotation.y=x<0?Math.PI/2:-Math.PI/2; g.add(p); });
-  const bola=malha(ESF,toon(0xFFFFFF),g,-0.6,0.18,0.4); bola.scale.setScalar(0.16);
+    const l=malha(new THREE.PlaneGeometry(0.8,0.3),QUADRA.lamp,g,x-Math.sign(x)*0.3,6.2,z-Math.sign(z)*0.3+(z<0?0.13:-0.13),false); if(z>0) l.rotation.y=Math.PI; });
+  // dois times de 5 (goleiro + 4); ficam escondidos e só entram em campo nos horários de pelada (atualizarQuadra)
+  const Q=QUADRA; Q.g=g; const kits=[[0xE8433A,0xF2C31B],[0x2F8FD8,0x3CB371]];
+  for(let t=0;t<2;t++) for(let i=0;i<5;i++){ const p=montarPop({pele:pega(POP_PELES),cabelo:pega(['curto','curto','careca','bone','cacheado']),corCab:pega(POP_CABELOS),estilo:'blusa',roupa:kits[t][i?0:1],calca:i?0x1A1A1A:0x2B2B2B,bermuda:true});
+    p.visible=false; p.position.y=0.06; g.add(p); Q.jog.push({p,u:p.userData,t,i,lado:t,k:0,x:0,z:0,vx:0,vz:0,fase:Math.random()*6,chute:0,festa:0,cd:0,dec:1,ativo:false,estado:'campo'}); }
+  const tb=texCanvas(128,64,(c,w,h)=>{ c.fillStyle='#FFFFFF'; c.fillRect(0,0,w,h); c.fillStyle='#1A1A1A'; [[16,16],[48,40],[80,14],[112,42],[32,54],[96,30],[64,6],[8,40],[120,8]].forEach(([x,y])=>{ c.beginPath(); for(let k=0;k<5;k++){ const a=k*Math.PI*2/5; c.lineTo(x+7*Math.cos(a),y+7*Math.sin(a)); } c.fill(); }); });
+  Q.bola=malha(ESF,new THREE.MeshLambertMaterial({map:tb}),g,0,QD_BR,0); Q.bola.scale.setScalar(0.15); Q.bola.visible=false;
+  Q.brilho=malha(new THREE.PlaneGeometry(W-0.4,D-0.4),new THREE.MeshBasicMaterial({color:0xFFF1C0,transparent:true,opacity:0.16,depthWrite:false,blending:THREE.AdditiveBlending}),g,0,0.075,0,false); Q.brilho.rotation.x=-Math.PI/2; Q.brilho.visible=false;
+  // placar no alambrado do fundo: mostra os horários da pelada e, durante o jogo, o placar
+  Q.placarCv=document.createElement('canvas'); Q.placarCv.width=320; Q.placarCv.height=128; Q.placarTex=new THREE.CanvasTexture(Q.placarCv); Q.placarTex.anisotropy=4;
+  const pl=new THREE.Group(); pl.position.set(1.6,0,-D/2); pl.rotation.y=Math.PI/4; g.add(pl);
+  [-1,1].forEach(l=>bloco(0.1,HM+HR+1.6,0.1,PST,pl,l*1.1,(HM+HR+1.6)/2,-0.08));
+  bloco(2.75,1.15,0.12,toon(0x2A2E33),pl,0,HM+HR+1.05,-0.02,0.02,0.01); malha(new THREE.PlaneGeometry(2.55,1.0),new THREE.MeshBasicMaterial({map:Q.placarTex}),pl,0,HM+HR+1.05,0.05,false);
+  // "GOL!" que sobe em cima do gol
+  const tg2=texCanvas(320,125,(c,w,h)=>{ c.textAlign='center'; c.textBaseline='middle'; c.font='900 96px Nunito, sans-serif'; c.lineWidth=14; c.strokeStyle='#1A1A1A'; c.strokeText('GOOOL!',w/2,h/2+4); c.fillStyle='#FFD23F'; c.fillText('GOOOL!',w/2,h/2+4); });
+  Q.golSpr=new THREE.Sprite(new THREE.SpriteMaterial({map:tg2,transparent:true,depthTest:false,depthWrite:false})); Q.golSpr.renderOrder=20; Q.golSpr.visible=false; g.add(Q.golSpr);
 })();
 
 // ---------- CREAS: o galpão creme em frente à Adega, na esquina com a Milton Martins Moura ----------
@@ -9361,7 +9526,7 @@ const escolaEntrada=h=>diaUtil()&&((h>=6.7&&h<7.15)||(h>=12.65&&h<13.1)||(h>=18.
 const escolaPais=h=>diaUtil()&&((h>=11.55&&h<12.2)||(h>=17.05&&h<17.7));
 const escolaSaida=h=>diaUtil()&&((h>=11.8&&h<12.25)||(h>=17.3&&h<17.75)||(h>=22.1&&h<22.55));
 const lojaAberta=h=>{ const ds=dsBairro(); if(ds===6||(!TESTE_BAIRRO&&feriado(diaAgora()))) return false; return ds===5?(h>=9&&h<13):(h>=9&&h<18); };
-const ladoRua=()=>({x:RUA_FIM-rnd(0,1.5),z0:null});
+const ladoRua=()=>({x:CAL_N_FIM-0.4-rnd(0,1.2),z0:null});
 const ladoEscola=()=>({x:TER_X0-0.35+rnd(-0.1,0.1),z0:34});   // a escola fica no fim da rua: o pessoal vem de depois dela   // vêm do alto do bairro, pela calçada (sem cruzar entrada de carro)
 function caminhoCalcada(lado,z,xAlvo){ const V=(x,zz)=>new THREE.Vector3(x,0,zz); return lado.z0!=null?[V(lado.x,lado.z0),V(lado.x,z),V(xAlvo,z)]:[V(lado.x,z),V(xAlvo,z)]; }
 function atualizarPredios(dt){
@@ -9373,6 +9538,7 @@ function atualizarPredios(dt){
     Lj.fundo.material=noite?Lj.fundoNoite:Lj.fundoDia; Lj.vidros.forEach(v=>v.material=noite?Lj.vidroNoite:Lj.vidroDia); Lj.lamp.color.setHex(noite||lojaAb?0xFFE27A:0xD9D4C4);
     E.jan.color.setHex(noite?0x3A4248:0x7FA3B5);
     PRED.segs.forEach(s=>{ s.fundo.material=noite?s.fundoNoite:s.fundoDia; s.janela.color.setHex(noite?0xFFF1C9:0x0B2F7A); }); }
+  try{ atualizarQuadra(dt,h,noite); }catch(e){ console.error('Quadra:',e); }
   // academia: esteiras e halteres
   const nEst=Math.min(3,BAIRRO.acad.dentro);
   A.esteiras.forEach((e,i)=>{ e.p.visible=i<nEst; if(!e.p.visible) return; e.fase+=dt*13; const s=Math.sin(e.fase), u=e.p.userData;
@@ -9608,7 +9774,7 @@ function clienteLoja(L){
 function cicloDono(a){
   const L=a.loja, h=horaAgora();
   if(!(h>=L.abre&&h<L.fecha-0.2)){ a.g.visible=false; a.passos.push({espera:6},{fn:cicloDono}); return; }
-  a.passos.push({pos:V0(L.xd,Z_PORTA)},{vis:true},{ir:[V0(L.xd+1.0,Z_FUNDO)],vel:0.9},{rot:0},{espera:()=>rnd(10,28)},{ir:[V0(L.xd,Z_PORTA)],vel:0.9},{vis:false},{espera:()=>rnd(12,40)},{fn:cicloDono}); }
+  a.passos.push({pos:V0(L.xd,Z_PORTA)},{vis:true},{ir:[V0(L.xd+1.0,Z_FUNDO)],vel:0.9},{rot:0},{espera:L.fora||(()=>rnd(10,28))},{ir:[V0(L.xd,Z_PORTA)],vel:0.9},{vis:false},{espera:L.dentro||(()=>rnd(12,40))},{fn:cicloDono}); }
 function atualizarLojasB(dt,h){
   BAIRRO.lojas.forEach(L=>{ L.t-=dt;
     if(L.t<=0){ L.t=L.freq(h)*rnd(0.7,1.3)*(graficoAlto()?1:1.5); if(h>=L.abre&&h<L.fecha-0.1&&nAt()<LIM_ATORES()-1) clienteLoja(L); } }); }
@@ -9639,10 +9805,10 @@ function iniciarBairro(){
   g.visible=false; scene.add(g); BAIRRO.esc.guarda={g,lanterna,est:'',caminho:[],vel:0.9,passo:0};
   // lojinhas da Felice
   const dono=(L)=>{ const p=montarPop({pele:pega(POP_PELES),cabelo:pega(['curto','coque','careca','bone']),corCab:pega(POP_CABELOS),estilo:'polo',roupa:L.cor,calca:0x22345A});
-    p.visible=false; ator(p,[{fn:cicloDono}],{fixo:true,loja:L,interno:true}); };
-  [{xd:-35.0-0.33*1.8,abre:7,fecha:22,cor:0xD98A1E,acc:[[F_INI+0.5,40]],freq:h=>((h>=6.5&&h<9)||(h>=11.5&&h<14)||(h>=17&&h<20))?8:15,tempo:()=>rnd(8,18),item:itemCaixa(0.2,0.16,0.14,0xE9D6B0)},
-   {xd:-33.2-0.33*1.8,abre:8,fecha:19,cor:0x3A6FB0,acc:[[F_INI+0.5,40]],freq:()=>14,tempo:()=>rnd(14,34),item:itemCaixa(0.32,0.44,0.14,0xA0612F)},
-   {xd:-31.4-0.33*1.8,abre:7,fecha:20,cor:0x4F9A2E,acc:[[F_INI+0.5,40]],freq:h=>((h>=8&&h<12)||(h>=16&&h<19))?9:16,tempo:()=>rnd(16,40),item:itemCaixa(0.3,0.24,0.18,0x6BBF5B)},
+    p.visible=false; ator(p,[{espera:()=>rnd(0,40)},{fn:cicloDono}],{fixo:true,loja:L,interno:true}); };   // cada dono começa num momento diferente
+  [{xd:-35.0-0.33*1.8,fora:()=>rnd(3,7),dentro:()=>rnd(40,90),abre:7,fecha:22,cor:0xD98A1E,acc:[[F_INI+0.5,40]],freq:h=>((h>=6.5&&h<9)||(h>=11.5&&h<14)||(h>=17&&h<20))?8:15,tempo:()=>rnd(8,18),item:itemCaixa(0.2,0.16,0.14,0xE9D6B0)},
+   {xd:-33.2-0.33*1.8,fora:()=>rnd(3,7),dentro:()=>rnd(40,90),abre:8,fecha:19,cor:0x3A6FB0,acc:[[F_INI+0.5,40]],freq:()=>14,tempo:()=>rnd(14,34),item:itemCaixa(0.32,0.44,0.14,0xA0612F)},
+   {xd:-31.4-0.33*1.8,fora:()=>rnd(3,7),dentro:()=>rnd(40,90),abre:7,fecha:20,cor:0x4F9A2E,acc:[[F_INI+0.5,40]],freq:h=>((h>=8&&h<12)||(h>=16&&h<19))?9:16,tempo:()=>rnd(16,40),item:itemCaixa(0.3,0.24,0.18,0x6BBF5B)},
    {xd:MARC_POS.x-0.33*3.6,abre:8,fecha:18,cor:0x8E5B32,acc:[[F_INI+0.5,40]],freq:()=>22,tempo:()=>rnd(20,50),item:itemCaixa(0.9,0.08,0.22,0xD7A86E)},
    {xd:POMBA_POS.x,porta:[CMT_XA-1.45,POMBA_POS.z],semDono:true,abre:10,fecha:24,cor:0x1C1C1E,acc:[[CMT_XA-0.5,44],[CMT_XA-0.5,-14.9]],freq:h=>(h>=17||h<1)?6:(h>=11.5&&h<14)?9:16,tempo:()=>rnd(30,80),item:itemCaixa(0.12,0.3,0.12,0x3E7A2E)}].forEach(L=>{ L.t=rnd(2,9); BAIRRO.lojas.push(L); if(!L.semDono) dono(L); }); }
 function atualizarBairro(dt){
@@ -9659,7 +9825,7 @@ function atualizarBairro(dt){
 // ---------- entrega de pizza: o motoboy sai com a caixa, para numa casa do bairro, entrega e segue viagem ----------
 const ENTREGAS_CASAS=[{sx:20.1,px:19.4}];
 function cedMoto(v,x){ return ()=>TRANSITO.some(o=>o!==v&&!o.aoChegar&&o.g.position.x>x-11&&o.g.position.x<x+1.2&&o.g.position.z>9.8&&o.g.position.z<11.8)||especiais().some(g=>g.position.x>x-11&&g.position.x<x+1.2&&g.position.z>9.8&&g.position.z<11.8); }
-function voltarMoto(v,sx){ v.aoChegar=null; soltarNoTransito(v,[V3(sx,Z_MOTO,0.3),V3(sx+1.3,11.55,0.3,cedMoto(v,sx)),V3(sx+3.2,FZ_SOBE,0.6),V3(F_X1,FZ_SOBE,1.0)].concat(sobeGuilherme()),null); }
+function voltarMoto(v,sx){ v.aoChegar=null; soltarNoTransito(v,[V3(sx,Z_MOTO,0.3),V3(sx+1.3,11.55,0.3,cedMoto(v,sx)),V3(sx+3.2,FZ_SOBE,0.6)].concat(sobeGuilherme()),null); }
 function entregarPizza(v,casa){
   v.g.rotation.y=0; const q=descerDaMoto(v);
   if(!q){ voltarMoto(v,casa.sx); return; }
