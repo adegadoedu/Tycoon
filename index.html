@@ -4029,6 +4029,9 @@ const POOL_MISSOES=[
   {tipo:'entrega',ic:'🛵',req:()=>entregasLiberadas(),txt:n=>`Faça ${n} entregas de moto`,n:()=>pega([2,3,5])}
 ];
 const diaSP=t=>new Date(t).toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
+const numDia=iso=>{ const [y,m,d]=iso.split('-').map(Number); return Math.round(Date.UTC(y,m-1,d)/864e5); };   // dias desde 01/01/1970
+let _diaCache=0, _diaT=-1e9;
+const diaSemana=d=>(((d+3)%7)+7)%7;   // 01/01/1970 foi quinta-feira; 0 = segunda
 function clientesPorMin(){ const ab=IDS.filter(i=>S.est[i].aberta); const m=ab.length?ab.reduce((a,i)=>a+valorEst(i),0)/ab.length:9; const t=taxaPorMin(); return t>0?Math.min(30,Math.max(4,t/m)):8; }
 function metaClientes(min){ return Math.max(10,Math.round(clientesPorMin()*min/5)*5); }
 function rendaRefMissao(){ const ab=IDS.filter(i=>S.est[i].aberta); const m=ab.length?ab.reduce((a,i)=>a+valorEst(i),0)/ab.length:9; return Math.max(taxaPorMin(),m*10); }
@@ -4067,8 +4070,7 @@ function atualizarBtnMissoes(){
   const evB=eventoAtual(); const tx=(evB?evB.ic:'📅')+' Missões'; if($('#missoesTxt').textContent!==tx) $('#missoesTxt').textContent=tx;
   const M=S.missoes; let n=0;
   if(M&&M.lista){ n=M.lista.filter(m=>m.prog>=m.n&&!m.pega).length; if(!M.bauPego&&M.lista.filter(m=>!m.evento).every(m=>m.pega)) n++; }
-  if(typeof pendentesCanal==='function') n+=pendentesCanal();
-  if(typeof checkinPendente==='function'&&checkinPendente()) n++;
+  try{ if(typeof pendentesCanal==='function') n+=pendentesCanal(); if(typeof checkinPendente==='function'&&checkinPendente()) n++; }catch(e){}
   const bd=$('#missoesBadge'); bd.textContent=n; bd.hidden=!n;
 }
 function textoMissao(m){ const p=POOL_MISSOES.find(x=>x.tipo===m.tipo); return p?p.txt(m.n,m.setor):''; }
@@ -7736,12 +7738,10 @@ const CLIMAS={
 };
 const SORTE_CLIMA=[['sol',32],['calor',22],['nublado',22],['chuva',18],['frio',6]];
 function horaRealSP(){ const p=new Date().toLocaleTimeString('en-GB',{timeZone:'America/Sao_Paulo',hour12:false}).split(':').map(Number); return (p[0]%24)+p[1]/60+(p[2]||0)/3600; }
-const numDia=iso=>{ const [y,m,d]=iso.split('-').map(Number); return Math.round(Date.UTC(y,m-1,d)/864e5); };   // dias desde 01/01/1970
 let horaBase=horaRealSP()-((S&&S.tempoJogo)||0)/SEG_HORA;
 const horasJogo=()=>((S&&S.tempoJogo)||0)/SEG_HORA+horaBase;
 const horaAgora=()=>((horasJogo()%24)+24)%24;
 const voltaDia=()=>Math.floor(horasJogo()/24);   // cada volta completa do relógio (1 hora jogada)
-let _diaCache=0, _diaT=-1e9;
 function diaAgora(){ const n=Date.now(); if(n-_diaT>5000){ _diaT=n; _diaCache=numDia(diaSP(n)); } return _diaCache; }   // o dia de verdade
 const dataCurta=d=>{ const x=new Date(d*864e5); return String(x.getUTCDate()).padStart(2,'0')+'/'+String(x.getUTCMonth()+1).padStart(2,'0'); };
 // ---------- previsão do tempo de verdade (Open-Meteo, grátis e sem cadastro) ----------
@@ -7784,7 +7784,6 @@ function sorteClima(d){ const m=new Date(d*864e5).getUTCMonth()+1;
 function tempDia(d){ const p=prevDia(d); if(p) return Math.round(p.max); const c=CLIMAS[climaDia(d)]; return Math.round(c.t[0]+sementeG(d+101)*(c.t[1]-c.t[0])); }
 function tempMin(d){ const p=prevDia(d); return p?Math.round(p.min):null; }
 function tempHora(d,h){ const a=PREV&&PREV.horas&&PREV.horas[d]; const v=a&&a[Math.floor(h)]; return v!=null?Math.round(v):tempDia(d); }
-const diaSemana=d=>(((d+3)%7)+7)%7;   // 01/01/1970 foi quinta-feira; 0 = segunda
 // ---------- Datas de verdade: feriados e eventos mexem no movimento e no que sai mais ----------
 const WD_EN=['Thu','Fri','Sat','Sun','Mon','Tue','Wed'];
 function tDia(d){ const x=new Date(d*864e5); return {y:x.getUTCFullYear(),m:x.getUTCMonth()+1,d:x.getUTCDate(),h:12,wd:WD_EN[((d%7)+7)%7]}; }
