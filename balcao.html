@@ -167,6 +167,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div id="progresso"><p class="vazio">Digite a senha e toque em Atualizar para ver o progresso de cada jogador.</p></div>
   </section>
 
+  <section class="cartao" id="boxFaturamentos">
+    <div class="cab-res"><h2>💰 Faturamento dos jogadores</h2><button type="button" id="btnFaturamentos">Atualizar</button></div>
+    <div id="faturamentos"><p class="vazio">Digite a senha e toque em Atualizar para ver o faturamento de todos os jogadores.</p></div>
+  </section>
+
   <section class="cartao" id="boxSeguranca">
     <div class="cab-res"><h2>🛡️ Segurança</h2><button type="button" id="btnSeguranca">Atualizar</button></div>
     <div id="seguranca"><p class="vazio">Digite a senha e toque em Atualizar para ver suspeitas de fraude.</p></div>
@@ -427,6 +432,46 @@ async function carregarProgresso(){
     box.appendChild(el('p','vazio',k?MSG[k]:(/progresso_jogadores/.test(e.message)?'Esta consulta ainda não foi instalada no banco. Rode o supabase-progresso-jogadores.sql no Supabase.':'Não foi possível carregar agora. Confira a internet.')));
   }
 }
+// ---------- Faturamento de todos os jogadores ----------
+// Ritmo bem acima do normal (faturamento por minuto jogado) ou suspeitas de fraude ganham o alerta ⚠️.
+let fatLista=[];
+async function carregarFaturamentos(){
+  const senha=$('#senha').value, box=$('#faturamentos');
+  if(!senha){ box.innerHTML='<p class="vazio">Digite a senha do balcão lá em cima.</p>'; return; }
+  $('#btnFaturamentos').disabled=true; box.innerHTML='<p class="vazio">Carregando…</p>';
+  try{
+    fatLista=await rpc('balcao_faturamentos',{p_senha:senha})||[]; box.innerHTML='';
+    if(!fatLista.length){ box.appendChild(el('p','vazio','Nenhum jogador com faturamento ainda.')); return; }
+    const L=fatLista, soma=L.reduce((t,x)=>t+Number(x.faturamento_total||0),0), somaMes=L.reduce((t,x)=>t+Number(x.faturamento_mes||0),0);
+    const ritmos=L.map(x=>Number(x.por_minuto)).filter(v=>v>0).sort((a,b)=>a-b), mediana=ritmos.length?ritmos[Math.floor(ritmos.length/2)]:0;
+    const alerta=x=>(Number(x.suspeitas)>0)||(mediana>0&&Number(x.por_minuto)>3*mediana);
+    const nAlerta=L.filter(alerta).length;
+    const g=el('div','grade');
+    g.append(cartaoNum('jogadores com faturamento',String(L.length)),cartaoNum('faturamento de todos',numCurto(soma),true),
+             cartaoNum('faturamento neste mês',numCurto(somaMes)),cartaoNum('com alerta ⚠️',String(nAlerta),nAlerta>0));
+    box.appendChild(g);
+    box.appendChild(el('p','vazio','⚠️ = tem suspeitas de fraude ou fatura por minuto mais de 3 vezes o ritmo normal dos jogadores ('+numCurto(mediana)+'/min). Toque em Baixar CSV para abrir no Excel.'));
+    const bx=el('div','linha'), bc=el('button','','⬇️ Baixar CSV'); bc.type='button'; bc.addEventListener('click',baixarFaturamentosCSV); bx.appendChild(bc); box.appendChild(bx);
+    const dia=d=>d?new Date(d).toLocaleDateString('pt-BR'):'—';
+    box.appendChild(tabela([['#',1],['Jogador'],['Total',1],['Mês',1],['Horas',1],['Por min',1],['Suspeitas',1],['Cupons',1],['Último jogo',1]],
+      L.map(x=>[String(x.posicao),(alerta(x)?'⚠️ ':'')+(x.falido?'📉 ':'')+(x.cupons_bloqueados?'🔒 ':'')+x.apelido,numCurto(Number(x.faturamento_total)),numCurto(Number(x.faturamento_mes)),
+        horasTxt(x.horas_jogadas),x.por_minuto==null?'—':numCurto(Number(x.por_minuto)),String(x.suspeitas),
+        reais(Math.round(Number(x.cupons_gerados_reais)*100))+(Number(x.cupons_usados)?' ('+x.cupons_usados+' usado'+(Number(x.cupons_usados)>1?'s':'')+')':''),
+        x.ultimo_jogo?dataHora(x.ultimo_jogo):'—'])));
+    box.appendChild(el('p','vazio','📉 falido · 🔒 cupons bloqueados. Horas = tempo jogado de verdade, medido pelo banco. Cadastro mais antigo: '+dia(L.map(x=>x.cadastro).filter(Boolean).sort()[0])+'.'));
+    try{ sessionStorage.setItem('senhaBalcao',senha); }catch(e){}
+  }catch(e){
+    box.innerHTML=''; const k=Object.keys(MSG).find(x=>e.message.indexOf(x)>=0);
+    box.appendChild(el('p','vazio',k?MSG[k]:(/balcao_faturamentos/.test(e.message)?'Esta consulta ainda não foi instalada no banco. Rode o balcao-faturamentos.sql no Supabase.':'Não foi possível carregar agora. Confira a internet.')));
+  }finally{ $('#btnFaturamentos').disabled=false; }
+}
+function baixarFaturamentosCSV(){
+  const cab=['posicao','jogador','faturamento_total','faturamento_mes','horas_jogadas','por_minuto','suspeitas','envios_barrados','cupons_gerados_reais','cupons_usados','falido','cupons_bloqueados','cadastro','ultimo_jogo'];
+  const q=v=>{ v=v==null?'':String(v); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const linhas=fatLista.map(x=>[x.posicao,x.apelido,x.faturamento_total,x.faturamento_mes,String(x.horas_jogadas).replace('.',','),x.por_minuto,x.suspeitas,x.envios_barrados,String(x.cupons_gerados_reais).replace('.',','),x.cupons_usados,x.falido?'sim':'não',x.cupons_bloqueados?'sim':'não',x.cadastro?dataHora(x.cadastro):'',x.ultimo_jogo?dataHora(x.ultimo_jogo):''].map(q).join(';'));
+  const blob=new Blob(['\ufeff'+[cab.join(';')].concat(linhas).join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='faturamentos-adega-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
+}
 $('#btnCodSenha').addEventListener('click',async()=>{
   const box=$('#resCodSenha'), ap=$('#apelidoSenha').value.trim(), b=$('#btnCodSenha');
   box.innerHTML='';
@@ -556,6 +601,7 @@ $('#btnCatImportar').addEventListener('click',async()=>{
 });
 $('#btnCatCarregar').addEventListener('click',carregarCatBalcao);
 $('#btnProgresso').addEventListener('click',carregarProgresso);
+$('#btnFaturamentos').addEventListener('click',carregarFaturamentos);
 if($('#senha').value) setTimeout(carregarProgresso,650);
 $('#btnSeguranca').addEventListener('click',carregarSeguranca);
 if($('#senha').value) setTimeout(carregarSeguranca,600);
