@@ -4501,9 +4501,11 @@ const LINHAS_ONIBUS=[
   {cor:'verde',letreiro:'CIRCULAR 05',num:'1877'},
   {cor:'verde',letreiro:'CIRCULAR 06',num:'881'},
   {cor:'vermelho',letreiro:'C4 S.JUDAS',num:'677'},
-  {cor:'vermelho',letreiro:'CIRCULAR 04',num:'710'}
+  {cor:'vermelho',letreiro:'CIRCULAR 04',num:'710'},
+  {cor:'emtu',letreiro:'834 C.LIMPO',num:'11536',emtu:true},
+  {cor:'emtu',letreiro:'834 S.MORITZ',num:'11541',emtu:true}
 ];
-const COR_ONIBUS={verde:{faixa:'#6DBE45',faixa2:'#3E8E2A',saia:'#6DBE45'},vermelho:{faixa:'#E2382B',faixa2:'#9A9A9A',saia:'#E2382B'}};
+const COR_ONIBUS={verde:{faixa:'#6DBE45',faixa2:'#3E8E2A',saia:'#6DBE45'},vermelho:{faixa:'#E2382B',faixa2:'#9A9A9A',saia:'#E2382B'},emtu:{faixa:'#3FA9E0',faixa2:'#1B3F8F',saia:'#1B3F8F'}};
 function ledTexto(c,txt,x,y,w,h,tam){
   c.fillStyle='#111'; c.fillRect(x,y,w,h);
   c.fillStyle='#FFB300'; c.font=`bold ${tam}px "Courier New", monospace`; c.textAlign='center'; c.textBaseline='middle';
@@ -4530,6 +4532,11 @@ function texLateralOnibus(l,frenteDireita){
       poli([[560,226],[620,256],[120,256],[60,238]],C.faixa);
       poli([[1000,170],[470,150],[430,160],[960,190]],C.faixa);
       poli([[980,186],[500,166],[470,172],[950,196]],C.faixa2);
+    } else if(l.cor==='emtu'){   // EMTU: branco, saia azul-escura e faixa azul-clara em diagonal
+      ret(0,200,1024,40,C.faixa2);
+      poli([[200,200],[620,150],[720,150],[560,200]],C.faixa);
+      c.fillStyle=C.faixa2; c.font='900 54px Nunito, Arial, sans-serif'; c.textAlign='center'; c.textBaseline='alphabetic'; c.fillText('EMTU',X(560),130);
+      c.font='900 40px Nunito, Arial, sans-serif'; c.fillText('834',X(780),182);
     } else {
       ret(0,206,190,50,C.saia); ret(840,214,1024,42,C.saia);
       poli([[150,232],[620,150],[700,150],[230,232]],C.faixa);
@@ -4579,8 +4586,8 @@ function criarOnibus(l){
 // ================= Ponto de ônibus em frente à adega =================
 const PONTO_X=3.9, PONTO_Z=7.25;
 const PARADA_ONIBUS_X=PONTO_X+2.22;   // ônibus no sentido da adega para com a porta da frente no abrigo
-(function(){
-  const g=new THREE.Group(); g.position.set(PONTO_X,0,PONTO_Z); scene.add(g);
+function criarPonto(px,pz,rot){
+  const g=new THREE.Group(); g.position.set(px,0,pz); g.rotation.y=rot||0; scene.add(g);
   const metal=toon(0x5B6770), teto=toon(0x2F7D4A), vidro=new THREE.MeshBasicMaterial({color:0xBFE3F2,transparent:true,opacity:0.45});
   contorno(bloco(2.1,0.08,0.75,toon(0xBDB6A8),g,0,0.04,0,0.01,0.01),0.01);                     // piso
   [[-0.95,-0.28],[0.95,-0.28],[-0.95,0.28],[0.95,0.28]].forEach(([x,z])=>bloco(0.07,1.9,0.07,metal,g,x,0.95,z,0.01,0.01));
@@ -4593,46 +4600,87 @@ const PARADA_ONIBUS_X=PONTO_X+2.22;   // ônibus no sentido da adega para com a 
   const tx=texCanvas(128,128,(c)=>{ c.fillStyle='#1F5FA8'; c.fillRect(0,0,128,128); c.fillStyle='#fff'; c.font='bold 54px sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('🚌',64,52); c.font='bold 26px Nunito, sans-serif'; c.fillText('PONTO',64,104); });
   const pl=malha(new THREE.PlaneGeometry(0.5,0.5),new THREE.MeshBasicMaterial({map:tx,side:THREE.DoubleSide}),g,1.25,2.15,0.34,false);
   pl.rotation.y=-0.45;
-})();
-function desembarcarPassageiro(){
+}
+const PONTO2={x:30,z:12.3}, PONTO3={x:CMR_X0-0.45,z:-3.45};
+criarPonto(PONTO_X,PONTO_Z,0); criarPonto(PONTO2.x,PONTO2.z,Math.PI); criarPonto(PONTO3.x,PONTO3.z,Math.PI/2);
+// no ponto da Carlos M. Teixeira o pessoal desce para a academia, o banco ou o bairro (não vem para a Adega)
+function desceNaCMT(){ if(typeof ator!=='function') return false; const g=pessoa(), x=CMR_X0-0.8, z=PONTO3.z+rnd(-0.2,0.2), para=Math.random()<0.5?-30:40;
+  ator(g,[{pos:V0(CMR_X0-0.25,z)},{vis:true,vel:rnd(1.3,1.6)},{ir:[V0(x,z+(para<0?-1.3:1.3)),V0(x,para)]},{vis:false}]); return true; }
+function desembarcarPassageiro(ponto){
+  if(ponto===3) return desceNaCMT();
   if(!document.body.classList.contains('jogando')||clientes.length>=limiteClientesMin()) return false;
   novoCliente(); const c=clientes[clientes.length-1];
+  c.deOnibus=true; c.esperas=null; c.milton=null;
+  if(ponto===2){   // desce do outro lado: vai pela calçada até a Milton, atravessa na faixa dela e depois na faixa da Adega
+    const xf=FAIXA_FELICE_X, xw=MILTON_X-2.3, xe=MILTON_X+2.3;
+    c.g.position.set(PONTO2.x+1.35,0,PONTO2.z+rnd(-0.1,0.1));
+    const pts=[V0(PONTO2.x+1.6,12.9),V0(xe,12.9),V0(xe,FAIXA_MILTON_Z),V0(xw,FAIXA_MILTON_Z),V0(xw,12.9),V0(xf,12.9),V0(xf,12.1),V0(xf,7.45),V0(xf,6.7),FORA_PORTA.clone(),PORTA.clone()];
+    const iM=pts.findIndex(v=>v.x===xe&&v.z===FAIXA_MILTON_Z), iF=pts.findIndex(v=>v.z===12.1);
+    c.caminho=pts; c.esperas=[{n:pts.length-iM-1,ok:miltonLivre,faixa:'milton'},{n:pts.length-iF-1,ok:felicaLivre,faixa:'felice'}]; c.milton='leste'; return true; }
   c.g.position.set(PONTO_X-0.2+rnd(-0.15,0.15),0,PONTO_Z+0.45);
   c.caminho=[new THREE.Vector3(PONTO_X-1.6,0,7.55),new THREE.Vector3(PONTO_X-1.6,0,6.2),FORA_PORTA.clone(),PORTA.clone()];   // contorna o abrigo do ponto pela lateral
-  c.deOnibus=true; return true;
+  return true;
 }
 const FROTA_ONIBUS=LINHAS_ONIBUS.map(criarOnibus);
 const FAIXAS_ONIBUS={ida:{z:10.8,dir:1},volta:{z:8.75,dir:-1}};   // mão brasileira: cada sentido do seu lado
 let tOnibus=6;
 function onibusNaRua(){ return FROTA_ONIBUS.some(o=>o.ativo); }
-function entradaOnibusLivre(f){ const e=f==='ida'?[[CMT_N,24],[CMT_N,12],[F_X0+3,FAIXAS_ONIBUS.ida.z]]:[[RUA_FIM-4,FAIXAS_ONIBUS.volta.z],[RUA_FIM-14,FAIXAS_ONIBUS.volta.z]];
+const TER_DESCE=TER_X-1.0, TER_SOBE=TER_X+1.0, Z_BIF=-16.45;
+// da Carlos M. Teixeira (vindo do sul) pela bifurcação, desce a J. Maria de Melo e entra na Felice (sentido Teresa)
+function rotaOnibusIda(){ const a=CMR_N, b=CMT_S; return {i:0,pts:[V3(a,82),V3(a,-12.4)].concat(curva(V3(a,-12.4),V3(a,Z_BIF),V3(a+2.6,Z_BIF),8),[V3(b-2.6,Z_BIF)],curva(V3(b-2.6,Z_BIF),V3(b,Z_BIF),V3(b,-13.8),8),
+  [V3(b,FZ_SOBE-2.6)],curva(V3(b,FZ_SOBE-2.6),V3(b,FZ_SOBE),V3(F_X0+0.4,FZ_SOBE),9))}; }
+// fim da Felice: vira à direita na Madre Teresa de Calcutá e vai embora pelo bairro
+function rotaOnibusTeresa(){ return {i:0,pts:[V3(TER_DESCE-2.6,FZ_SOBE)].concat(curva(V3(TER_DESCE-2.6,FZ_SOBE),V3(TER_DESCE,FZ_SOBE),V3(TER_DESCE,FZ_SOBE+2.6),8),[V3(TER_DESCE,84)])}; }
+// volta: sobe a Teresa, vira à esquerda na Felice (sentido J. Maria de Melo)
+function rotaOnibusVolta(){ const x=TER_SOBE; return {i:0,pts:[V3(x,84),V3(x,FZ_SOBE+0.6)].concat(curva(V3(x,FZ_SOBE+0.6),V3(x,FZ_DESCE),V3(x-2.6,FZ_DESCE),9),[V3(F_X1+0.5,FZ_DESCE)])}; }
+// no começo da Felice vira à direita na J. Maria de Melo, passa a bifurcação e desce a Carlos M. Teixeira (para no ponto da academia)
+function rotaOnibusCMT(){ const a=CMT_N, b=CMR_S, z=FZ_DESCE; const p=V3(b,PONTO3.z-2.22); p.parada=3;
+  return {i:0,pts:curva(V3(F_X0+0.4,z),V3(a,z),V3(a,z-2.6),8).concat([V3(a,-13.8)],curva(V3(a,-13.8),V3(a,Z_BIF),V3(a-2.6,Z_BIF),8),[V3(b+2.6,Z_BIF)],curva(V3(b+2.6,Z_BIF),V3(b,Z_BIF),V3(b,-12.4),8),[p,V3(b,84)])}; }
+// alguém logo à frente do ônibus? (nos trechos de curva o ônibus anda pela rota e precisa esperar)
+function frenteLivreOnibus(o){ const ry=o.g.rotation.y, fx=Math.cos(ry), fz=-Math.sin(ry), p=o.g.position;
+  return !TRANSITO.some(v=>{ const dx=v.g.position.x-p.x, dz=v.g.position.z-p.z, f=dx*fx+dz*fz, l=Math.abs(dz*fx-dx*fz), vr=v.g.rotation.y, mesmo=Math.cos(vr)*fx-Math.sin(vr)*fz; return f>0.5&&f<6.5&&l<1.5&&mesmo>0.3; }); }   // só quem vai no mesmo sentido (quem cruza passa logo)
+function entradaOnibusLivre(f){ const e=f==='ida'?[[CMR_N,70],[CMR_N,58]]:[[TER_SOBE,70],[TER_SOBE,58]];
   return !TRANSITO.some(v=>e.some(([x,z])=>Math.hypot(v.g.position.x-x,v.g.position.z-z)<9)); }
 function ruaLivreParaOnibus(){ return FORN.estado==='ocioso'&&!FORN.fila.length&&(typeof VAN==='undefined'||(VAN.estado==='ocioso'&&!(PDR().liberado&&VAN.t<4))); }
+const POS_PONTO={1:()=>new THREE.Vector3(PONTO_X,2.4,PONTO_Z),2:()=>new THREE.Vector3(PONTO2.x,2.4,PONTO2.z),3:()=>new THREE.Vector3(PONTO3.x,2.4,PONTO3.z)};
+function pararOnibus(o,ponto){ o.estado='parado'; o.ponto=ponto; o.t=3; o.tDesc=0.6; o.desc=1+Math.floor(Math.random()*3); o.desceram=0; }
 function atualizarOnibus(dt){
   FROTA_ONIBUS.forEach(o=>{ if(!o.ativo) return;
     if(o.estado==='parado'){                                   // no ponto: passageiros descem
       o.t-=dt; o.tDesc-=dt;
-      if(o.desc>0&&o.tDesc<=0){ o.tDesc=0.7; o.desc--; if(desembarcarPassageiro()) o.desceram++; }
-      if(o.t<=0&&o.desc<=0){ o.estado='andando'; if(o.desceram) pop(new THREE.Vector3(PONTO_X,2.4,PONTO_Z),'🚌 +'+o.desceram+' cliente'+(o.desceram>1?'s':''),''); }
+      if(o.desc>0&&o.tDesc<=0){ o.tDesc=0.7; o.desc--; if(desembarcarPassageiro(o.ponto)&&o.ponto!==3) o.desceram++; }
+      if(o.t<=0&&o.desc<=0){ o.estado='andando'; if(o.desceram) pop(POS_PONTO[o.ponto](),'🚌 +'+o.desceram+' cliente'+(o.desceram>1?'s':''),''); }
       return;
     }
+    if(o.rota){
+      if(o.forca>0) o.forca-=dt; else if(!frenteLivreOnibus(o)){ o.espera=(o.espera||0)+dt; if(o.espera<5) return; o.forca=2; } o.espera=0;
+      o.rodas.forEach(r=>r.rotation.y-=dt*o.vel*2.6);
+      const i0=o.rota.i, fim=andarRota(o.g,o.rota,o.rotaVel,dt);
+      for(let k=i0;k<o.rota.i;k++){ const q=o.rota.pts[k]; if(q.parada){ o.g.position.x=q.x; o.g.position.z=q.z; pararOnibus(o,q.parada); return; } }
+      if(fim){ o.rota=null;
+        if(o.fase==='entra'){ o.fase='rua'; o.g.rotation.y=0; o.g.position.z=FAIXAS_ONIBUS.ida.z; }
+        else if(o.fase==='desce'){ o.fase='rua'; o.g.rotation.y=Math.PI; o.g.position.z=FAIXAS_ONIBUS.volta.z; }
+        else { o.ativo=false; o.g.visible=false; } }
+      return; }
     o.rodas.forEach(r=>r.rotation.y-=dt*o.vel*2.6);
-    if(o.rota){ if(andarRota(o.g,o.rota,o.dir>0?5.5:7,dt)){ o.rota=null; if(o.dir>0) o.g.rotation.y=0; else { o.ativo=false; o.g.visible=false; } } return; }
     if(!segurarNaFaixa(o.g.position.x,o.g.position.z,o.dir,2.9)) o.g.position.x+=o.dir*o.vel*dt; if(o.dir<0){ o.g.position.z=FAIXAS_ONIBUS.volta.z+desvioZ(o.g.position.x,FAIXAS_ONIBUS.volta.z,o.g); rumoDesvio(o.g,o.g.position.x,FAIXAS_ONIBUS.volta.z,-1); }
-    if(o.dir<0&&o.g.position.x<=F_X0+0.4){ o.rota=rotaSaidaEspecial(o.g.position.z); return; }
-    if(o.dir<0&&!o.parou&&o.g.position.x<=PARADA_ONIBUS_X){ o.g.position.x=PARADA_ONIBUS_X; o.parou=true; o.estado='parado'; o.t=3; o.tDesc=0.6; o.desc=1+Math.floor(Math.random()*3); o.desceram=0; }
-    if(o.g.position.x>RUA_FIM+2){ o.ativo=false; o.g.visible=false; } });
+    if(o.dir<0&&o.g.position.x<=F_X0+0.4){ o.rota=rotaOnibusCMT(); o.fase='sai'; o.rotaVel=5.5; return; }
+    if(o.dir>0&&o.g.position.x>=TER_DESCE-2.6){ o.rota=rotaOnibusTeresa(); o.fase='sai'; o.rotaVel=5.5; return; }
+    if(o.dir<0&&!o.parou&&o.g.position.x<=PARADA_ONIBUS_X){ o.g.position.x=PARADA_ONIBUS_X; o.parou=true; pararOnibus(o,1); }
+    if(o.dir>0&&!o.parou&&o.g.position.x>=PONTO2.x-2.22){ o.g.position.x=PONTO2.x-2.22; o.parou=true; pararOnibus(o,2); } });
   tOnibus-=dt;
   if(tOnibus>0) return;
-  tOnibus=rnd(40,75);   // um circular a cada minuto, mais ou menos
+  tOnibus=rnd(40,75);   // um ônibus a cada minuto, mais ou menos
   if(!ruaLivreParaOnibus()) { tOnibus=rnd(3,6); return; }
   const livres=Object.keys(FAIXAS_ONIBUS).filter(f=>!FROTA_ONIBUS.some(o=>o.ativo&&o.faixa===f)&&(!ruaPronta||entradaOnibusLivre(f)));
   if(!livres.length){ tOnibus=rnd(2,4); return; }
   const parados=FROTA_ONIBUS.filter(o=>!o.ativo);
-  if(!livres.length||!parados.length) return;
-  const f=pega(livres), F=FAIXAS_ONIBUS[f], o=pega(parados);
-  o.ativo=true; o.faixa=f; o.dir=F.dir; o.vel=F.dir>0?rnd(3.6,4.4):rnd(6,7.2); o.parou=false; o.estado='andando';
-  o.rota=F.dir>0?rotaEntradaEspecial(F.z):null; if(o.rota) o.g.position.copy(o.rota.pts[0]); else o.g.position.set(RUA_FIM+1.5,0,F.z); o.g.rotation.y=F.dir>0?0:Math.PI; o.g.visible=true;
+  if(!parados.length) return;
+  const emtu=parados.filter(o=>o.linha.emtu), circ=parados.filter(o=>!o.linha.emtu);   // o 834 vem em metade das vezes
+  const f=pega(livres), F=FAIXAS_ONIBUS[f], o=pega((Math.random()<0.5&&emtu.length)||!circ.length?emtu:circ);
+  o.ativo=true; o.faixa=f; o.dir=F.dir; o.vel=F.dir>0?rnd(3.6,4.4):rnd(6,7.2); o.parou=false; o.estado='andando'; o.espera=0;
+  o.rota=F.dir>0?rotaOnibusIda():rotaOnibusVolta(); o.fase=F.dir>0?'entra':'desce'; o.rotaVel=F.dir>0?6:6.5;
+  o.g.position.copy(o.rota.pts[0]); o.g.rotation.y=Math.PI/2*(F.dir>0?1:1); o.g.visible=true;
 }
 
 // ================= Música de fundo (lo-fi de boteco / bossa, composta no próprio jogo) =================
