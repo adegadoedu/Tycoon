@@ -4605,7 +4605,9 @@ const FROTA_ONIBUS=LINHAS_ONIBUS.map(criarOnibus);
 const FAIXAS_ONIBUS={ida:{z:10.8,dir:1},volta:{z:8.75,dir:-1}};   // mão brasileira: cada sentido do seu lado
 let tOnibus=6;
 function onibusNaRua(){ return FROTA_ONIBUS.some(o=>o.ativo); }
-function ruaLivreParaOnibus(){ return (!ruaPronta||ruaParaVeiculo())&&FORN.estado==='ocioso'&&!FORN.fila.length&&(typeof VAN==='undefined'||(VAN.estado==='ocioso'&&!(PDR().liberado&&VAN.t<4))); }
+function entradaOnibusLivre(f){ const e=f==='ida'?[[CMT_N,24],[CMT_N,12],[F_X0+3,FAIXAS_ONIBUS.ida.z]]:[[RUA_FIM-4,FAIXAS_ONIBUS.volta.z],[RUA_FIM-14,FAIXAS_ONIBUS.volta.z]];
+  return !TRANSITO.some(v=>e.some(([x,z])=>Math.hypot(v.g.position.x-x,v.g.position.z-z)<9)); }
+function ruaLivreParaOnibus(){ return FORN.estado==='ocioso'&&!FORN.fila.length&&(typeof VAN==='undefined'||(VAN.estado==='ocioso'&&!(PDR().liberado&&VAN.t<4))); }
 function atualizarOnibus(dt){
   FROTA_ONIBUS.forEach(o=>{ if(!o.ativo) return;
     if(o.estado==='parado'){                                   // no ponto: passageiros descem
@@ -4622,9 +4624,10 @@ function atualizarOnibus(dt){
     if(o.g.position.x>RUA_FIM+2){ o.ativo=false; o.g.visible=false; } });
   tOnibus-=dt;
   if(tOnibus>0) return;
-  tOnibus=rnd(12,24);
+  tOnibus=rnd(40,75);   // um circular a cada minuto, mais ou menos
   if(!ruaLivreParaOnibus()) { tOnibus=rnd(3,6); return; }
-  const livres=Object.keys(FAIXAS_ONIBUS).filter(f=>!FROTA_ONIBUS.some(o=>o.ativo&&o.faixa===f));
+  const livres=Object.keys(FAIXAS_ONIBUS).filter(f=>!FROTA_ONIBUS.some(o=>o.ativo&&o.faixa===f)&&(!ruaPronta||entradaOnibusLivre(f)));
+  if(!livres.length){ tOnibus=rnd(2,4); return; }
   const parados=FROTA_ONIBUS.filter(o=>!o.ativo);
   if(!livres.length||!parados.length) return;
   const f=pega(livres), F=FAIXAS_ONIBUS[f], o=pega(parados);
