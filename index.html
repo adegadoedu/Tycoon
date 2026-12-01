@@ -244,6 +244,7 @@ body:not(.jogando) .cobrar{display:none !important}
 .cor-alta{background:#FFE9E3;border:2px solid #E8433A;border-radius:12px;padding:8px 10px;margin:6px 0;font-size:.86rem;line-height:1.35}
 .cor-cx .var{display:block;font-size:.68rem;font-weight:900;color:#B23A2E}.cor-cx .var.baixa{color:#1F7A3A}
 .btn:disabled{filter:grayscale(1);opacity:.6}
+.btn.ck-ok:disabled{filter:none;opacity:1;cursor:default}
 .btn small{font-family:'Nunito',sans-serif;font-weight:900;font-size:.85rem;-webkit-text-stroke:3px var(--contorno)}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .duas .btn{font-size:1.05rem;padding:9px 8px;flex-direction:column;gap:2px}
@@ -7560,7 +7561,7 @@ function renderCheckin(msg){
   $('#checkinTxt').innerHTML=msg||(E.feitoHoje?`Check-in de hoje feito! Volte amanhã para o <b>dia ${E.dia%7+1}</b>.`
     :E.quebrou?'Você pulou um dia, então a sequência recomeçou do dia 1. Entre todo dia para chegar ao prêmio do dia 7!'
     :`Entre no jogo todo dia e faça o check-in. No <b>dia 7</b> o prêmio é maior e vem com <b>15 minutos de turbo</b> de clientes.`);
-  const b=$('#btnCheckin'); b.disabled=E.feitoHoje; b.textContent=E.feitoHoje?'✔ Check-in feito hoje':`Fazer check-in do dia ${E.dia}`;
+  const b=$('#btnCheckin'); b.disabled=E.feitoHoje; b.classList.toggle('amarelo',!E.feitoHoje); b.classList.toggle('ck-ok',E.feitoHoje); b.textContent=E.feitoHoje?'✔ Check-in feito hoje':`Fazer check-in do dia ${E.dia}`;
 }
 function abrirCheckin(){ if(!S) return; renderCheckin(); $('#telaCheckin').hidden=false; SOM.abrir(); }
 $('#btnCheckin').addEventListener('click',()=>{ const r=fazerCheckin(); if(!r) return;
