@@ -177,6 +177,7 @@ body:not(.jogando) .btn-missoes{display:none}
 .badge-missoes[hidden]{display:none}
 .toast-missao{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 120px);transform:translateX(-50%);z-index:8;background:#3CB371;color:#fff;border:4px solid #2A1A12;border-radius:14px;box-shadow:0 5px 0 #2A1A12;padding:10px 14px;font:900 .95rem 'Nunito',sans-serif;width:min(90vw,420px);text-align:center}
 .toast-missao[hidden]{display:none}
+.toast-missao{cursor:pointer;touch-action:none;line-height:1.3}
 .ev-banner{background:linear-gradient(90deg,#FFC93C,#FF8A3D);color:#2A1A12;border:3px solid var(--contorno);border-radius:12px;padding:8px 12px;font-weight:800;margin:4px 0 8px}
 .ev-tag{display:inline-block;background:#E8433A;color:#fff;border-radius:8px;padding:1px 7px;font-size:.75rem;margin-right:2px}
 .missao,.bau{display:flex;gap:10px;align-items:center;border:3px solid var(--contorno);border-radius:14px;padding:10px;margin:8px 0;background:var(--painel2)}
@@ -1180,7 +1181,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 01/12/2026 · 10h50 · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 02/12/2026 · 13h20 · 🎄</p>
   </div>
 </section>
 
@@ -4186,8 +4187,19 @@ function garantirMissoes(){
   adicionarMissaoEvento(M);
   return M;
 }
-let tToastMissao=0;
-function toastMissao(t){ const a=$('#toastMissao'); a.textContent=t; a.hidden=false; clearTimeout(tToastMissao); tToastMissao=setTimeout(()=>{a.hidden=true;},2600); }
+let tToastMissao=0, toastPausado=false, toastRestoY=0;
+// Tempo de leitura: o aviso fica mais tempo na tela conforme o tamanho do texto (mínimo 4 s, máximo 12 s).
+// Enquanto o jogador toca no aviso, ele não some; quando solta, sai depois de 2 s.
+function toastTempo(t){ return Math.min(12000,Math.max(4000,1800+String(t).length*75)); }
+function toastFechar(){ const a=$('#toastMissao'); a.hidden=true; toastPausado=false; clearTimeout(tToastMissao); }
+function toastAgendar(ms){ clearTimeout(tToastMissao); tToastMissao=setTimeout(()=>{ if(!toastPausado) toastFechar(); },ms); }
+function toastMissao(t){ const a=$('#toastMissao'); a.textContent=t; a.hidden=false; toastAgendar(toastTempo(t)); }
+(function(){ const a=document.getElementById('toastMissao'); if(!a) return;
+  a.addEventListener('pointerdown',()=>{ toastPausado=true; clearTimeout(tToastMissao); });
+  a.addEventListener('pointerup',()=>{ toastPausado=false; toastAgendar(2000); });
+  a.addEventListener('pointerleave',()=>{ if(toastPausado){ toastPausado=false; toastAgendar(2000); } });
+  a.addEventListener('pointercancel',()=>{ if(toastPausado){ toastPausado=false; toastAgendar(2000); } });
+})();
 function missaoEvento(tipo,qtd,setor){
   ganharXP(tipo,qtd);
   const M=S&&S.missoes; if(!M||!M.lista) return;
