@@ -72,7 +72,7 @@ const nf=v=>String(Math.round((+v||0)*100)/100).replace('.',',');
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
 const limpaCod=c=>String(c||'').replace(/[^0-9A-Za-z]/g,'');
 const CHAVE=(new URLSearchParams(location.search).get('k')||'').trim();
-const MSG={cartao_invalido:'Este QR code não é de um cartão válido da Adega.',comanda_fechada:'Este cartão não está com uma comanda aberta. Fale com o caixa.',pedido_invalido:'Pedido inválido. Confira as quantidades.',muitos_pedidos:'Você já tem pedidos esperando o caixa. Aguarde a confirmação.'};
+const MSG={cartao_invalido:'Este QR code não é de um cartão válido da Adega.',comanda_fechada:'Este cartão não está com uma comanda aberta. Fale com o caixa.',pedido_invalido:'Pedido inválido. Confira as quantidades.',muitos_pedidos:'Você já tem pedidos esperando o caixa. Aguarde a confirmação.',somente_ver:'Por este link dá só para acompanhar. Para pedir, fale no balcão.'};
 const S={d:null,pend:[],enviando:false,erro:'',busca:'',lista:false};
 let TT=0;function toast(m,err){const t=$('#toast');t.textContent=m;t.className='toast on'+(err?' err':'');clearTimeout(TT);TT=setTimeout(()=>t.className='toast',err?4200:2400)}
 function vibra(ms){try{navigator.vibrate&&navigator.vibrate(ms||50)}catch(e){}}
@@ -115,17 +115,18 @@ function lido(code){if(!SC)return;const agora=Date.now();if(code===SC.ult&&agora
 const ST={novo:'Esperando o caixa',aceito:'Lançado na comanda',recusado:'Recusado'};
 function render(){const app=$('#app');const d=S.d;
  if(!d){app.innerHTML=`<div class="top"><small>ADEGA DO EDU</small><h1>Minha comanda</h1></div><main><div class="vazio">${esc(S.erro||'Carregando…')}</div></main>`;return}
- const n=String(d.n).padStart(2,'0');
- if(!d.aberta){app.innerHTML=`<div class="top"><small>ADEGA DO EDU · CARTÃO ${n}</small><h1>Cartão livre</h1></div><main><div class="vazio">Este cartão não está com uma comanda aberta.<br>Peça ao caixa para abrir a sua.</div></main>`;return}
- const c=d.dados||{};const ps=d.pedidos||[];const pt=S.pend.reduce((t,i)=>t+i.q*i.preco,0);const pq=S.pend.reduce((t,i)=>t+i.q,0);
- app.innerHTML=`<div class="top"><small>ADEGA DO EDU · CARTÃO ${n}</small><h1>Minha comanda</h1></div><main>
+ const n=String(d.n).padStart(2,'0');const pessoal=d.n>=100000;
+ if(!d.aberta){app.innerHTML=pessoal?`<div class="top"><small>ADEGA DO EDU</small><h1>Comanda encerrada</h1></div><main><div class="vazio">Esta comanda foi quitada ou encerrada.<br>Obrigado pela preferência!</div></main>`:`<div class="top"><small>ADEGA DO EDU · CARTÃO ${n}</small><h1>Cartão livre</h1></div><main><div class="vazio">Este cartão não está com uma comanda aberta.<br>Peça ao caixa para abrir a sua.</div></main>`;return}
+ const c=d.dados||{};const ver=c.ver==1;const dia=x=>{const m=String(x||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+'/'+m[2]+'/'+m[1]:''};
+ const grupos=[];for(const i of (c.itens||[])){const g=grupos.find(x=>x.d===(i.d||''));if(g)g.its.push(i);else grupos.push({d:i.d||'',its:[i]})}grupos.sort((a,b)=>a.d<b.d?1:-1);const ps=d.pedidos||[];const pt=S.pend.reduce((t,i)=>t+i.q*i.preco,0);const pq=S.pend.reduce((t,i)=>t+i.q,0);
+ app.innerHTML=`<div class="top"><small>ADEGA DO EDU${pessoal?'':' · CARTÃO '+n}</small><h1>${pessoal&&c.titulo?esc(c.titulo):'Minha comanda'}</h1></div><main>
   <div class="total"><span class="sub">Total até agora</span><b>${fm(c.tot)}</b></div>
   ${S.erro?`<div class="vazio" style="color:var(--danger)">${esc(S.erro)}</div>`:''}
-  <div class="row" style="margin-top:14px"><button class="btn pri" data-a="cam">📷 Ler produto</button><button class="btn" data-a="lista">Procurar pelo nome</button></div>
-  <div class="sub" style="margin-top:8px">Os itens que você pedir aparecem aqui assim que o caixa confirmar.</div>
+  ${ver?(c.desde?`<div class="sub" style="margin-top:8px">Comanda aberta desde ${dia(c.desde)}.</div>`:''):`<div class="row" style="margin-top:14px"><button class="btn pri" data-a="cam">📷 Ler produto</button><button class="btn" data-a="lista">Procurar pelo nome</button></div>
+  <div class="sub" style="margin-top:8px">Os itens que você pedir aparecem aqui assim que o caixa confirmar.</div>`}
   ${ps.length?`<div class="h2">Seus pedidos</div>${ps.slice(0,5).map(p=>`<div class="ped"><div class="st ${esc(p.status)}">${esc(ST[p.status]||p.status)}${p.status==='recusado'&&p.resposta?' · '+esc(p.resposta):''}</div><div>${(p.itens||[]).map(it=>{const pr=prods().find(x=>x.id===it.pid);return esc(nf(it.q)+'× '+(pr?pr.nome:'produto')+(it.sabor?' · '+it.sabor:''))}).join(', ')}</div></div>`).join('')}`:''}
   <div class="h2">Na comanda (${nf(c.qtd||0)})</div>
-  ${(c.itens||[]).length?`<div class="itens">${c.itens.map(i=>`<div class="it"><span>${nf(i.q)}× ${esc(i.nome)}</span><span class="v">${fm(i.q*i.v)}</span></div>`).join('')}</div>`:'<div class="vazio">Nada lançado ainda.</div>'}
+  ${(c.itens||[]).length?(grupos.length>1||ver?grupos.map(g=>`<div class="sub" style="margin:12px 0 4px;font-weight:700">${g.d?dia(g.d):'Sem data'} · ${fm(g.its.reduce((t,i)=>t+i.q*i.v,0))}</div><div class="itens">${g.its.map(i=>`<div class="it"><span>${nf(i.q)}× ${esc(i.nome)}</span><span class="v">${fm(i.q*i.v)}</span></div>`).join('')}</div>`).join(''):`<div class="itens">${c.itens.map(i=>`<div class="it"><span>${nf(i.q)}× ${esc(i.nome)}</span><span class="v">${fm(i.q*i.v)}</span></div>`).join('')}</div>`):'<div class="vazio">Nada lançado ainda.</div>'}
   <div class="sub" style="margin-top:14px;text-align:center">Atualizado automaticamente. Pagamento no caixa.</div></main>
   ${S.pend.length?`<div class="barra"><div class="in">${S.pend.map((i,ix)=>`<div class="pl"><span class="n">${esc(i.nome)}<br><small class="sub">${fm(i.preco)}</small></span><span class="q"><button data-m="${ix}">−</button><b>${nf(i.q)}</b><button data-pl="${ix}">+</button></span></div>`).join('')}
   <button class="btn pri" style="margin-top:10px" data-a="enviar" ${S.enviando?'disabled':''}>${S.enviando?'Enviando…':`Enviar pedido · ${nf(pq)} ${pq>1?'itens':'item'} · ${fm(pt)}`}</button></div></div>`:''}`}
