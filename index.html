@@ -1074,6 +1074,7 @@ body:not(.jogando) .alerta{display:none}
   </div>
 </section>
 <button class="btn-canal" id="btnCanal" type="button" aria-label="Canal do Edu no YouTube">📺 Canal<span class="mapa-badge" id="canalBadge" hidden></span></button>
+<button class="btn-avisos" id="btnAlbum" type="button" aria-label="Álbum de selos" style="bottom:calc(env(safe-area-inset-bottom,0px) + 326px)">🏅</button>
 <button class="btn-avisos" id="btnAvisos" type="button" hidden aria-label="Avisos">📜<span class="badge-missoes" id="avisosBadge" hidden style="position:absolute;top:-6px;right:-6px">0</span></button>
 <button class="btn-missoes" id="btnMissoes" type="button" hidden><span id="missoesTxt">📅 Missões</span><span class="badge-missoes" id="missoesBadge" hidden>0</span></button>
 <div class="toast-missao" id="toastMissao" hidden role="status"></div>
@@ -1184,6 +1185,13 @@ body:not(.jogando) .alerta{display:none}
     <div class="papo-topo"><h2 class="titulo" style="font-size:1.5rem">📜 Avisos</h2><button class="pilula" id="btnAvisosFechar" type="button" aria-label="Fechar">✕</button></div>
     <p class="txt" style="font-size:.85rem">Os últimos avisos desta sessão, do mais novo para o mais antigo. Eles somem quando você fecha o jogo.</p>
     <div id="avisosLista"></div>
+  </div>
+</section>
+<section class="tela" id="telaAlbum" hidden>
+  <div class="caixa">
+    <div class="papo-topo"><h2 class="titulo" style="font-size:1.5rem">🏅 Álbum da Adega</h2><button class="pilula" id="btnAlbumFechar" type="button" aria-label="Fechar">✕</button></div>
+    <p class="txt" style="font-size:.85rem">Selos especiais da sua adega. Cada selo é conquistado num evento e fica para sempre no álbum.</p>
+    <div id="albumLista"></div>
   </div>
 </section>
 <section class="tela" id="telaCanal" hidden>
@@ -4372,6 +4380,54 @@ function abrirAvisos(){ const L=$('#avisosLista'); L.innerHTML=''; if(!AVISOS.le
   avisosNovos=0; atualizarBtnAvisos(); $('#telaAvisos').hidden=false; SOM.abrir(); }
 $('#btnAvisos').addEventListener('click',abrirAvisos);
 $('#btnAvisosFechar').addEventListener('click',()=>{ $('#telaAvisos').hidden=true; });
+// ================= Álbum da Adega: selos especiais =================
+const ALBUM_META_ANIV=150;   // unidades vendidas durante a semana do aniversário (03 a 09/12)
+const ALBUM_FUNDACAO=2023;   // a Adega completa anos em 03/12
+function albumDados(){ S.album=S.album||{selos:{},prog:{}}; S.album.selos=S.album.selos||{}; S.album.prog=S.album.prog||{}; return S.album; }
+function albumVendeu(n){
+  const ev=eventoAtual(); if(!ev||ev.id!=='aniversario') return;
+  const A=albumDados(), y=agoraSP().y, k='aniv'+y;
+  if(A.selos[k]) return;
+  A.prog[k]=(A.prog[k]||0)+n;
+  if(A.prog[k]>=ALBUM_META_ANIV){
+    A.selos[k]={anos:y-ALBUM_FUNDACAO, quando:new Date().toLocaleDateString('pt-BR')};
+    toastMissao(`🏅 Selo conquistado: Aniversário da Adega · ${y-ALBUM_FUNDACAO} anos. Veja no Álbum (🏅).`);
+    SOM.marco(); salvar();
+  }
+}
+// desenho do selo: a arte é gerada pelo próprio jogo (bolo com uma vela por ano)
+const SELO_CACHE={};
+const LOGO_IMG=new Image(); LOGO_IMG.onload=()=>{ for(const k in SELO_CACHE) delete SELO_CACHE[k]; }; LOGO_IMG.src=LOGO_ADEGA;
+function estrelaDesenho(x,cx,cy,R,r){ x.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r:R; x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr); } x.closePath(); }
+function seloImagem(anos){
+  const pronto=LOGO_IMG.complete&&LOGO_IMG.naturalWidth>0, chave=anos+(pronto?'L':'_');
+  if(SELO_CACHE[chave]) return SELO_CACHE[chave];
+  const c=document.createElement('canvas'); c.width=300; c.height=300; const x=c.getContext('2d');
+  const cx=150, cy=150;
+  // estilo escuro e minimalista: fundo grafite, anel dourado fino, logo da Adega e os anos em destaque
+  x.fillStyle='#1A1A1A'; x.fillRect(0,0,300,300);
+  x.strokeStyle='#FFC93C'; x.lineWidth=3; x.beginPath(); x.arc(cx,cy,132,0,7); x.stroke();
+  x.save(); x.beginPath(); x.arc(cx,130,70,0,7); x.clip();
+  if(pronto){ const L=LOGO_IMG, k=Math.max(140/L.naturalWidth,140/L.naturalHeight), w=L.naturalWidth*k, h=L.naturalHeight*k; x.drawImage(L,cx-w/2,130-h/2,w,h); }
+  else { x.fillStyle='#E8433A'; x.font='bold 30px Nunito, sans-serif'; x.textAlign='center'; x.fillText('ADEGA',cx,140); }
+  x.restore();
+  x.fillStyle='#FFC93C'; x.font='36px "Lilita One", Nunito, sans-serif'; x.textAlign='center'; x.fillText(anos+' ANOS',cx,234);
+  return SELO_CACHE[chave]=c.toDataURL('image/png');
+}
+function abrirAlbum(){
+  const A=albumDados(), L=$('#albumLista'), y=agoraSP().y; L.innerHTML='';
+  const prog=A.prog['aniv'+y]||0;
+  for(let ano=ALBUM_FUNDACAO+1; ano<=y; ano++){
+    const k='aniv'+ano, c=A.selos[k], d=document.createElement('div'); d.className='aviso-item';
+    if(c){ d.innerHTML=`<img src="${seloImagem(c.anos)}" alt="Selo de ${c.anos} anos" style="width:120px;height:120px;float:left;margin-right:10px"><b>Aniversário da Adega · ${c.anos} anos</b><br><small>Conquistado em ${c.quando}</small>`; }
+    else if(ano===y){ d.innerHTML=`<div style="width:120px;height:120px;float:left;margin-right:10px;border-radius:50%;background:#ddd;display:flex;align-items:center;justify-content:center;font-size:2rem">🔒</div><b>Aniversário da Adega · ${ano-ALBUM_FUNDACAO} ${ano-ALBUM_FUNDACAO===1?'ano':'anos'}</b><br><small>Venda ${ALBUM_META_ANIV} un. até 09/12 para conquistar. Progresso: ${Math.min(prog,ALBUM_META_ANIV)}/${ALBUM_META_ANIV}</small>`; }
+    else { d.innerHTML=`<small>Aniversário de ${ano-ALBUM_FUNDACAO} ${ano-ALBUM_FUNDACAO===1?'ano':'anos'} (${ano}): não conquistado</small>`; }
+    L.appendChild(d);
+  }
+  $('#telaAlbum').hidden=false; SOM.abrir();
+}
+$('#btnAlbum').addEventListener('click',abrirAlbum);
+$('#btnAlbumFechar').addEventListener('click',()=>{ $('#telaAlbum').hidden=true; });
 function toastMissao(t){ const a=$('#toastMissao'); registrarAviso(t); a.textContent=t; a.hidden=false; toastAgendar(toastTempo(t)); }
 (function(){ const a=document.getElementById('toastMissao'); if(!a) return;
   a.addEventListener('pointerdown',()=>{ toastPausado=true; clearTimeout(tToastMissao); });
@@ -4381,6 +4437,7 @@ function toastMissao(t){ const a=$('#toastMissao'); registrarAviso(t); a.textCon
 })();
 function missaoEvento(tipo,qtd,setor){
   ganharXP(tipo,qtd);
+  if(tipo==='vender') albumVendeu(qtd||1);
   const M=S&&S.missoes; if(!M||!M.lista) return;
   let mud=false;
   M.lista.forEach(m=>{ if(m.tipo===tipo&&(!m.setor||m.setor===setor)&&m.prog<m.n){ m.prog=Math.min(m.n,m.prog+qtd); mud=true; if(m.prog>=m.n){ SOM.marco(); toastMissao('✅ Missão concluída! Pegue o prêmio em 📅 Missões'); } } });
