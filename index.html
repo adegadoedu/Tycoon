@@ -196,6 +196,7 @@ body:not(.jogando) .btn-avisos{display:none}
 .gestao-cab{font:400 1rem 'Lilita One',sans-serif;margin-bottom:4px}
 .gestao-linha{display:flex;justify-content:space-between;gap:8px;font-size:.88rem;font-weight:700;padding:2px 0}
 .gestao-linha b{text-align:right}
+.gestao-sub{font-size:.8rem;font-weight:800;color:var(--sub);margin-top:8px;text-transform:uppercase;letter-spacing:.04em}
 .gestao-linha b.pos{color:#1E9E4A}
 .gestao-linha b.neg{color:#C8302B}
 .btn-missoes{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:6;font:900 1rem 'Nunito',sans-serif;background:#FFC93C;color:#2A1A12;border:4px solid var(--contorno);border-radius:999px;padding:10px 16px;box-shadow:0 5px 0 var(--contorno)}
@@ -1224,7 +1225,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 03/12/2026 · 12h50 · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 03/12/2026 · controle por produto · 🎄</p>
   </div>
 </section>
 
@@ -2460,6 +2461,14 @@ function atualizarClientes(dt){
 }
 
 // ================= Estoque e fornecedor =================
+// tamanho do fardo por produto (usado pelo estoque por linha e pelo pedido por fardo)
+const FARDO={
+  refri:[{n:'Refrigerante 2 L',pack:6}],
+  agua:[{n:'Água 500 ml sem gás',pack:12},{n:'Água 500 ml com gás',pack:12},{n:'Água 1,5 L sem gás',pack:6},{n:'Del Valle 1 L',pack:6}],
+  salgadinho:[{n:'Doces e salgadinhos',pack:12}],
+  gelo:[{n:'Sacos de gelo',pack:10}],
+  carvao:[{n:'Sacos de carvão',pack:10}],
+  mercearia:[{n:'Pacotes de mercearia',pack:12}]};
 function cap(id,n){n=n||S.est[id].nivel;return 20+2*(n-1);}
 function custoUnit(id){return Math.max(0.05,Math.round(valorEst(id)*(1-MARGEM[id])*fatorFornecedor()*100)/100);}   // custo de exemplo pela margem do setor
 function faltando(id){const e=S.est[id], a=S.atac?(S.atac.itens?(S.atac.itens[id]||0):(S.atac.id===id?S.atac.q:0)):0;return Math.max(0,cap(id)-e.estoque-e.pedido-a);}
@@ -2469,6 +2478,7 @@ function custoPedido(id){const q=faltando(id); return q>0?Math.round((q*custoUni
 const fretePorUn=q=>q>0?FRETE_PEDIDO/q:0;
 const autoRepor=()=>false; // reposição sempre manual: o jogador faz os pedidos
 function atualizarProdutos(id){
+  prodSync(id);
   const o=objEst[id]; if(!o||!o.prods||!o.prods.length) return;
   if(!o.ordem) o.ordem=o.prods.map((_,i)=>i).sort(()=>Math.random()-0.5);
   const n=Math.ceil(o.prods.length*Math.max(0,S.est[id].estoque)/cap(id));
@@ -2499,7 +2509,36 @@ function qtdPossivel(id){return Math.max(0,Math.min(faltando(id),Math.floor((S.d
 // ---------- Gestão de estoque: preço médio final de cada setor ----------
 // Cada pedido vira um "lote" com o preço final por unidade (custo do produto + frete dividido).
 // Na entrega, o preço médio do estoque é recalculado com os lotes que chegaram.
-function registrarLote(id,q,precoFinal){ const e=S.est[id]; (e.lotes=e.lotes||[]).push({q,p:Math.round(precoFinal*100)/100}); }
+function registrarLote(id,q,precoFinal,l){ const e=S.est[id]; (e.lotes=e.lotes||[]).push({q,p:Math.round(precoFinal*100)/100,l:l||0}); }
+// ---------- Controle por produto: cada linha de fardo tem quantidade e custo próprios ----------
+// O total do setor continua em S.est[id].estoque; as linhas são a divisão desse total.
+function linhasSetor(id){ return FARDO[id]?FARDO[id].map(l=>l.n):[NOMES_ITEM[id]||EST[id].nome]; }
+function prodSync(id){
+  const e=S.est[id]; if(!e) return; const L=linhasSetor(id), n=L.length;
+  if(!e.prod||e.prod.length!==n) e.prod=L.map(()=>({q:0,c:0}));
+  if(!e.pedProd||e.pedProd.length!==n) e.pedProd=L.map(()=>0);
+  const alvo=Math.max(0,Math.floor(e.estoque||0)), tot=e.prod.reduce((s,p)=>s+p.q,0);
+  if(tot===alvo) return;
+  const cm=custoMedioSetor(id);
+  if(tot===0){ const base=Math.floor(alvo/n), rem=alvo-base*n; e.prod.forEach((p,i)=>{ p.q=base+(i<rem?1:0); p.c=Math.round(p.q*cm*100)/100; }); return; }
+  const novos=e.prod.map(p=>Math.floor(p.q*alvo/tot)); let rem=alvo-novos.reduce((a,b)=>a+b,0);
+  const ordem=e.prod.map((_,i)=>i).sort((a,b)=>e.prod[b].q-e.prod[a].q);
+  for(let k=0;rem>0;k++,rem--) novos[ordem[k%n]]++;
+  e.prod.forEach((p,i)=>{ const avg=p.q>0?p.c/p.q:cm; p.c=Math.round(novos[i]*avg*100)/100; p.q=novos[i]; });
+}
+// pedido total dividido entre as linhas: sempre a linha que está com menos (equilibra o estoque)
+function alocarLinhas(id,u){
+  prodSync(id); const e=S.est[id], n=e.prod.length, cur=e.prod.map((p,i)=>p.q+e.pedProd[i]), out=e.prod.map(()=>0);
+  for(let r=0;r<u;r++){ let m=0; for(let i=1;i<n;i++) if(cur[i]<cur[m]) m=i; out[m]++; cur[m]++; }
+  return out;
+}
+// registra o pedido de cada linha (alloc) e o total do setor
+function registrarPedido(id,alloc,u,c){
+  const e=S.est[id]; prodSync(id);
+  alloc.forEach((q,i)=>{ if(q>0){ e.pedProd[i]+=q; registrarLote(id,q,c/u,i); } });
+  e.pedido+=u;
+}
+function precoPendenteLinha(id,i){ const ls=(S.est[id].lotes||[]).filter(L=>(L.l||0)===i); const q=ls.reduce((s,L)=>s+L.q,0); return q>0?ls.reduce((s,L)=>s+L.q*L.p,0)/q:0; }
 function precoFinalUn(id,u){ return Math.round((custoUnit(id)+FRETE_PEDIDO/u)*100)/100; }
 function custoMedioSetor(id){ return S.est[id].custo??custoUnit(id); }
 function avisoPedido(id,u){
@@ -2510,7 +2549,7 @@ function pedir(id,auto){
   const q=qtdPossivel(id), c=Math.round((q*custoUnit(id)+FRETE_PEDIDO)*100)/100;
   if(q<=0) return false;
   if(auto&&q<Math.min(5,faltando(id))) return false;
-  S.din-=c; S.est[id].pedido+=q; registrarLote(id,q,c/q); S.pedidos=(S.pedidos||0)+1; missaoEvento('repor',1); if(S.pedidos>=6) oferecerLicao('compras'); if(S.pedidos>=12) oferecerLicao('fimEmpresa');
+  S.din-=c; registrarPedido(id,alocarLinhas(id,q),q,c); S.pedidos=(S.pedidos||0)+1; missaoEvento('repor',1); if(S.pedidos>=6) oferecerLicao('compras'); if(S.pedidos>=12) oferecerLicao('fimEmpresa');
   if(FORN.fila.indexOf(id)<0&&G.lista.indexOf(id)<0) FORN.fila.push(id);
   pop(objEst[id].g.position.clone().setY(2.7),(auto?'Pedido automático 🚚':'Pedido feito 🚚'),'');
   if(!auto) setTimeout(()=>toastMissao(avisoPedido(id,q)),300);
@@ -2529,13 +2568,15 @@ function proximoSetor(){
 }
 function entregarEstoque(id){
   const e=S.est[id]; if(e.pedido<=0) return;
+  prodSync(id);
   const cabe=Math.max(0,cap(id)-e.estoque), entra=Math.min(cabe,e.pedido);
-  // custo dos lotes que chegam (primeiro a entrar, primeiro a sair); o que não tiver lote usa o custo do setor
-  let resto=entra, soma=0; const lotes=e.lotes||[];
-  while(resto>0&&lotes.length){ const L=lotes[0], t=Math.min(L.q,resto); soma+=t*L.p; resto-=t; L.q-=t; if(L.q<=0) lotes.shift(); }
-  soma+=resto*custoUnit(id);
+  // custo dos lotes que chegam (primeiro a entrar, primeiro a sair); cada lote vai para a sua linha de produto
+  let resto=entra, soma=0; const lotes=e.lotes||[], P=e.prod;
+  while(resto>0&&lotes.length){ const L=lotes[0], t=Math.min(L.q,resto), li=Math.min(L.l||0,P.length-1); soma+=t*L.p; resto-=t; L.q-=t; P[li].q+=t; P[li].c+=t*L.p; if(L.q<=0) lotes.shift(); }
+  if(resto>0){ soma+=resto*custoUnit(id); const li=Math.max(0,e.pedProd.findIndex(x=>x>0)); P[li].q+=resto; P[li].c+=resto*custoUnit(id); }
+  P.forEach(p=>p.c=Math.round(p.c*100)/100);
   if(entra>0){ const antes=e.estoque*custoMedioSetor(id); e.custo=Math.round((antes+soma)/(e.estoque+entra)*100)/100; }
-  e.estoque=e.estoque+entra; e.pedido=0; e.lotes=[]; atualizarProdutos(id);
+  e.estoque=e.estoque+entra; e.pedido=0; e.lotes=[]; e.pedProd=e.pedProd.map(()=>0); atualizarProdutos(id);
   pop(objEst[id].g.position.clone().setY(2.7),'📦 Estoque cheio!','grande'); SOM.marco(); salvar();
   if(painelAtual===id) renderPainel();
 }
@@ -4260,13 +4301,16 @@ function abrirGestao(){
   IDS.forEach(id=>{ const e=S.est[id]; if(!e||!e.aberta) return;
     const cm=custoMedioSetor(id), venda=valorEst(id), margem=venda-cm, pend=(e.lotes||[]).reduce((s,l)=>s+l.q,0);
     const pendPreco=pend>0?(e.lotes.reduce((s,l)=>s+l.q*l.p,0)/pend):0;
+    prodSync(id); const linhas=linhasSetor(id).map((nome,i)=>{ const p=e.prod[i], pm=p.q>0?p.c/p.q:cm, pn=e.pedProd[i]||0;
+      return `<div class="gestao-linha"><span>${nome}</span><b>${p.q} un. · ${fmt(pm)} cada${pn>0?' · a caminho: '+pn+' a '+fmt(precoPendenteLinha(id,i)):''}</b></div>`; }).join('');
     const d=document.createElement('div'); d.className='gestao-item';
     d.innerHTML=`<div class="gestao-cab">${EST[id].ic} ${EST[id].nome}</div>
       <div class="gestao-linha"><span>Em estoque</span><b>${e.estoque} un.</b></div>
       <div class="gestao-linha"><span>Preço médio final</span><b>${fmt(cm)} por un.</b></div>
       <div class="gestao-linha"><span>Preço de venda na adega</span><b>${fmt(venda)}</b></div>
       <div class="gestao-linha"><span>Margem por unidade</span><b class="${margem>=0?'pos':'neg'}">${fmt(margem)}</b></div>
-      <div class="gestao-linha"><span>A caminho</span><b>${pend>0?pend+' un. a '+fmt(pendPreco)+' cada':'nada'}</b></div>`;
+      <div class="gestao-linha"><span>A caminho</span><b>${pend>0?pend+' un. a '+fmt(pendPreco)+' cada':'nada'}</b></div>
+      <div class="gestao-sub">Por produto</div>${linhas}`;
     L.appendChild(d); });
   $('#telaGestao').hidden=false; SOM.abrir();
 }
@@ -7415,13 +7459,6 @@ function btnCusto(custo,rotulo,id){
 }
 // ---------- Pedido por fardo: o jogador escolhe quantos fardos pedir de cada tipo ----------
 // Tamanho do fardo por tipo de produto. Águas: 500 ml em fardos de 12, 1,5 L em fardos de 6 e Del Valle 1 L em fardos de 6.
-const FARDO={
-  refri:[{n:'Refrigerante 2 L',pack:6}],
-  agua:[{n:'Água 500 ml sem gás',pack:12},{n:'Água 500 ml com gás',pack:12},{n:'Água 1,5 L sem gás',pack:6},{n:'Del Valle 1 L',pack:6}],
-  salgadinho:[{n:'Doces e salgadinhos',pack:12}],
-  gelo:[{n:'Sacos de gelo',pack:10}],
-  carvao:[{n:'Sacos de carvão',pack:10}],
-  mercearia:[{n:'Pacotes de mercearia',pack:12}]};
 const PEDF={};   // fardos escolhidos ainda não pedidos: {setor: [fardos de cada linha]}
 function pedfPacotes(id){ return PEDF[id]||(PEDF[id]=FARDO[id].map(()=>0)); }
 function pedfUnidades(id,packs){ return packs.reduce((s,p,i)=>s+p*FARDO[id][i].pack,0); }
@@ -7444,7 +7481,7 @@ function fardoBoxHTML(k){
 function pedirFardos(k){
   const packs=pedfPacotes(k), u=pedfUnidades(k,packs), c=pedfCusto(k,packs);
   if(!pedfValido(k,packs)) return false;
-  S.din-=c; S.est[k].pedido+=u; registrarLote(k,u,c/u); S.pedidos=(S.pedidos||0)+1; missaoEvento('repor',1); if(S.pedidos>=6) oferecerLicao('compras'); if(S.pedidos>=12) oferecerLicao('fimEmpresa');
+  S.din-=c; registrarPedido(k,packs.map((n,i)=>n*FARDO[k][i].pack),u,c); S.pedidos=(S.pedidos||0)+1; missaoEvento('repor',1); if(S.pedidos>=6) oferecerLicao('compras'); if(S.pedidos>=12) oferecerLicao('fimEmpresa');
   if(FORN.fila.indexOf(k)<0&&G.lista.indexOf(k)<0) FORN.fila.push(k);
   pop(objEst[k].g.position.clone().setY(2.7),'Pedido de '+u+' un. 🚚','');
   setTimeout(()=>toastMissao(avisoPedido(k,u)),300);
@@ -7538,7 +7575,7 @@ function quantosCompra(k){ let d=S.din,n=S.est[k].nivel,q=0; while(q<500){ const
 function acao(k,silencioso){
   if(IDS.includes(k)){
     const e=S.est[k];
-    if(!e.aberta){ const c=EST[k].abrir*multPrest(); if(S.din<c) return; S.din-=c; e.aberta=true; e.estoque=cap(k); e.pedido=0; atualizarEstacoes(); atualizarProdutos(k); festa(objEst[k].g.position); if(setoresAbertos()>=3) setTimeout(()=>oferecerLicao('isca'),1500); }
+    if(!e.aberta){ const c=EST[k].abrir*multPrest(); if(S.din<c) return; S.din-=c; e.aberta=true; e.estoque=cap(k); e.pedido=0; e.pedProd=null; e.prod=null; atualizarEstacoes(); atualizarProdutos(k); festa(objEst[k].g.position); if(setoresAbertos()>=3) setTimeout(()=>oferecerLicao('isca'),1500); }
     else { const c=custoEst(k); if(S.din<c) return; S.din-=c; e.nivel++; atualizarProdutos(k); missaoEvento('melhorar',1); if(MARCOS.includes(e.nivel)){ SOM.marco(); festa(objEst[k].g.position); pop(objEst[k].g.position.clone().setY(3),'Mais rápido!','grande'); } }
   } else if(k==='caixa'){ const c=custoCaixaV(); if(S.din<c) return; S.din-=c; S.caixaV++; }
   else if(k==='letreiro'){ const c=custoLetreiro(); if(S.din<c) return; S.din-=c; S.letreiro++; }
