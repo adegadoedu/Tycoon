@@ -186,6 +186,12 @@ body:not(.jogando) .btn-avisos{display:none}
 .fard-btn{width:36px;height:36px;border-radius:50%;border:3px solid var(--contorno);background:#FFC93C;color:#2A1A12;font:900 1.2rem 'Nunito',sans-serif;padding:0;box-shadow:0 3px 0 var(--contorno);cursor:pointer}
 .fard-btn:disabled{opacity:.4;cursor:default}
 .fard-tot{font-weight:900;text-align:center;margin:8px 0;color:#2A1A12}
+.chip-pausa{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:9;background:#FFF8E6;color:#2A1A12;border:3px solid var(--contorno);border-radius:999px;padding:6px 14px;font:800 .85rem 'Nunito',sans-serif;box-shadow:0 3px 0 var(--contorno);max-width:92vw;text-align:center}
+.chip-pausa[hidden]{display:none}
+.mais{margin-top:10px}
+.mais>summary{list-style:none;cursor:pointer;padding:9px 12px;border:2.5px solid var(--contorno);border-radius:12px;background:#fff;color:#2A1A12;font:800 .95rem 'Nunito',sans-serif;text-align:center}
+.mais>summary::-webkit-details-marker{display:none}
+.mais[open]>summary{margin-bottom:8px}
 .btn-missoes{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:6;font:900 1rem 'Nunito',sans-serif;background:#FFC93C;color:#2A1A12;border:4px solid var(--contorno);border-radius:999px;padding:10px 16px;box-shadow:0 5px 0 var(--contorno)}
 body:not(.jogando) .btn-missoes{display:none}
 .badge-missoes{position:absolute;top:-10px;right:-8px;min-width:24px;height:24px;border-radius:12px;background:#E8433A;color:#fff;border:3px solid #2A1A12;font-size:.8rem;display:flex;align-items:center;justify-content:center;padding:0 4px;animation:pulo 1s ease-in-out infinite}
@@ -1158,6 +1164,7 @@ body:not(.jogando) .alerta{display:none}
     <button class="btn amarelo" id="btnCheckin" type="button">Fazer check-in</button>
   </div>
 </section>
+<div id="chipPausa" hidden class="chip-pausa">⏸ Adega parada: toque na tela para voltar a vender</div>
 <section class="tela" id="telaAvisos" hidden>
   <div class="caixa">
     <div class="papo-topo"><h2 class="titulo" style="font-size:1.5rem">📜 Avisos</h2><button class="pilula" id="btnAvisosFechar" type="button" aria-label="Fechar">✕</button></div>
@@ -1204,7 +1211,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 02/12/2026 · 15h10 · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 03/12/2026 · 11h40 · 🎄</p>
   </div>
 </section>
 
@@ -7413,14 +7420,18 @@ function renderPainel(){
       const prox=MARCOS.find(m=>m>e.nivel)||null, ant=[...MARCOS].reverse().find(m=>m<=e.nivel)||0;
       h+=`<div class="cab"><div class="ic">${d.ic}</div><div><h3>${d.nome}</h3><p>Nível ${e.nivel}</p></div></div>
       <div class="stats">
-        <div class="stat"><span>Preço médio (Adega real)</span><b>${fmt(valorEst(k))}</b></div>
-        <div class="stat"><span>Margem do setor</span><b>${Math.round(MARGEM[k]*100)}% <span class="prox">${papelSetor(k)}</span></b></div>
-        <div class="stat"><span>Chance de levar 1 a mais</span><b>${Math.round(chanceExtra(k)*100)}% <span class="prox">→ ${Math.round(chanceExtra(k,e.nivel+1)*100)}%</span></b></div>
-        <div class="stat"><span>Tempo para pegar</span><b>${tempoEst(k).toFixed(1).replace('.',',')} s</b></div>
         <div class="stat"><span>Estoque</span><b>${e.estoque} / ${cap(k)}${e.pedido>0?` <span class="prox">🚚 +${e.pedido} a caminho</span>`:''}${atacQtd(k)?` <span class="prox">🚗 +${atacQtd(k)} do atacarejo</span>`:''}</b></div>
         <div class="stat"><span>Custo por unidade</span><b>${fmt(custoUnit(k))}</b></div>
-      </div>`+catalogoNoPainel(k)+(faltando(k)>0?(qtdPossivel(k)>0&&qtdPossivel(k)<faltando(k)?btnCusto(qtdPossivel(k)*custoUnit(k)+FRETE_PEDIDO,`🚚 Pedir +${qtdPossivel(k)} un.`,'bPedir'):btnCusto(custoPedido(k),`🚚 Pedir +${faltando(k)} un.`,'bPedir')):`<button class="btn azul" disabled>${e.pedido>0||atacQtd(k)?'Pedido a caminho':'Estoque completo'}</button>`)+compararCompra(k)+fardoBox(k)+
-      `<p style="margin:8px 2px 0;color:var(--sub);font-size:.85rem;font-weight:700;line-height:1.35">Fique de olho no estoque: quando ele zera, os clientes não compram. Faça o pedido ao fornecedor antes de acabar.</p>`+(prox?`<div class="marcos"><span>Nv ${prox}: atendimento mais rápido</span><div class="trilho"><i style="width:${100*(e.nivel-ant)/(prox-ant)}%"></i></div></div>`:'')+
+        <div class="stat"><span>Preço médio (Adega real)</span><b>${fmt(valorEst(k))}</b></div>
+      </div>`+fardoBox(k)+(faltando(k)>0?(qtdPossivel(k)>0&&qtdPossivel(k)<faltando(k)?btnCusto(qtdPossivel(k)*custoUnit(k)+FRETE_PEDIDO,`🚚 Pedir +${qtdPossivel(k)} un.`,'bPedir'):btnCusto(custoPedido(k),`🚚 Pedir +${faltando(k)} un.`,'bPedir')):`<button class="btn azul" disabled>${e.pedido>0||atacQtd(k)?'Pedido a caminho':'Estoque completo'}</button>`)+
+      `<details class="mais"><summary>Mais detalhes e onde comprar</summary>
+        <div class="stats">
+          <div class="stat"><span>Margem do setor</span><b>${Math.round(MARGEM[k]*100)}% <span class="prox">${papelSetor(k)}</span></b></div>
+          <div class="stat"><span>Chance de levar 1 a mais</span><b>${Math.round(chanceExtra(k)*100)}% <span class="prox">→ ${Math.round(chanceExtra(k,e.nivel+1)*100)}%</span></b></div>
+          <div class="stat"><span>Tempo para pegar</span><b>${tempoEst(k).toFixed(1).replace('.',',')} s</b></div>
+        </div>`+catalogoNoPainel(k)+compararCompra(k)+
+        `<p style="margin:8px 2px 0;color:var(--sub);font-size:.85rem;font-weight:700;line-height:1.35">Quando o estoque zera, os clientes não compram. Faça o pedido antes de acabar.</p>
+      </details>`+(prox?`<div class="marcos"><span>Nv ${prox}: atendimento mais rápido</span><div class="trilho"><i style="width:${100*(e.nivel-ant)/(prox-ant)}%"></i></div></div>`:'')+
       `<div class="duas">${btnCusto(custoEst(k),'Melhorar','bAcao')}<button class="btn amarelo" id="bMax">Máximo<small id="bMaxTxt"></small></button></div>`;
     }
   } else if(k==='caixa'){
@@ -7911,20 +7922,21 @@ setInterval(salvar,5000);
 const INATIVO_MS=3*60*1000;
 let pausaOculta=false, pausaManual=false, ultimoToque=performance.now();
 function adegaPausada(){ return pausaOculta||pausaManual||document.hidden; }
+// Sem tela de pausa: a adega para em silêncio e um aviso pequeno no topo explica. Qualquer toque retoma sozinho.
+let pausaInativo=false;
+function mostrarChipPausa(on){ const c=document.getElementById('chipPausa'); if(c) c.hidden=!on; }
 function pausarAdega(motivo){
+  if(motivo!=='inativo') return;   // aba oculta já para sozinha (adegaPausada). Janela sem foco continua vendendo.
   if(pausaManual||!S||!S.viuInicio||S.saiu||S.falido) return;
   if(!document.body.classList.contains('jogando')&&!ENT.ativo) return;
-  pausaManual=true; salvar(); try{ sincronizar(true); }catch(e){}
-  $('#pausaTexto').textContent=(motivo==='inativo'?'Você ficou um tempo sem jogar, então a adega fechou as portas. ':'O jogo saiu da tela, então a adega fechou as portas. ')+'Ela só vende com o jogo aberto e com você jogando: enquanto estiver pausada, não recebe clientes e não fatura nada.';
-  $('#telaPausa').hidden=false;
+  pausaManual=true; pausaInativo=true; salvar(); try{ sincronizar(true); }catch(e){}
+  mostrarChipPausa(true);
 }
-function voltarDaPausa(){ pausaManual=false; ultimoToque=performance.now(); $('#telaPausa').hidden=true; relogio.getDelta(); }
-$('#btnPausaVoltar').addEventListener('click',voltarDaPausa);
-['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{ ultimoToque=performance.now(); },{passive:true,capture:true}));
+function voltarDaPausa(){ pausaManual=false; pausaInativo=false; ultimoToque=performance.now(); $('#telaPausa').hidden=true; mostrarChipPausa(false); relogio.getDelta(); }
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{ ultimoToque=performance.now(); if(pausaInativo&&!document.hidden) voltarDaPausa(); },{passive:true,capture:true}));
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ pausaOculta=true; } else { pausaOculta=false; ultimoToque=performance.now(); relogio.getDelta(); } });
 addEventListener('pagehide',()=>{ pausaOculta=true; try{ salvar(); }catch(e){} });
 addEventListener('pageshow',()=>{ pausaOculta=document.hidden; });
-addEventListener('blur',()=>{ setTimeout(()=>{ if(!document.hasFocus()&&!document.hidden) pausarAdega('foco'); },1500); });
 setInterval(()=>{ if(!adegaPausada()&&performance.now()-ultimoToque>INATIVO_MS) pausarAdega('inativo'); },5000);
 
 // ================= Laço =================
