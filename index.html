@@ -192,6 +192,12 @@ body:not(.jogando) .btn-avisos{display:none}
 .mais>summary{list-style:none;cursor:pointer;padding:9px 12px;border:2.5px solid var(--contorno);border-radius:12px;background:#fff;color:#2A1A12;font:800 .95rem 'Nunito',sans-serif;text-align:center}
 .mais>summary::-webkit-details-marker{display:none}
 .mais[open]>summary{margin-bottom:8px}
+.gestao-item{background:#fff;color:#2A1A12;border:2.5px solid var(--contorno);border-radius:12px;padding:8px 10px;margin:8px 0}
+.gestao-cab{font:400 1rem 'Lilita One',sans-serif;margin-bottom:4px}
+.gestao-linha{display:flex;justify-content:space-between;gap:8px;font-size:.88rem;font-weight:700;padding:2px 0}
+.gestao-linha b{text-align:right}
+.gestao-linha b.pos{color:#1E9E4A}
+.gestao-linha b.neg{color:#C8302B}
 .btn-missoes{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);z-index:6;font:900 1rem 'Nunito',sans-serif;background:#FFC93C;color:#2A1A12;border:4px solid var(--contorno);border-radius:999px;padding:10px 16px;box-shadow:0 5px 0 var(--contorno)}
 body:not(.jogando) .btn-missoes{display:none}
 .badge-missoes{position:absolute;top:-10px;right:-8px;min-width:24px;height:24px;border-radius:12px;background:#E8433A;color:#fff;border:3px solid #2A1A12;font-size:.8rem;display:flex;align-items:center;justify-content:center;padding:0 4px;animation:pulo 1s ease-in-out infinite}
@@ -1165,6 +1171,13 @@ body:not(.jogando) .alerta{display:none}
   </div>
 </section>
 <div id="chipPausa" hidden class="chip-pausa">⏸ Adega parada: toque na tela para voltar a vender</div>
+<section class="tela" id="telaGestao" hidden>
+  <div class="caixa">
+    <div class="papo-topo"><h2 class="titulo" style="font-size:1.5rem">📦 Gestão de Estoque</h2><button class="pilula" id="btnGestaoFechar" type="button" aria-label="Fechar">✕</button></div>
+    <p class="txt" style="font-size:.85rem">Quantidade em estoque, preço médio final por unidade (produto + frete) e o que está a caminho.</p>
+    <div id="gestaoLista"></div>
+  </div>
+</section>
 <section class="tela" id="telaAvisos" hidden>
   <div class="caixa">
     <div class="papo-topo"><h2 class="titulo" style="font-size:1.5rem">📜 Avisos</h2><button class="pilula" id="btnAvisosFechar" type="button" aria-label="Fechar">✕</button></div>
@@ -1211,7 +1224,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 03/12/2026 · 11h40 · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 03/12/2026 · 12h50 · 🎄</p>
   </div>
 </section>
 
@@ -2483,14 +2496,24 @@ const PARADA_X=-4.5, Z_RUA=8.5, DESCARGA=new THREE.Vector3(-2.2,0,7.5), CALCADA_
 const FORN={estado:'ocioso',fila:[],ent:{g:entregador,caminho:[],lista:[],estado:'',t:0,passo:0,vel:2.6}};
 IDS.forEach(id=>{ if(S.est[id].pedido>0) FORN.fila.push(id); });
 function qtdPossivel(id){return Math.max(0,Math.min(faltando(id),Math.floor((S.din-FRETE_PEDIDO)/custoUnit(id))));}
+// ---------- Gestão de estoque: preço médio final de cada setor ----------
+// Cada pedido vira um "lote" com o preço final por unidade (custo do produto + frete dividido).
+// Na entrega, o preço médio do estoque é recalculado com os lotes que chegaram.
+function registrarLote(id,q,precoFinal){ const e=S.est[id]; (e.lotes=e.lotes||[]).push({q,p:Math.round(precoFinal*100)/100}); }
+function precoFinalUn(id,u){ return Math.round((custoUnit(id)+FRETE_PEDIDO/u)*100)/100; }
+function custoMedioSetor(id){ return S.est[id].custo??custoUnit(id); }
+function avisoPedido(id,u){
+  const base=custoUnit(id), frete=FRETE_PEDIDO/u, final=precoFinalUn(id,u);
+  return `🚚 ${u} un. de ${NOMES_ITEM[id]}. Preço final por unidade: ${fmt(final)} (${fmt(base)} do produto + ${fmt(frete)} de frete). O frete de ${fmt(FRETE_PEDIDO)} foi dividido por ${u} unidades.`;
+}
 function pedir(id,auto){
   const q=qtdPossivel(id), c=Math.round((q*custoUnit(id)+FRETE_PEDIDO)*100)/100;
   if(q<=0) return false;
   if(auto&&q<Math.min(5,faltando(id))) return false;
-  S.din-=c; S.est[id].pedido+=q; S.pedidos=(S.pedidos||0)+1; missaoEvento('repor',1); if(S.pedidos>=6) oferecerLicao('compras'); if(S.pedidos>=12) oferecerLicao('fimEmpresa');
+  S.din-=c; S.est[id].pedido+=q; registrarLote(id,q,c/q); S.pedidos=(S.pedidos||0)+1; missaoEvento('repor',1); if(S.pedidos>=6) oferecerLicao('compras'); if(S.pedidos>=12) oferecerLicao('fimEmpresa');
   if(FORN.fila.indexOf(id)<0&&G.lista.indexOf(id)<0) FORN.fila.push(id);
   pop(objEst[id].g.position.clone().setY(2.7),(auto?'Pedido automático 🚚':'Pedido feito 🚚'),'');
-  if(!auto&&q<12) setTimeout(()=>toastMissao(`🚚 Frete de ${fmt(FRETE_PEDIDO)} dividido por só ${q} ${q>1?'unidades':'unidade'}: +${fmt(fretePorUn(q))} em cada. Pedido maior dilui o frete!`),300);
+  if(!auto) setTimeout(()=>toastMissao(avisoPedido(id,q)),300);
   if(!auto) SOM.comprar();
   atualizarHUD(!auto); salvar(); return true;
 }
@@ -2506,7 +2529,13 @@ function proximoSetor(){
 }
 function entregarEstoque(id){
   const e=S.est[id]; if(e.pedido<=0) return;
-  e.estoque=Math.min(cap(id),e.estoque+e.pedido); e.pedido=0; atualizarProdutos(id);
+  const cabe=Math.max(0,cap(id)-e.estoque), entra=Math.min(cabe,e.pedido);
+  // custo dos lotes que chegam (primeiro a entrar, primeiro a sair); o que não tiver lote usa o custo do setor
+  let resto=entra, soma=0; const lotes=e.lotes||[];
+  while(resto>0&&lotes.length){ const L=lotes[0], t=Math.min(L.q,resto); soma+=t*L.p; resto-=t; L.q-=t; if(L.q<=0) lotes.shift(); }
+  soma+=resto*custoUnit(id);
+  if(entra>0){ const antes=e.estoque*custoMedioSetor(id); e.custo=Math.round((antes+soma)/(e.estoque+entra)*100)/100; }
+  e.estoque=e.estoque+entra; e.pedido=0; e.lotes=[]; atualizarProdutos(id);
   pop(objEst[id].g.position.clone().setY(2.7),'📦 Estoque cheio!','grande'); SOM.marco(); salvar();
   if(painelAtual===id) renderPainel();
 }
@@ -4226,6 +4255,22 @@ function toastAgendar(ms){ clearTimeout(tToastMissao); tToastMissao=setTimeout((
 const AVISOS=[]; let avisosNovos=0;
 function atualizarBtnAvisos(){ const b=$('#btnAvisos'); if(!b) return; b.hidden=!AVISOS.length; const sb=$('#avisosBadge'); sb.hidden=!avisosNovos; sb.textContent=avisosNovos; }
 function registrarAviso(t){ AVISOS.unshift({t:String(t),h:new Date()}); if(AVISOS.length>40) AVISOS.length=40; avisosNovos++; atualizarBtnAvisos(); }
+function abrirGestao(){
+  const L=$('#gestaoLista'); L.innerHTML='';
+  IDS.forEach(id=>{ const e=S.est[id]; if(!e||!e.aberta) return;
+    const cm=custoMedioSetor(id), venda=valorEst(id), margem=venda-cm, pend=(e.lotes||[]).reduce((s,l)=>s+l.q,0);
+    const pendPreco=pend>0?(e.lotes.reduce((s,l)=>s+l.q*l.p,0)/pend):0;
+    const d=document.createElement('div'); d.className='gestao-item';
+    d.innerHTML=`<div class="gestao-cab">${EST[id].ic} ${EST[id].nome}</div>
+      <div class="gestao-linha"><span>Em estoque</span><b>${e.estoque} un.</b></div>
+      <div class="gestao-linha"><span>Preço médio final</span><b>${fmt(cm)} por un.</b></div>
+      <div class="gestao-linha"><span>Preço de venda na adega</span><b>${fmt(venda)}</b></div>
+      <div class="gestao-linha"><span>Margem por unidade</span><b class="${margem>=0?'pos':'neg'}">${fmt(margem)}</b></div>
+      <div class="gestao-linha"><span>A caminho</span><b>${pend>0?pend+' un. a '+fmt(pendPreco)+' cada':'nada'}</b></div>`;
+    L.appendChild(d); });
+  $('#telaGestao').hidden=false; SOM.abrir();
+}
+$('#btnGestaoFechar').addEventListener('click',()=>{ $('#telaGestao').hidden=true; });
 function abrirAvisos(){ const L=$('#avisosLista'); L.innerHTML=''; if(!AVISOS.length) L.innerHTML='<p class="txt">Nenhum aviso ainda.</p>';
   AVISOS.forEach(a=>{ const d=document.createElement('div'); d.className='aviso-item'; d.textContent=a.t; const sm=document.createElement('small'); sm.textContent=a.h.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); d.appendChild(sm); L.appendChild(d); });
   avisosNovos=0; atualizarBtnAvisos(); $('#telaAvisos').hidden=false; SOM.abrir(); }
@@ -5407,7 +5452,12 @@ function atualizarAtacarejo(dt){ // devolve true enquanto o Edu está fora da ro
   else if(atacFase==='voltandoAPe'){ if(mover(E,dt)){ atacFase='repondo'; comecarReposicao(); } }
   else if(atacFase==='levando'){
     if(mover(E,dt)){
-      const id=atacAlvo, e=S.est[id]; e.estoque=Math.min(cap(id),e.estoque+A.itens[id]); atualizarProdutos(id);
+      const id=atacAlvo, e=S.est[id];
+      // custo da viagem (produtos + gasolina) dividido pelas unidades compradas, entra no preço médio final
+      const totA=Object.values(A.itens).reduce((x,y)=>x+y,0), pU=(A.custo&&totA)?A.custo/totA:custoUnit(id);
+      const add=Math.max(0,Math.min(cap(id)-e.estoque,A.itens[id]));
+      if(add>0){ const antes=e.estoque*custoMedioSetor(id); e.custo=Math.round((antes+add*pU)/(e.estoque+add)*100)/100; }
+      e.estoque=Math.min(cap(id),e.estoque+A.itens[id]); atualizarProdutos(id);
       A.entregues.push(id); caixaEdu.visible=false; SOM.marco();
       pop(objEst[id].g.position.clone().setY(2.7),`📦 +${A.itens[id]} do atacarejo`,'grande'); salvar(); if(painelAtual===id) renderPainel();
       if(Object.keys(A.itens).every(x=>A.entregues.includes(x))) concluirAtacarejo();
@@ -7394,10 +7444,10 @@ function fardoBoxHTML(k){
 function pedirFardos(k){
   const packs=pedfPacotes(k), u=pedfUnidades(k,packs), c=pedfCusto(k,packs);
   if(!pedfValido(k,packs)) return false;
-  S.din-=c; S.est[k].pedido+=u; S.pedidos=(S.pedidos||0)+1; missaoEvento('repor',1); if(S.pedidos>=6) oferecerLicao('compras'); if(S.pedidos>=12) oferecerLicao('fimEmpresa');
+  S.din-=c; S.est[k].pedido+=u; registrarLote(k,u,c/u); S.pedidos=(S.pedidos||0)+1; missaoEvento('repor',1); if(S.pedidos>=6) oferecerLicao('compras'); if(S.pedidos>=12) oferecerLicao('fimEmpresa');
   if(FORN.fila.indexOf(k)<0&&G.lista.indexOf(k)<0) FORN.fila.push(k);
   pop(objEst[k].g.position.clone().setY(2.7),'Pedido de '+u+' un. 🚚','');
-  if(u<12) setTimeout(()=>toastMissao(`🚚 Frete de ${fmt(FRETE_PEDIDO)} dividido por só ${u} ${u>1?'unidades':'unidade'}: +${fmt(fretePorUn(u))} em cada. Pedido maior dilui o frete!`),300);
+  setTimeout(()=>toastMissao(avisoPedido(k,u)),300);
   SOM.comprar(); PEDF[k]=FARDO[k].map(()=>0); atualizarHUD(true); salvar(); return true;
 }
 // cliques nos fardos: só mudam a escolha, sem reconstruir o painel inteiro
@@ -7423,7 +7473,7 @@ function renderPainel(){
         <div class="stat"><span>Estoque</span><b>${e.estoque} / ${cap(k)}${e.pedido>0?` <span class="prox">🚚 +${e.pedido} a caminho</span>`:''}${atacQtd(k)?` <span class="prox">🚗 +${atacQtd(k)} do atacarejo</span>`:''}</b></div>
         <div class="stat"><span>Custo por unidade</span><b>${fmt(custoUnit(k))}</b></div>
         <div class="stat"><span>Preço médio (Adega real)</span><b>${fmt(valorEst(k))}</b></div>
-      </div>`+fardoBox(k)+(faltando(k)>0?(qtdPossivel(k)>0&&qtdPossivel(k)<faltando(k)?btnCusto(qtdPossivel(k)*custoUnit(k)+FRETE_PEDIDO,`🚚 Pedir +${qtdPossivel(k)} un.`,'bPedir'):btnCusto(custoPedido(k),`🚚 Pedir +${faltando(k)} un.`,'bPedir')):`<button class="btn azul" disabled>${e.pedido>0||atacQtd(k)?'Pedido a caminho':'Estoque completo'}</button>`)+
+      </div><button class="btn azul peq" id="bGestao" type="button" style="margin:8px 0">📦 Gestão de estoque</button>`+fardoBox(k)+(faltando(k)>0?(qtdPossivel(k)>0&&qtdPossivel(k)<faltando(k)?btnCusto(qtdPossivel(k)*custoUnit(k)+FRETE_PEDIDO,`🚚 Pedir +${qtdPossivel(k)} un.`,'bPedir'):btnCusto(custoPedido(k),`🚚 Pedir +${faltando(k)} un.`,'bPedir')):`<button class="btn azul" disabled>${e.pedido>0||atacQtd(k)?'Pedido a caminho':'Estoque completo'}</button>`)+
       `<details class="mais"><summary>Mais detalhes e onde comprar</summary>
         <div class="stats">
           <div class="stat"><span>Margem do setor</span><b>${Math.round(MARGEM[k]*100)}% <span class="prox">${papelSetor(k)}</span></b></div>
@@ -7463,6 +7513,7 @@ function renderPainel(){
   const ba=$('#bAcao'); if(ba) ba.onclick=()=>acao(k);
   const bc=$('#bCaixa'); if(bc) bc.onclick=()=>{const c=CUSTO_CAIXA[S.caixas]*multPrest(); if(S.din<c) return; S.din-=c; S.caixas++; comprado(); atualizarEquipe();};
   const bp=$('#bPedir'); if(bp) bp.onclick=()=>{ if(pedir(k)) renderPainel(); };
+  const bgs=$('#bGestao'); if(bgs) bgs.onclick=abrirGestao;
   const bat=$('#bAtac'); if(bat) bat.onclick=()=>abrirListaAtac(k);
   const bcat=$('#bCatSetor'); if(bcat) bcat.onclick=()=>abrirVitrine(k);
   const bx=$('#bExtra'); if(bx) bx.onclick=()=>{ liberarExtras(); renderPainel(); renderSelos(); };
@@ -10135,7 +10186,7 @@ grafPronto=true;
 (function(){
   const VOLTAR={telaConta:'#btnContaFechar',telaSenha:'#btnSenhaDepois',telaPersonagem:'#btnPersFechar',telaCaderninho:'#btnCadernoFechar',
     telaVitrine:'#btnVitrineFechar',telaCatalogo:'#btnCatFechar',telaAtac:'#btnAtacFechar',telaFregueses:'#btnFregFechar',telaBoletos:'#btnBoletosOk',
-    telaDez:'#btnDezFechar',telaImprev:'#imprevDepois',telaSanto:'#btnSantoFechar',telaSeg:'#btnSegFechar',telaParc:'#btnParcFechar',telaCanal:'#btnCanalFechar',telaCheckin:'#btnCheckinFechar',telaAvisos:'#btnAvisosFechar',telaLicao:'#btnLicaoFechar',telaCorretora:'#btnCorretoraFechar',telaGuiaCorr:'#guiaCorrFechar',telaMissoes:'#btnMissoesFechar',
+    telaDez:'#btnDezFechar',telaImprev:'#imprevDepois',telaSanto:'#btnSantoFechar',telaSeg:'#btnSegFechar',telaParc:'#btnParcFechar',telaCanal:'#btnCanalFechar',telaCheckin:'#btnCheckinFechar',telaAvisos:'#btnAvisosFechar',telaGestao:'#btnGestaoFechar',telaLicao:'#btnLicaoFechar',telaCorretora:'#btnCorretoraFechar',telaGuiaCorr:'#guiaCorrFechar',telaMissoes:'#btnMissoesFechar',
     telaVenda:'#btnVendaFechar',telaPdr:'#btnPdrFechar',telaPapo:'#btnPapoFechar',telaPedido:'#btnFecharPedido',telaFimEntrega:'#btnVoltarAdega',
     telaRanking:'#btnFecharRanking',telaTempo:'#btnTempoFechar',telaCombos:'#btnCombosFechar',telaMargem:'#btnMargemFechar',telaCupom:'#cpFechar',telaSairConfirma:'#btnSairNao',telaRecuperar:'#btnRecVoltar',telaMeta:'#btnMetaOk',
     telaT2:'#btnT2Ok',telaPrestigio:'#btnFicar',telaOffline:'#btnOffline'};
