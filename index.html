@@ -1225,7 +1225,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 03/12/2026 · controle por produto · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 03/12/2026 · depósito e entrada de mercadoria · 🎄</p>
   </div>
 </section>
 
@@ -2471,7 +2471,7 @@ const FARDO={
   mercearia:[{n:'Pacotes de mercearia',pack:12}]};
 function cap(id,n){n=n||S.est[id].nivel;return 20+2*(n-1);}
 function custoUnit(id){return Math.max(0.05,Math.round(valorEst(id)*(1-MARGEM[id])*fatorFornecedor()*100)/100);}   // custo de exemplo pela margem do setor
-function faltando(id){const e=S.est[id], a=S.atac?(S.atac.itens?(S.atac.itens[id]||0):(S.atac.id===id?S.atac.q:0)):0;return Math.max(0,cap(id)-e.estoque-e.pedido-a);}
+function faltando(id){const e=S.est[id], a=S.atac?(S.atac.itens?(S.atac.itens[id]||0):(S.atac.id===id?S.atac.q:0)):0;return Math.max(0,cap(id)-e.estoque-e.pedido-a-depTotal(id)-recebidoTotal(id));}
 // Todo pedido ao distribuidor paga um frete fixo, que se dilui pela quantidade: pedido pequeno = frete caro por unidade
 const FRETE_PEDIDO=15;
 function custoPedido(id){const q=faltando(id); return q>0?Math.round((q*custoUnit(id)+FRETE_PEDIDO)*100)/100:0;}
@@ -2538,6 +2538,18 @@ function registrarPedido(id,alloc,u,c){
   alloc.forEach((q,i)=>{ if(q>0){ e.pedProd[i]+=q; registrarLote(id,q,c/u,i); } });
   e.pedido+=u;
 }
+function depSync(id){ const e=S.est[id], n=linhasSetor(id).length; if(!e.dep||e.dep.length!==n) e.dep=linhasSetor(id).map(()=>({q:0,c:0})); if(!e.recebido) e.recebido=[]; }
+function depTotal(id){ return ((S.est[id]&&S.est[id].dep)||[]).reduce((s,D)=>s+D.q,0); }
+function recebidoTotal(id){ return ((S.est[id]&&S.est[id].recebido)||[]).reduce((s,L)=>s+L.q,0); }
+// botões de entrada e reposição (usados no painel do setor e na Gestão de Estoque)
+function botoesEntrada(id){
+  const rec=recebidoTotal(id), dep=depTotal(id), room=Math.max(0,cap(id)-(S.est[id].estoque|0)), mover=Math.min(room,dep);
+  if(!rec&&!dep) return '';
+  return `<div class="ent-box"><small>No depósito: ${dep} un.${rec?' · aguardando entrada: '+rec+' un.':''}</small><div class="gestao-acoes">
+    ${rec>0?`<button type="button" class="btn amarelo peq ent-btn" data-setor="${id}" data-acao="entrada">Dar entrada (${rec} un.)</button>`:''}
+    ${mover>0?`<button type="button" class="btn azul peq ent-btn" data-setor="${id}" data-acao="repor">Reabastecer seção (+${mover})</button>`:''}
+  </div></div>`;
+}
 function precoPendenteLinha(id,i){ const ls=(S.est[id].lotes||[]).filter(L=>(L.l||0)===i); const q=ls.reduce((s,L)=>s+L.q,0); return q>0?ls.reduce((s,L)=>s+L.q*L.p,0)/q:0; }
 function precoFinalUn(id,u){ return Math.round((custoUnit(id)+FRETE_PEDIDO/u)*100)/100; }
 function custoMedioSetor(id){ return S.est[id].custo??custoUnit(id); }
@@ -2568,17 +2580,56 @@ function proximoSetor(){
 }
 function entregarEstoque(id){
   const e=S.est[id]; if(e.pedido<=0) return;
-  prodSync(id);
-  const cabe=Math.max(0,cap(id)-e.estoque), entra=Math.min(cabe,e.pedido);
-  // custo dos lotes que chegam (primeiro a entrar, primeiro a sair); cada lote vai para a sua linha de produto
-  let resto=entra, soma=0; const lotes=e.lotes||[], P=e.prod;
-  while(resto>0&&lotes.length){ const L=lotes[0], t=Math.min(L.q,resto), li=Math.min(L.l||0,P.length-1); soma+=t*L.p; resto-=t; L.q-=t; P[li].q+=t; P[li].c+=t*L.p; if(L.q<=0) lotes.shift(); }
-  if(resto>0){ soma+=resto*custoUnit(id); const li=Math.max(0,e.pedProd.findIndex(x=>x>0)); P[li].q+=resto; P[li].c+=resto*custoUnit(id); }
-  P.forEach(p=>p.c=Math.round(p.c*100)/100);
-  if(entra>0){ const antes=e.estoque*custoMedioSetor(id); e.custo=Math.round((antes+soma)/(e.estoque+entra)*100)/100; }
-  e.estoque=e.estoque+entra; e.pedido=0; e.lotes=[]; e.pedProd=e.pedProd.map(()=>0); atualizarProdutos(id);
-  pop(objEst[id].g.position.clone().setY(2.7),'📦 Estoque cheio!','grande'); SOM.marco(); salvar();
+  depSync(id); prodSync(id);
+  const lotes=e.lotes||[], sorte=Math.random(), nome=NOMES_ITEM[id]||EST[id].nome;
+  const pago=Math.round(lotes.reduce((s,L)=>s+L.q*L.p,0)*100)/100, pedidoU=e.pedido;
+  // o fornecedor e a transportadora nem sempre entregam: cancelamento, extravio ou entrega incompleta
+  if(sorte<0.04){
+    S.din+=pago; e.lotes=[]; e.pedido=0; e.pedProd=e.pedProd.map(()=>0);
+    toastMissao(`❌ O fornecedor cancelou o pedido de ${pedidoU} un. de ${nome} (falta de produto no distribuidor). Reembolso de ${fmt(pago)}.`);
+    pop(objEst[id].g.position.clone().setY(2.7),'Pedido cancelado ❌','');
+  } else if(sorte<0.07){
+    e.lotes=[]; e.pedido=0; e.pedProd=e.pedProd.map(()=>0);
+    toastMissao(`📭 A transportadora perdeu a carga de ${pedidoU} un. de ${nome}. O pedido foi extraviado e o valor de ${fmt(pago)} não volta.`);
+    pop(objEst[id].g.position.clone().setY(2.7),'Carga extraviada 📭','');
+  } else {
+    let faltou=0;
+    if(sorte<0.13&&lotes.length){ const L=lotes[Math.floor(Math.random()*lotes.length)], t=Math.min(L.q,6); L.q-=t; faltou=t; }
+    const chegou=lotes.filter(L=>L.q>0).map(L=>({q:L.q,p:L.p,l:L.l||0}));
+    e.recebido=(e.recebido||[]).concat(chegou); e.lotes=[]; e.pedido=0; e.pedProd=e.pedProd.map(()=>0);
+    const qtd=chegou.reduce((s,L)=>s+L.q,0);
+    toastMissao(faltou?`📦 Chegaram ${qtd} un. de ${nome}. Faltaram ${faltou} un. na entrega (cobrado do mesmo jeito). Toque em Dar entrada para lançar no depósito.`:`📦 Chegou o pedido: ${qtd} un. de ${nome}. Toque em Dar entrada para lançar no depósito e depois reabastecer a seção.`);
+    pop(objEst[id].g.position.clone().setY(2.7),'📦 Chegou a mercadoria','');
+  }
+  SOM.marco(); atualizarProdutos(id); salvar();
   if(painelAtual===id) renderPainel();
+}
+// "Dar entrada": confere a mercadoria recebida e lança no depósito (custo médio atualizado)
+function darEntrada(id){
+  const e=S.est[id]; depSync(id); const rec=e.recebido||[]; if(!rec.length) return false;
+  const qtd=rec.reduce((s,L)=>s+L.q,0), valor=rec.reduce((s,L)=>s+L.q*L.p,0);
+  const antesQ=Math.max(0,e.estoque|0)+depTotal(id), antesCusto=antesQ*custoMedioSetor(id);
+  rec.forEach(L=>{ const D=e.dep[L.l]; D.q+=L.q; D.c+=L.q*L.p; });
+  e.dep.forEach(D=>D.c=Math.round(D.c*100)/100);
+  if(antesQ+qtd>0) e.custo=Math.round((antesCusto+valor)/(antesQ+qtd)*100)/100;
+  e.recebido=[]; salvar();
+  pop(objEst[id].g.position.clone().setY(2.7),'Entrada registrada ✅','');
+  return true;
+}
+// "Reabastecer seção": leva do depósito para as prateleiras até a capacidade da seção
+function reabastecer(id){
+  const e=S.est[id]; depSync(id); prodSync(id);
+  let mover=Math.min(Math.max(0,cap(id)-e.estoque), depTotal(id)), movido=mover; if(mover<=0) return 0;
+  const ordem=e.dep.map((_,i)=>i).sort((a,b)=>e.dep[b].q-e.dep[a].q);
+  for(const i of ordem){
+    if(mover<=0) break; const D=e.dep[i]; if(D.q<=0) continue;
+    const t=Math.min(D.q,mover), avg=D.c/D.q, P=e.prod[i];
+    P.q+=t; P.c=Math.round((P.c+t*avg)*100)/100;
+    D.q-=t; D.c=D.q>0?Math.round((D.c-t*avg)*100)/100:0; mover-=t;
+  }
+  e.estoque=e.estoque+movido; atualizarProdutos(id); salvar();
+  pop(objEst[id].g.position.clone().setY(2.7),'Seção reabastecida 🧺','');
+  return movido;
 }
 // O caminhão estaciona e espera. Quem recebe e repõe: o gerente; sem gerente, quem está no 1º caixa (após o toque do jogador).
 const POSTO_GERENTE=gerente.position.clone();
@@ -4310,6 +4361,7 @@ function abrirGestao(){
       <div class="gestao-linha"><span>Preço de venda na adega</span><b>${fmt(venda)}</b></div>
       <div class="gestao-linha"><span>Margem por unidade</span><b class="${margem>=0?'pos':'neg'}">${fmt(margem)}</b></div>
       <div class="gestao-linha"><span>A caminho</span><b>${pend>0?pend+' un. a '+fmt(pendPreco)+' cada':'nada'}</b></div>
+      ${botoesEntrada(id)}
       <div class="gestao-sub">Por produto</div>${linhas}`;
     L.appendChild(d); });
   $('#telaGestao').hidden=false; SOM.abrir();
@@ -7487,6 +7539,11 @@ function pedirFardos(k){
   setTimeout(()=>toastMissao(avisoPedido(k,u)),300);
   SOM.comprar(); PEDF[k]=FARDO[k].map(()=>0); atualizarHUD(true); salvar(); return true;
 }
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.ent-btn'); if(!b||b.disabled) return;
+  const k=b.dataset.setor; if(b.dataset.acao==='entrada') darEntrada(k); else reabastecer(k);
+  if(painelAtual) renderPainel(); if(!$('#telaGestao').hidden) abrirGestao();
+});
 // cliques nos fardos: só mudam a escolha, sem reconstruir o painel inteiro
 document.addEventListener('click',e=>{
   const b=e.target.closest('.fard-btn'); if(b&&!b.disabled){ const k=b.dataset.setor, i=+b.dataset.linha, packs=pedfPacotes(k).slice(); packs[i]+=+b.dataset.dir; if(packs[i]<0) return;
@@ -7510,7 +7567,7 @@ function renderPainel(){
         <div class="stat"><span>Estoque</span><b>${e.estoque} / ${cap(k)}${e.pedido>0?` <span class="prox">🚚 +${e.pedido} a caminho</span>`:''}${atacQtd(k)?` <span class="prox">🚗 +${atacQtd(k)} do atacarejo</span>`:''}</b></div>
         <div class="stat"><span>Custo por unidade</span><b>${fmt(custoUnit(k))}</b></div>
         <div class="stat"><span>Preço médio (Adega real)</span><b>${fmt(valorEst(k))}</b></div>
-      </div><button class="btn azul peq" id="bGestao" type="button" style="margin:8px 0">📦 Gestão de estoque</button>`+fardoBox(k)+(faltando(k)>0?(qtdPossivel(k)>0&&qtdPossivel(k)<faltando(k)?btnCusto(qtdPossivel(k)*custoUnit(k)+FRETE_PEDIDO,`🚚 Pedir +${qtdPossivel(k)} un.`,'bPedir'):btnCusto(custoPedido(k),`🚚 Pedir +${faltando(k)} un.`,'bPedir')):`<button class="btn azul" disabled>${e.pedido>0||atacQtd(k)?'Pedido a caminho':'Estoque completo'}</button>`)+
+      </div><button class="btn azul peq" id="bGestao" type="button" style="margin:8px 0">📦 Gestão de estoque</button>`+botoesEntrada(k)+fardoBox(k)+(faltando(k)>0?(qtdPossivel(k)>0&&qtdPossivel(k)<faltando(k)?btnCusto(qtdPossivel(k)*custoUnit(k)+FRETE_PEDIDO,`🚚 Pedir +${qtdPossivel(k)} un.`,'bPedir'):btnCusto(custoPedido(k),`🚚 Pedir +${faltando(k)} un.`,'bPedir')):`<button class="btn azul" disabled>${e.pedido>0||atacQtd(k)?'Pedido a caminho':'Estoque completo'}</button>`)+
       `<details class="mais"><summary>Mais detalhes e onde comprar</summary>
         <div class="stats">
           <div class="stat"><span>Margem do setor</span><b>${Math.round(MARGEM[k]*100)}% <span class="prox">${papelSetor(k)}</span></b></div>
