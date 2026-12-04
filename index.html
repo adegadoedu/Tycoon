@@ -4381,6 +4381,21 @@ function abrirAvisos(){ const L=$('#avisosLista'); L.innerHTML=''; if(!AVISOS.le
 $('#btnAvisos').addEventListener('click',abrirAvisos);
 $('#btnAvisosFechar').addEventListener('click',()=>{ $('#telaAvisos').hidden=true; });
 // ================= Álbum da Adega: selos especiais =================
+// Coleção "Por trás do Balcão": textos sem valores reais, só explicando os custos e a rotina
+const EPISODIOS=[
+ {id:'ep1',n:'01',titulo:'O preço não é só o produto',gatilho:'primeira venda na adega',corpo:['Por trás de cada produto existem vários custos:','• compra das mercadorias','• impostos','• aluguel e energia (geladeiras e iluminação)','• estoque, reposição e perdas','• estrutura e atendimento','Comparar preços é um direito seu, e a gente respeita.','Tudo isso faz parte do preço final.']},
+ {id:'ep2',n:'02',titulo:'Compra das mercadorias',gatilho:'primeiro pedido ao fornecedor'},
+ {id:'ep3',n:'03',titulo:'Fornecedores',gatilho:'primeira entrega recebida'},
+ {id:'ep4',n:'04',titulo:'Frete e entrega',gatilho:'segundo pedido ao fornecedor'},
+ {id:'ep5',n:'05',titulo:'Fiado não é dinheiro em caixa',gatilho:'primeiro fiado'},
+ {id:'ep6',n:'06',titulo:'Impostos',gatilho:'algum setor chegar ao nível 5'},
+ {id:'ep7',n:'07',titulo:'Aluguel e estrutura',gatilho:'primeiro mês de aluguel pago'}
+];
+function albumEpisodio(id){
+  const A=albumDados(); A.eps=A.eps||{}; if(A.eps[id]) return;
+  A.eps[id]=true; const ep=EPISODIOS.find(e=>e.id===id);
+  toastMissao(`📖 Novo episódio no Álbum: Por trás do Balcão · EP. ${ep.n}`); salvar();
+}
 const ALBUM_META_ANIV=150;   // unidades vendidas durante a semana do aniversário (03 a 09/12)
 const ALBUM_FUNDACAO=2023;   // a Adega completa anos em 03/12
 function albumDados(){ S.album=S.album||{selos:{},prog:{}}; S.album.selos=S.album.selos||{}; S.album.prog=S.album.prog||{}; return S.album; }
@@ -4424,6 +4439,12 @@ function abrirAlbum(){
     else { d.innerHTML=`<small>Aniversário de ${ano-ALBUM_FUNDACAO} ${ano-ALBUM_FUNDACAO===1?'ano':'anos'} (${ano}): não conquistado</small>`; }
     L.appendChild(d);
   }
+  const h=document.createElement('h3'); h.textContent='📖 Por trás do Balcão'; h.style.cssText='margin:14px 0 2px'; L.appendChild(h);
+  const sub=document.createElement('small'); sub.textContent='Cada episódio desbloqueia quando o tema acontece no jogo.'; L.appendChild(sub);
+  EPISODIOS.forEach(ep=>{ const d=document.createElement('div'); d.className='aviso-item';
+    if(A.eps&&A.eps[ep.id]){ d.innerHTML=`<b>EP. ${ep.n} · ${ep.titulo}</b>`; if(ep.corpo) ep.corpo.forEach(l=>{ const q=document.createElement('div'); q.textContent=l; d.appendChild(q); }); else d.insertAdjacentHTML('beforeend','<br><small>Texto em breve.</small>'); }
+    else d.innerHTML=`<b>🔒 EP. ${ep.n} · ${ep.titulo}</b><br><small>Desbloqueia: ${ep.gatilho}</small>`;
+    L.appendChild(d); });
   $('#telaAlbum').hidden=false; SOM.abrir();
 }
 $('#btnAlbum').addEventListener('click',abrirAlbum);
@@ -4437,7 +4458,7 @@ function toastMissao(t){ const a=$('#toastMissao'); registrarAviso(t); a.textCon
 })();
 function missaoEvento(tipo,qtd,setor){
   ganharXP(tipo,qtd);
-  if(tipo==='vender') albumVendeu(qtd||1);
+  if(tipo==='vender'){ albumVendeu(qtd||1); albumEpisodio('ep1'); }
   const M=S&&S.missoes; if(!M||!M.lista) return;
   let mud=false;
   M.lista.forEach(m=>{ if(m.tipo===tipo&&(!m.setor||m.setor===setor)&&m.prog<m.n){ m.prog=Math.min(m.n,m.prog+qtd); mud=true; if(m.prog>=m.n){ SOM.marco(); toastMissao('✅ Missão concluída! Pegue o prêmio em 📅 Missões'); } } });
