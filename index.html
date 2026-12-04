@@ -2543,6 +2543,7 @@ function alocarLinhas(id,u){
 // registra o pedido de cada linha (alloc) e o total do setor
 function registrarPedido(id,alloc,u,c){
   const e=S.est[id]; prodSync(id);
+  albumEpisodio('ep2'); if((S.pedidos||0)>=1) albumEpisodio('ep4');
   alloc.forEach((q,i)=>{ if(q>0){ e.pedProd[i]+=q; registrarLote(id,q,c/u,i); } });
   e.pedido+=u;
 }
@@ -2605,7 +2606,7 @@ function entregarEstoque(id){
     if(sorte<0.13&&lotes.length){ const L=lotes[Math.floor(Math.random()*lotes.length)], t=Math.min(L.q,6); L.q-=t; faltou=t; }
     const chegou=lotes.filter(L=>L.q>0).map(L=>({q:L.q,p:L.p,l:L.l||0}));
     e.recebido=(e.recebido||[]).concat(chegou); e.lotes=[]; e.pedido=0; e.pedProd=e.pedProd.map(()=>0);
-    const qtd=chegou.reduce((s,L)=>s+L.q,0);
+    const qtd=chegou.reduce((s,L)=>s+L.q,0); albumEpisodio('ep3');
     toastMissao(faltou?`📦 Chegaram ${qtd} un. de ${nome}. Faltaram ${faltou} un. na entrega (cobrado do mesmo jeito). Toque em Dar entrada para lançar no depósito.`:`📦 Chegou o pedido: ${qtd} un. de ${nome}. Toque em Dar entrada para lançar no depósito e depois reabastecer a seção.`);
     pop(objEst[id].g.position.clone().setY(2.7),'📦 Chegou a mercadoria','');
   }
@@ -4384,12 +4385,12 @@ $('#btnAvisosFechar').addEventListener('click',()=>{ $('#telaAvisos').hidden=tru
 // Coleção "Por trás do Balcão": textos sem valores reais, só explicando os custos e a rotina
 const EPISODIOS=[
  {id:'ep1',n:'01',titulo:'O preço não é só o produto',gatilho:'primeira venda na adega',corpo:['Por trás de cada produto existem vários custos:','• compra das mercadorias','• impostos','• aluguel e energia (geladeiras e iluminação)','• estoque, reposição e perdas','• estrutura e atendimento','Comparar preços é um direito seu, e a gente respeita.','Tudo isso faz parte do preço final.']},
- {id:'ep2',n:'02',titulo:'Compra das mercadorias',gatilho:'primeiro pedido ao fornecedor'},
- {id:'ep3',n:'03',titulo:'Fornecedores',gatilho:'primeira entrega recebida'},
- {id:'ep4',n:'04',titulo:'Frete e entrega',gatilho:'segundo pedido ao fornecedor'},
- {id:'ep5',n:'05',titulo:'Fiado não é dinheiro em caixa',gatilho:'primeiro fiado'},
- {id:'ep6',n:'06',titulo:'Impostos',gatilho:'algum setor chegar ao nível 5'},
- {id:'ep7',n:'07',titulo:'Aluguel e estrutura',gatilho:'primeiro mês de aluguel pago'}
+ {id:'ep2',n:'02',titulo:"Compra das mercadorias",gatilho:"primeiro pedido ao fornecedor",corpo:["Compramos em quantidades menores que os supermercados e as distribuidoras.", "Quem compra em grande quantidade (paletes e fardos) paga menos por unidade.", "Na adega, cada compra pequena sai mais cara por produto.", "Por isso, comparar preços e planejar a reposição faz diferença."]},
+ {id:'ep3',n:'03',titulo:"Fornecedores",gatilho:"primeira entrega recebida",corpo:["Trabalhamos com diversos fornecedores.", "Cada fornecedor tem políticas e condições diferentes.", "Pagamentos geralmente são à vista.", "Nem sempre temos as mesmas condições de preço dos grandes mercados.", "Precisamos manter um bom relacionamento para garantir o abastecimento."]},
+ {id:'ep4',n:'04',titulo:"Frete e entrega",gatilho:"segundo pedido ao fornecedor",corpo:["Trazer a mercadoria até a adega custa combustível, pedágio e taxa de entrega.", "Às vezes o tempo de espera e a conferência também pesam.", "Em alguns casos, precisamos buscar direto no distribuidor.", "O frete também faz parte do custo final de cada produto. Por isso ele é dividido pelas unidades do pedido: quanto mais unidades, menor o frete por unidade."]},
+ {id:'ep5',n:'05',titulo:"Fiado não é dinheiro em caixa",gatilho:"primeiro fiado aceito",corpo:["A mercadoria sai hoje, mas o dinheiro nem sempre volta amanhã.", "Pagamos os fornecedores à vista, e o dinheiro precisa voltar para o caixa.", "Sem recebimento, a reposição fica comprometida.", "Fiado gera problemas e pode faltar produto para todo mundo."]},
+ {id:'ep6',n:'06',titulo:"Impostos",gatilho:"algum setor chegar ao nível 5",corpo:["Todo produto tem tributação.", "Entre eles: ICMS (estadual), PIS e COFINS, impostos federais e municipais, além de taxas e encargos.", "Os impostos fazem parte do preço de todos os produtos que vendemos.", "Mesmo assim, buscamos oferecer o melhor custo-benefício para você."]},
+ {id:'ep7',n:'07',titulo:"Aluguel e estrutura",gatilho:"primeiro mês da adega fechado",corpo:["Manter a adega aberta exige um investimento constante.", "Aluguel do ponto, manutenção, segurança (alarmes e câmeras), energia elétrica, água, limpeza e taxas fixas.", "Tudo isso para oferecer um ambiente seguro, organizado e agradável para você."]}
 ];
 function albumEpisodio(id){
   const A=albumDados(); A.eps=A.eps||{}; if(A.eps[id]) return;
@@ -5675,7 +5676,7 @@ function gerarBoletos(){
   const total=lista.reduce((t,b)=>t+b.v,0);
   const pago=Math.min(total,Math.max(0,Math.floor(S.din))), falta=total-pago;
   S.din-=pago; if(falta>0) C.aberto+=Math.round(falta*(1+MULTA_ATRASO));
-  C.meses++; virarMesFregueses(); C.ultimo={mes:C.meses,fat:F,lista,total,base,pago,falta}; C.inicio=S.tempoJogo||0; C.fat=0; C.pag={};
+  C.meses++; albumEpisodio('ep7'); virarMesFregueses(); C.ultimo={mes:C.meses,fat:F,lista,total,base,pago,falta}; C.inicio=S.tempoJogo||0; C.fat=0; C.pag={};
   if(pago>0) lancarBanco('🧾','Boletos do mês '+C.meses,-pago);
   fecharMesSeguros(apolices.length>0&&falta>0);
   salvar(); atualizarHUD(true); return C.ultimo;
@@ -6197,7 +6198,7 @@ function fiadoAVista(c,sozinho){
   cobrar(c,'manual'); salvar();
 }
 function fiadoPendurar(c){
-  const f=F(); c.pedeFiado=false; f.pedidos++; f.aceitos++; f.vendido+=c.valor;
+  const f=F(); c.pedeFiado=false; f.pedidos++; f.aceitos++; f.vendido+=c.valor; albumEpisodio('ep5');
   const prazo=rnd(150,300), r=Math.random(), saida=r<0.4?'pontual':r<0.65?'atrasado':'calote';
   const vence=tJogo()+prazo, resolve=saida==='pontual'?vence-rnd(0,40):saida==='atrasado'?vence+prazo*rnd(0.8,1.4):vence+prazo*1.6;
   f.lista.push({id:++f.seq,nome:c.nomeFiado,valor:c.valor,vence,resolve,saida,lembrete:false});
@@ -7711,7 +7712,7 @@ function acao(k,silencioso){
   if(IDS.includes(k)){
     const e=S.est[k];
     if(!e.aberta){ const c=EST[k].abrir*multPrest(); if(S.din<c) return; S.din-=c; e.aberta=true; e.estoque=cap(k); e.pedido=0; e.pedProd=null; e.prod=null; atualizarEstacoes(); atualizarProdutos(k); festa(objEst[k].g.position); if(setoresAbertos()>=3) setTimeout(()=>oferecerLicao('isca'),1500); }
-    else { const c=custoEst(k); if(S.din<c) return; S.din-=c; e.nivel++; atualizarProdutos(k); missaoEvento('melhorar',1); if(MARCOS.includes(e.nivel)){ SOM.marco(); festa(objEst[k].g.position); pop(objEst[k].g.position.clone().setY(3),'Mais rápido!','grande'); } }
+    else { const c=custoEst(k); if(S.din<c) return; S.din-=c; e.nivel++; if(e.nivel>=5) albumEpisodio('ep6'); atualizarProdutos(k); missaoEvento('melhorar',1); if(MARCOS.includes(e.nivel)){ SOM.marco(); festa(objEst[k].g.position); pop(objEst[k].g.position.clone().setY(3),'Mais rápido!','grande'); } }
   } else if(k==='caixa'){ const c=custoCaixaV(); if(S.din<c) return; S.din-=c; S.caixaV++; }
   else if(k==='letreiro'){ const c=custoLetreiro(); if(S.din<c) return; S.din-=c; S.letreiro++; }
   else if(k==='mesas'){ const c=custoMesaNivel(); if(S.din<c) return; S.din-=c; S.mesas.nivel++; if(MARCOS.includes(S.mesas.nivel)){ SOM.marco(); pop(new THREE.Vector3(-3.15,2,Z_CORREDOR),'Mais rápido!','grande'); } }
