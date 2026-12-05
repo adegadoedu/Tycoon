@@ -794,12 +794,12 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt centro" id="cadTexto">Crie seu perfil de jogador para entrar no ranking de quem mais fatura na adega.</p>
     <label class="campo"><span>Nome completo</span><input id="cadNomeCompleto" maxlength="80" autocomplete="name" placeholder="Nome e sobrenome, como no seu documento"></label>
     <label class="campo"><span>Nome ou apelido</span><input id="cadNome" maxlength="20" autocomplete="nickname" placeholder="Como você quer aparecer no ranking"></label>
-    <label class="campo"><span>Idade</span><input id="cadIdade" type="number" inputmode="numeric" min="1" max="120" placeholder="Sua idade"></label>
+    <label class="campo"><span>Data de nascimento</span><input id="cadNasc" type="date" min="1906-01-01" autocomplete="bday"></label>
     <label class="campo"><span>Crie uma senha</span><input id="cadSenha" type="password" maxlength="30" autocomplete="new-password" placeholder="Mínimo 4 caracteres, para entrar em outros aparelhos"></label>
     <div id="cadCelBox" hidden><label class="campo"><span>Celular com WhatsApp (opcional)</span><input id="cadCel" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="(11) 98765-4321"></label>
     <p class="dica-campo">Só para você recuperar a senha se esquecer. Menores de 12 anos: use o celular do responsável.</p></div>
     <label class="aceite" id="cadRespBox" hidden><input type="checkbox" id="cadResp"><span>Tenho menos de 12 anos e minha mãe, meu pai ou outro adulto responsável <b>autorizou</b> o meu cadastro no jogo.</span></label>
-    <label class="aceite"><input type="checkbox" id="cadAceite"><span>Li e aceito a <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>. Meu nome ou apelido e meu faturamento no jogo vão aparecer no ranking; o nome completo e a idade não aparecem.</span></label>
+    <label class="aceite"><input type="checkbox" id="cadAceite"><span>Li e aceito a <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>. Meu nome ou apelido e meu faturamento no jogo vão aparecer no ranking; o nome completo, a idade e a data de nascimento não aparecem.</span></label>
     <p class="erro" id="cadErro" role="alert"></p>
     <button class="btn" id="btnCadastrar">Começar</button>
     <button type="button" class="link-btn" id="btnIrEntrar">Já tenho cadastro: entrar</button>
@@ -2833,20 +2833,23 @@ $('#btnFecharRanking').addEventListener('click',()=>{$('#telaRanking').hidden=tr
 function mostrarCadastro(){ $('#telaInicio').hidden=true; $('#telaCadastro').hidden=false; document.body.classList.remove('jogando'); }
 function pedirNovoApelido(){
   if(!S.perfil) return;
-  $('#cadNome').value=S.perfil.apelido; $('#cadNomeCompleto').value=S.perfil.nomeCompleto||''; $('#cadIdade').value=S.perfil.idade; $('#cadAceite').checked=true;
+  $('#cadNome').value=S.perfil.apelido; $('#cadNomeCompleto').value=S.perfil.nomeCompleto||''; $('#cadNasc').value=S.perfil.nasc||''; $('#cadAceite').checked=true;
   $('#cadErro').textContent=`O apelido “${S.perfil.apelido}” já está em uso no ranking. Escolha outro para continuar.`;
   $('#telaInicio').hidden=true; $('#telaCadastro').hidden=false; document.body.classList.remove('jogando');
   setTimeout(()=>{ $('#cadNome').focus(); $('#cadNome').select(); },50);
 }
-$('#cadIdade').addEventListener('input',()=>{ const i=parseInt($('#cadIdade').value,10); $('#cadRespBox').hidden=!(i>=5&&i<12); });
+// idade completa a partir da data de nascimento (fuso de São Paulo)
+function idadeDe(iso){ if(!iso) return NaN; const h=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'})); const n=new Date(iso+'T00:00:00'); let a=h.getFullYear()-n.getFullYear(); const m=h.getMonth()-n.getMonth(); if(m<0||(m===0&&h.getDate()<n.getDate())) a--; return a; }
+$('#cadNasc').max=(()=>{ const h=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'})); return h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0'); })();
+$('#cadNasc').addEventListener('input',()=>{ const i=idadeDe($('#cadNasc').value); $('#cadRespBox').hidden=!(i>=5&&i<12); });
 const msgCadastro={nome_completo_invalido:'Digite o seu nome completo, com nome e sobrenome.',muitos_cadastros:'Muitos cadastros foram feitos desta internet hoje. Tente de novo amanhã.',apelido_em_uso:'Esse apelido já está em uso no ranking. Escolha outro.',autorizacao_responsavel:'Para menores de 12 anos, um responsável precisa autorizar o cadastro. Marque a caixa de autorização.',idade_invalida:'Digite uma idade válida.',apelido_invalido:'Use um apelido de 2 a 20 letras.',senha_invalida_formato:'A senha precisa ter de 4 a 30 caracteres.'};
 $('#btnCadastrar').addEventListener('click',async()=>{
   const btn=$('#btnCadastrar'); if(btn.disabled) return;
-  const nome=$('#cadNome').value.replace(/\s+/g,' ').trim(), nomeCompleto=$('#cadNomeCompleto').value.replace(/\s+/g,' ').trim(), idade=parseInt($('#cadIdade').value,10), senha=$('#cadSenha').value, err=$('#cadErro');
+  const nome=$('#cadNome').value.replace(/\s+/g,' ').trim(), nomeCompleto=$('#cadNomeCompleto').value.replace(/\s+/g,' ').trim(), idade=idadeDe($('#cadNasc').value), nasc=$('#cadNasc').value, senha=$('#cadSenha').value, err=$('#cadErro');
   if(nomeCompleto.length<5||nomeCompleto.indexOf(' ')<0){ err.textContent=msgCadastro.nome_completo_invalido; $('#cadNomeCompleto').focus(); return; }
   if(nome.length<2){ err.textContent='Digite um nome ou apelido com pelo menos 2 letras.'; $('#cadNome').focus(); return; }
   if((S.apelidosFalidos||[]).includes(nome.toLowerCase())){ err.textContent='Esse apelido faliu e não pode abrir outra adega. Escolha um apelido novo.'; $('#cadNome').focus(); return; }
-  if(!idade||idade<5||idade>120){ err.textContent='Digite a sua idade.'; $('#cadIdade').focus(); return; }
+  if(!nasc||!(idade>=5&&idade<=120)){ err.textContent='Digite a sua data de nascimento.'; $('#cadNasc').focus(); return; }
   if(idade<12&&!$('#cadResp').checked){ err.textContent=msgCadastro.autorizacao_responsavel; return; }
   if(senha.length<4){ err.textContent='Crie uma senha com pelo menos 4 caracteres.'; $('#cadSenha').focus(); return; }
   if(!$('#cadAceite').checked){ err.textContent='Para continuar, aceite a política de privacidade.'; return; }
@@ -2856,7 +2859,7 @@ $('#btnCadastrar').addEventListener('click',async()=>{
     btn.disabled=true; const txt=btn.textContent; btn.textContent='Criando cadastro…'; err.textContent='';
     try{
       const argsV3={p_apelido:nome,p_idade:idade,p_senha:senha,p_responsavel:idade<12&&$('#cadResp').checked};
-      let r; try{ r=await rpc('registrar_jogador_v4',{...argsV3,p_nome_completo:nomeCompleto}); }
+      let r; try{ r=await rpc('registrar_jogador_v4',{...argsV3,p_nome_completo:nomeCompleto,p_nascimento:nasc}); }
       catch(e4){ if(!/registrar_jogador_v4|Could not find the function/i.test(e4.message)) throw e4; r=await rpc('registrar_jogador_v3',argsV3); }
       const l=Array.isArray(r)?r[0]:r;
       if(l&&l.jogador_id){ id=l.jogador_id; token=l.chave; }
@@ -2871,7 +2874,7 @@ $('#btnCadastrar').addEventListener('click',async()=>{
   const celCad=whatsAtivo&&id&&celValido($('#cadCel').value)?$('#cadCel').value:''; let celEnvio=null;
   if(celCad) chamarFuncao('enviar-codigo',{finalidade:'confirmar',id,token,celular:celCad}).then(d=>{ celEnvio=d; }).catch(()=>{});
   const jaJogava=!!S.perfil;
-  S.perfil={apelido:nome,nomeCompleto,idade,id,token,temSenha:!!id}; ultimoEnvio=''; checarMes(); salvar();
+  S.perfil={apelido:nome,nomeCompleto,idade,nasc,id,token,temSenha:!!id}; ultimoEnvio=''; checarMes(); salvar();
   $('#telaCadastro').hidden=true; SOM.marco();
   const seguir=()=>{ if(S.viuInicio||jaJogava){ document.body.classList.add('jogando'); atualizarHUD(); } else $('#telaInicio').hidden=false; };
   abrirPersonagem({primeiraVez:true,depois:()=>{ seguir(); quandoJogando(()=>{ if(celEnvio&&celEnvio.ok) abrirConta({confirmar:true,final:celEnvio.final}); }); }});
