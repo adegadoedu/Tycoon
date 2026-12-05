@@ -793,12 +793,12 @@ body:not(.jogando) .alerta{display:none}
     <h1 class="titulo grande centro">Adega do Edu</h1>
     <p class="txt centro" id="cadTexto">Crie seu perfil de jogador para entrar no ranking de quem mais fatura na adega.</p>
     <label class="campo"><span>Nome ou apelido</span><input id="cadNome" maxlength="20" autocomplete="nickname" placeholder="Como você quer aparecer no ranking"></label>
-    <label class="campo"><span>Idade</span><input id="cadIdade" type="number" inputmode="numeric" min="1" max="120" placeholder="Sua idade"></label>
+    <label class="campo"><span>Data de nascimento</span><input id="cadNasc" type="date" min="1906-01-01" autocomplete="bday"></label>
     <label class="campo"><span>Crie uma senha</span><input id="cadSenha" type="password" maxlength="30" autocomplete="new-password" placeholder="Mínimo 4 caracteres, para entrar em outros aparelhos"></label>
     <div id="cadCelBox" hidden><label class="campo"><span>Celular com WhatsApp (opcional)</span><input id="cadCel" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="(11) 98765-4321"></label>
     <p class="dica-campo">Só para você recuperar a senha se esquecer. Menores de 12 anos: use o celular do responsável.</p></div>
     <label class="aceite" id="cadRespBox" hidden><input type="checkbox" id="cadResp"><span>Tenho menos de 12 anos e minha mãe, meu pai ou outro adulto responsável <b>autorizou</b> o meu cadastro no jogo.</span></label>
-    <label class="aceite"><input type="checkbox" id="cadAceite"><span>Li e aceito a <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>. Meu nome ou apelido e meu faturamento no jogo vão aparecer no ranking; a idade não aparece.</span></label>
+    <label class="aceite"><input type="checkbox" id="cadAceite"><span>Li e aceito a <a href="privacidade.html" target="_blank" rel="noopener">política de privacidade</a>. Meu nome ou apelido e meu faturamento no jogo vão aparecer no ranking; a data de nascimento não aparece.</span></label>
     <p class="erro" id="cadErro" role="alert"></p>
     <button class="btn" id="btnCadastrar">Começar</button>
     <button type="button" class="link-btn" id="btnIrEntrar">Já tenho cadastro: entrar</button>
@@ -853,6 +853,14 @@ body:not(.jogando) .alerta{display:none}
         <div class="conta-linha"><input id="contaCodigo" class="codigo-6" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"><button class="btn peq" id="btnContaConfirmar" type="button">Confirmar</button></div>
       </div>
     </div>
+    <div id="contaAdegaSec" class="conta-bloco" hidden>
+      <div class="missao-txt">🍺 Sou cliente da Adega do Edu</div>
+      <p class="txt" id="contaAdegaInfo" style="font-size:.92rem;margin:4px 0 8px"></p>
+      <div id="contaNascBox" hidden><div class="conta-linha"><input id="contaNasc" type="date" min="1906-01-01" autocomplete="bday" aria-label="Data de nascimento"><button class="btn peq" id="btnContaNasc" type="button">Salvar</button></div></div>
+      <label class="aceite" id="contaAdegaAceiteBox" hidden><input type="checkbox" id="contaAdegaAceite"><span>Autorizo a Adega do Edu a ligar este cadastro do jogo ao meu cadastro de cliente, pelo meu WhatsApp confirmado, para ver meus cupons no caixa e no meu link da comanda e receber ofertas e o presente de aniversário. Posso desvincular quando quiser.</span></label>
+      <button class="btn amarelo" id="btnAdegaVincular" type="button" hidden>Vincular à Adega</button>
+      <button type="button" class="link-btn" id="btnAdegaDesvincular" hidden>Desvincular da Adega</button>
+    </div>
     <div class="conta-bloco">
       <div class="missao-txt">Trocar a senha</div>
       <label class="campo" id="contaAtualBox"><span>Senha atual</span><input id="contaAtual" type="password" maxlength="30" autocomplete="current-password"></label>
@@ -864,6 +872,18 @@ body:not(.jogando) .alerta{display:none}
     <p class="erro" id="contaErro" role="alert"></p>
     <p class="ok-msg" id="contaOk" role="status"></p>
     <button type="button" class="link-btn" id="btnContaFechar">Fechar</button>
+  </div>
+</section>
+
+<section class="tela" id="telaNasc" hidden>
+  <div class="caixa">
+    <h2 class="titulo centro" style="font-size:1.8rem">🎂 Sua data de nascimento</h2>
+    <p class="txt">O jogo agora pede a data de nascimento no lugar da idade. Ela não aparece no ranking nem para outros jogadores.</p>
+    <p class="txt" style="font-size:.92rem">Para quem tem 18 anos ou mais, ela libera o vínculo com a <b>Adega do Edu</b> (seus cupons direto no caixa) e o presente de aniversário. Para menores, guardamos só o mês e o ano.</p>
+    <label class="campo"><span>Data de nascimento</span><input id="nascData" type="date" min="1906-01-01" autocomplete="bday"></label>
+    <p class="erro" id="nascErro" role="alert"></p>
+    <button class="btn" id="btnNascSalvar" type="button">Salvar</button>
+    <button type="button" class="link-btn" id="btnNascDepois">Agora não</button>
   </div>
 </section>
 
@@ -2774,6 +2794,7 @@ async function sincronizar(forcar){
   if(!rankingAtivo()||!S.perfil) return;
   checarMes();
   if(!S.perfil.id){ await garantirRegistro(); if(!S.perfil.id) return; }
+  checarNascimento();
   if(!S.falido){
     const k=Math.floor(S.total)+'|'+S.mes;
     if(k!==ultimoEnvio){
@@ -2825,19 +2846,22 @@ $('#btnFecharRanking').addEventListener('click',()=>{$('#telaRanking').hidden=tr
 function mostrarCadastro(){ $('#telaInicio').hidden=true; $('#telaCadastro').hidden=false; document.body.classList.remove('jogando'); }
 function pedirNovoApelido(){
   if(!S.perfil) return;
-  $('#cadNome').value=S.perfil.apelido; $('#cadIdade').value=S.perfil.idade; $('#cadAceite').checked=true;
+  $('#cadNome').value=S.perfil.apelido; $('#cadNasc').value=S.perfil.nascCad||''; $('#cadAceite').checked=true;
   $('#cadErro').textContent=`O apelido “${S.perfil.apelido}” já está em uso no ranking. Escolha outro para continuar.`;
   $('#telaInicio').hidden=true; $('#telaCadastro').hidden=false; document.body.classList.remove('jogando');
   setTimeout(()=>{ $('#cadNome').focus(); $('#cadNome').select(); },50);
 }
-$('#cadIdade').addEventListener('input',()=>{ const i=parseInt($('#cadIdade').value,10); $('#cadRespBox').hidden=!(i>=5&&i<12); });
+function hojeISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function idadeDe(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||''); if(!m) return NaN; const h=hojeISO().split('-').map(Number); let i=h[0]-(+m[1]); if(h[1]<+m[2]||(h[1]===+m[2]&&h[2]<+m[3])) i--; return i; }
+$('#cadNasc').max=hojeISO();
+$('#cadNasc').addEventListener('input',()=>{ const i=idadeDe($('#cadNasc').value); $('#cadRespBox').hidden=!(i>=5&&i<12); });
 const msgCadastro={muitos_cadastros:'Muitos cadastros foram feitos desta internet hoje. Tente de novo amanhã.',apelido_em_uso:'Esse apelido já está em uso no ranking. Escolha outro.',autorizacao_responsavel:'Para menores de 12 anos, um responsável precisa autorizar o cadastro. Marque a caixa de autorização.',idade_invalida:'Digite uma idade válida.',apelido_invalido:'Use um apelido de 2 a 20 letras.',senha_invalida_formato:'A senha precisa ter de 4 a 30 caracteres.'};
 $('#btnCadastrar').addEventListener('click',async()=>{
   const btn=$('#btnCadastrar'); if(btn.disabled) return;
-  const nome=$('#cadNome').value.replace(/\s+/g,' ').trim(), idade=parseInt($('#cadIdade').value,10), senha=$('#cadSenha').value, err=$('#cadErro');
+  const nome=$('#cadNome').value.replace(/\s+/g,' ').trim(), nasc=$('#cadNasc').value, idade=idadeDe(nasc), senha=$('#cadSenha').value, err=$('#cadErro');
   if(nome.length<2){ err.textContent='Digite um nome ou apelido com pelo menos 2 letras.'; $('#cadNome').focus(); return; }
   if((S.apelidosFalidos||[]).includes(nome.toLowerCase())){ err.textContent='Esse apelido faliu e não pode abrir outra adega. Escolha um apelido novo.'; $('#cadNome').focus(); return; }
-  if(!idade||idade<5||idade>120){ err.textContent='Digite a sua idade.'; $('#cadIdade').focus(); return; }
+  if(!nasc||!(idade>=5&&idade<=120)){ err.textContent='Informe a sua data de nascimento.'; $('#cadNasc').focus(); return; }
   if(idade<12&&!$('#cadResp').checked){ err.textContent=msgCadastro.autorizacao_responsavel; return; }
   if(senha.length<4){ err.textContent='Crie uma senha com pelo menos 4 caracteres.'; $('#cadSenha').focus(); return; }
   if(!$('#cadAceite').checked){ err.textContent='Para continuar, aceite a política de privacidade.'; return; }
@@ -2847,7 +2871,7 @@ $('#btnCadastrar').addEventListener('click',async()=>{
     btn.disabled=true; const txt=btn.textContent; btn.textContent='Criando cadastro…'; err.textContent='';
     try{
       const r=await rpc('registrar_jogador_v3',{p_apelido:nome,p_idade:idade,p_senha:senha,p_responsavel:idade<12&&$('#cadResp').checked}); const l=Array.isArray(r)?r[0]:r;
-      if(l&&l.jogador_id){ id=l.jogador_id; token=l.chave; }
+      if(l&&l.jogador_id){ id=l.jogador_id; token=l.chave; rpc('definir_nascimento',{p_id:id,p_token:token,p_data:nasc}).catch(()=>{}); }
     }catch(e){
       const k=Object.keys(msgCadastro).find(c=>e.message.indexOf(c)>=0);
       err.textContent=k?msgCadastro[k]:'Sem conexão com a internet. Conecte-se para criar o cadastro.';
@@ -2859,7 +2883,7 @@ $('#btnCadastrar').addEventListener('click',async()=>{
   const celCad=whatsAtivo&&id&&celValido($('#cadCel').value)?$('#cadCel').value:''; let celEnvio=null;
   if(celCad) chamarFuncao('enviar-codigo',{finalidade:'confirmar',id,token,celular:celCad}).then(d=>{ celEnvio=d; }).catch(()=>{});
   const jaJogava=!!S.perfil;
-  S.perfil={apelido:nome,idade,id,token,temSenha:!!id}; ultimoEnvio=''; checarMes(); salvar();
+  S.perfil={apelido:nome,idade,id,token,temSenha:!!id,nascOk:!!id,nascCad:id?undefined:nasc}; ultimoEnvio=''; checarMes(); salvar();
   $('#telaCadastro').hidden=true; SOM.marco();
   const seguir=()=>{ if(S.viuInicio||jaJogava){ document.body.classList.add('jogando'); atualizarHUD(); } else $('#telaInicio').hidden=false; };
   abrirPersonagem({primeiraVez:true,depois:()=>{ seguir(); quandoJogando(()=>{ if(celEnvio&&celEnvio.ok) abrirConta({confirmar:true,final:celEnvio.final}); }); }});
@@ -5298,7 +5322,69 @@ async function abrirConta(op){
   $('#contaAtualBox').hidden=!contaInfo.tem_senha;
   travarTroca(contaInfo.tem_senha&&contaInfo.troca_liberada_em);
   if(op.confirmar) $('#contaCodInfo').innerHTML=`Enviamos um código para o WhatsApp <b>•••• ${op.final}</b>. Digite abaixo para confirmar.`;
+  adegaAtualizar();
 }
+// ---------- Vínculo com a Adega do Edu (só maiores de 18, com WhatsApp confirmado) ----------
+const msgNasc={nascimento_invalido:'Confira a data de nascimento.',nascimento_ja_informado:'A data de nascimento já foi informada. Para corrigir, fale com a Adega do Edu.',jogador_invalido:'Sua conta não foi encontrada. Entre de novo.'};
+let adegaSt=null;
+async function adegaAtualizar(){
+  const sec=$('#contaAdegaSec'); if(!S.perfil||!S.perfil.id){ sec.hidden=true; return; }
+  sec.hidden=false; const info=$('#contaAdegaInfo'); info.textContent='Carregando…';
+  ['#contaNascBox','#contaAdegaAceiteBox','#btnAdegaVincular','#btnAdegaDesvincular'].forEach(x=>$(x).hidden=true);
+  try{ adegaSt=await rpc('adega_vinculo_status',{p_id:S.perfil.id,p_token:S.perfil.token}); }catch(e){ info.textContent='Ainda não disponível. Tente mais tarde.'; return; }
+  const st=adegaSt||{}; $('#contaNasc').max=hojeISO(); $('#contaAdegaAceite').checked=false;
+  if(st.nascimento&&!S.perfil.nascOk){ S.perfil.nascOk=true; salvar(); }
+  if(!st.nascimento){ info.textContent='Informe sua data de nascimento. Ela não aparece no ranking.'; $('#contaNascBox').hidden=false; return; }
+  if(!st.maior){ info.textContent='O vínculo com a Adega do Edu é só para maiores de 18 anos.'; return; }
+  if(!st.completa){ info.textContent='Você fez 18 anos! Confirme sua data de nascimento completa para liberar o vínculo.'; $('#contaNascBox').hidden=false; return; }
+  if(!st.celular){ info.textContent=whatsAtivo?'Confirme seu WhatsApp acima. Ele é o que liga o jogo ao seu cadastro na Adega.':'O vínculo com a Adega ainda não está disponível.'; return; }
+  if(st.vinculado){ info.innerHTML=`Vinculado ✔${st.desde?' desde '+new Date(st.desde).toLocaleDateString('pt-BR'):''}. Seus cupons aparecem no caixa da Adega e no seu link da comanda.`; $('#btnAdegaDesvincular').hidden=false; return; }
+  info.textContent='Ligue o jogo ao seu cadastro de cliente: os cupons aparecem no caixa sem precisar digitar o código.';
+  $('#contaAdegaAceiteBox').hidden=false; $('#btnAdegaVincular').hidden=false;
+}
+$('#btnContaNasc').addEventListener('click',async()=>{
+  const btn=$('#btnContaNasc'), err=$('#contaErro'), v=$('#contaNasc').value, i=idadeDe(v);
+  if(!v||!(i>=5&&i<=120)){ err.textContent='Informe uma data de nascimento válida.'; return; }
+  btn.disabled=true; err.textContent='';
+  try{ await rpc('definir_nascimento',{p_id:S.perfil.id,p_token:S.perfil.token,p_data:v}); S.perfil.nascOk=true; salvar(); $('#contaOk').textContent='Data de nascimento salva.'; }
+  catch(e){ const k=Object.keys(msgNasc).find(c=>String(e.message).indexOf(c)>=0); err.textContent=k?msgNasc[k]:'Sem conexão. Tente de novo.'; }
+  finally{ btn.disabled=false; } adegaAtualizar();
+});
+$('#btnAdegaVincular').addEventListener('click',async()=>{
+  const btn=$('#btnAdegaVincular'), err=$('#contaErro');
+  if(!$('#contaAdegaAceite').checked){ err.textContent='Para vincular, marque a autorização.'; return; }
+  btn.disabled=true; err.textContent='';
+  try{ const r=await rpc('adega_vincular',{p_id:S.perfil.id,p_token:S.perfil.token,p_vincular:true});
+    if(r&&r.ok){ SOM.marco(); $('#contaOk').textContent='🍺 Pronto! Na próxima visita, seus cupons já aparecem no caixa da Adega.'; }
+    else err.textContent={menor:'O vínculo é só para maiores de 18 anos.',sem_celular:'Confirme seu WhatsApp primeiro.',sem_nascimento:'Informe sua data de nascimento primeiro.'}[r&&r.erro]||'Não deu certo. Tente de novo.';
+  }catch(e){ err.textContent='Sem conexão. Tente de novo.'; }
+  finally{ btn.disabled=false; } adegaAtualizar();
+});
+$('#btnAdegaDesvincular').addEventListener('click',async()=>{
+  const btn=$('#btnAdegaDesvincular'), err=$('#contaErro'); btn.disabled=true; err.textContent='';
+  try{ await rpc('adega_vincular',{p_id:S.perfil.id,p_token:S.perfil.token,p_vincular:false}); $('#contaOk').textContent='Desvinculado. Seus cupons continuam valendo pelo código.'; }
+  catch(e){ err.textContent='Sem conexão. Tente de novo.'; }
+  finally{ btn.disabled=false; } adegaAtualizar();
+});
+let nascChecado=false;
+async function checarNascimento(){
+  if(nascChecado||!S.perfil||!S.perfil.id||S.perfil.nascOk||S.nascPerguntado) return; nascChecado=true;
+  let st=null; try{ st=await rpc('adega_vinculo_status',{p_id:S.perfil.id,p_token:S.perfil.token}); }catch(e){ nascChecado=false; return; }
+  if(!st) return; if(st.nascimento){ S.perfil.nascOk=true; salvar(); return; }
+  const abrir=()=>{ if([...document.querySelectorAll('section.tela')].some(x=>!x.hidden&&x.id!=='telaNasc')) return setTimeout(abrir,4000);
+    $('#nascData').max=hojeISO(); $('#nascErro').textContent=''; $('#telaNasc').hidden=false; };
+  quandoJogando(abrir);
+}
+$('#btnNascDepois').addEventListener('click',()=>{ S.nascPerguntado=true; salvar(); $('#telaNasc').hidden=true; });
+$('#btnNascSalvar').addEventListener('click',async()=>{
+  const btn=$('#btnNascSalvar'), err=$('#nascErro'), v=$('#nascData').value, i=idadeDe(v);
+  if(!v||!(i>=5&&i<=120)){ err.textContent='Informe uma data de nascimento válida.'; return; }
+  btn.disabled=true; err.textContent='';
+  try{ await rpc('definir_nascimento',{p_id:S.perfil.id,p_token:S.perfil.token,p_data:v}); S.perfil.nascOk=true; S.nascPerguntado=true; salvar(); $('#telaNasc').hidden=true;
+    toastMissao(i>=18?'🎂 Salvo! Em 👤 → 🔐 Celular e senha você pode vincular o jogo à Adega do Edu.':'🎂 Salvo! Obrigado.'); }
+  catch(e){ const k=Object.keys(msgNasc).find(c=>String(e.message).indexOf(c)>=0); err.textContent=k?msgNasc[k]:'Sem conexão. Tente de novo.'; }
+  finally{ btn.disabled=false; }
+});
 $('#btnContaFechar').addEventListener('click',()=>{ $('#telaConta').hidden=true; });
 mascaraCel($('#contaCel')); mascaraCel($('#cadCel')); soDigitos($('#contaCodigo'));
 $('#btnContaEnviar').addEventListener('click',async()=>{
@@ -5318,7 +5404,7 @@ $('#btnContaConfirmar').addEventListener('click',async()=>{
   btn.disabled=true; err.textContent='';
   try{ const r=await rpc('celular_confirmar',{p_id:S.perfil.id,p_token:S.perfil.token,p_codigo:cod});
     if(!r||!r.ok){ err.textContent=msgConta(r&&r.erro); return; }
-    $('#contaCodBox').hidden=true; $('#contaCelInfo').innerHTML=`WhatsApp confirmado: <b>${r.celular}</b> ✔`; $('#btnContaEnviar').textContent='Trocar número';
+    $('#contaCodBox').hidden=true; $('#contaCelInfo').innerHTML=`WhatsApp confirmado: <b>${r.celular}</b> ✔`; $('#btnContaEnviar').textContent='Trocar número'; adegaAtualizar();
     $('#contaOk').textContent='✔ WhatsApp confirmado! Agora você pode recuperar a senha sozinho.'; SOM.marco(); }
   catch(e){ err.textContent=msgConta(e.message); }
   finally{ btn.disabled=false; }
