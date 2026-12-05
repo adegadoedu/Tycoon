@@ -845,6 +845,14 @@ body:not(.jogando) .alerta{display:none}
 <section class="tela" id="telaConta" hidden>
   <div class="caixa">
     <h2 class="titulo centro" style="font-size:1.8rem">🔐 Celular e senha</h2>
+    <div id="contaDadosSec" class="conta-bloco" hidden>
+      <div class="missao-txt">Dados do cadastro</div>
+      <p class="dica-campo" style="margin:0 2px 6px">Preencha o que estiver faltando. Depois de salvo, o dado não muda por aqui.</p>
+      <label class="campo"><span>Nome completo</span><input id="contaNomeCompleto" maxlength="80" autocomplete="name" placeholder="Nome e sobrenome, como no seu documento"></label>
+      <label class="campo"><span>Data de nascimento</span><input id="contaNasc" type="date" min="1906-01-01" autocomplete="bday"></label>
+      <label class="campo"><span>Celular com WhatsApp</span><input id="contaCelDados" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="(11) 98765-4321"></label>
+      <button class="btn peq" id="btnContaDados" type="button">Salvar dados</button>
+    </div>
     <div id="contaCelSec" class="conta-bloco">
       <div class="missao-txt">WhatsApp para recuperar a senha</div>
       <p class="txt" id="contaCelInfo" style="font-size:.92rem;margin:4px 0 8px"></p>
@@ -2842,7 +2850,7 @@ function pedirNovoApelido(){
 function idadeDe(iso){ if(!iso) return NaN; const h=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'})); const n=new Date(iso+'T00:00:00'); let a=h.getFullYear()-n.getFullYear(); const m=h.getMonth()-n.getMonth(); if(m<0||(m===0&&h.getDate()<n.getDate())) a--; return a; }
 $('#cadNasc').max=(()=>{ const h=new Date(new Date().toLocaleString('en-US',{timeZone:'America/Sao_Paulo'})); return h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0'); })();
 $('#cadNasc').addEventListener('input',()=>{ const i=idadeDe($('#cadNasc').value); $('#cadRespBox').hidden=!(i>=5&&i<12); });
-const msgCadastro={nome_completo_invalido:'Digite o seu nome completo, com nome e sobrenome.',muitos_cadastros:'Muitos cadastros foram feitos desta internet hoje. Tente de novo amanhã.',apelido_em_uso:'Esse apelido já está em uso no ranking. Escolha outro.',autorizacao_responsavel:'Para menores de 12 anos, um responsável precisa autorizar o cadastro. Marque a caixa de autorização.',idade_invalida:'Digite uma idade válida.',apelido_invalido:'Use um apelido de 2 a 20 letras.',senha_invalida_formato:'A senha precisa ter de 4 a 30 caracteres.'};
+const msgCadastro={nascimento_invalido:'Confira a data de nascimento.',celular_invalido:'Confira o celular (com DDD).',nome_completo_invalido:'Digite o seu nome completo, com nome e sobrenome.',muitos_cadastros:'Muitos cadastros foram feitos desta internet hoje. Tente de novo amanhã.',apelido_em_uso:'Esse apelido já está em uso no ranking. Escolha outro.',autorizacao_responsavel:'Para menores de 12 anos, um responsável precisa autorizar o cadastro. Marque a caixa de autorização.',idade_invalida:'Digite uma idade válida.',apelido_invalido:'Use um apelido de 2 a 20 letras.',senha_invalida_formato:'A senha precisa ter de 4 a 30 caracteres.'};
 $('#btnCadastrar').addEventListener('click',async()=>{
   const btn=$('#btnCadastrar'); if(btn.disabled) return;
   const nome=$('#cadNome').value.replace(/\s+/g,' ').trim(), nomeCompleto=$('#cadNomeCompleto').value.replace(/\s+/g,' ').trim(), idade=idadeDe($('#cadNasc').value), nasc=$('#cadNasc').value, senha=$('#cadSenha').value, err=$('#cadErro');
@@ -5311,6 +5319,8 @@ async function abrirConta(op){
   $('#telaConta').hidden=false; SOM.abrir(); $('#contaErro').textContent=''; $('#contaOk').textContent='';
   $('#contaCelInfo').textContent='Carregando…';
   ['#contaCel','#contaCodigo','#contaAtual','#contaNova','#contaNova2'].forEach(s=>$(s).value='');
+  $('#contaDadosSec').hidden=true;
+  try{ mostrarDadosConta(await rpc('dados_cadastro_status',{p_id:S.perfil.id,p_token:S.perfil.token})); }catch(e){ $('#contaDadosSec').hidden=true; }
   $('#contaCelSec').hidden=!whatsAtivo; $('#contaCodBox').hidden=!op.confirmar;
   try{ contaInfo=await rpc('conta_status',{p_id:S.perfil.id,p_token:S.perfil.token}); }catch(e){ contaInfo={celular:null,tem_senha:true}; }
   $('#contaCelInfo').innerHTML=contaInfo.celular?`WhatsApp confirmado: <b>${contaInfo.celular}</b> ✔`:'Nenhum WhatsApp confirmado. Cadastre um para recuperar a senha sozinho.';
@@ -5319,6 +5329,38 @@ async function abrirConta(op){
   travarTroca(contaInfo.tem_senha&&contaInfo.troca_liberada_em);
   if(op.confirmar) $('#contaCodInfo').innerHTML=`Enviamos um código para o WhatsApp <b>•••• ${op.final}</b>. Digite abaixo para confirmar.`;
 }
+// Dados do cadastro: aparecem só o que ainda falta; o que já foi salvo fica travado
+function mostrarDadosConta(r){
+  const d=Array.isArray(r)?r[0]:r; if(!d){ $('#contaDadosSec').hidden=true; return; }
+  const falta=!d.tem_nome||!d.tem_nascimento||!d.celular;
+  $('#contaDadosSec').hidden=!falta;
+  const trava=(id,ok,nomeCampo)=>{ const i=$(id); i.disabled=!!ok; i.value=''; i.placeholder=ok?'Já salvo':i.dataset.p||i.placeholder; if(!i.dataset.p) i.dataset.p=i.placeholder; };
+  trava('#contaNomeCompleto',d.tem_nome); trava('#contaNasc',d.tem_nascimento); trava('#contaCelDados',!!d.celular);
+  if(d.celular) $('#contaCelDados').placeholder='Já salvo: '+d.celular;
+}
+$('#btnContaDados').addEventListener('click',async()=>{
+  const err=$('#contaErro'), ok=$('#contaOk'), btn=$('#btnContaDados'); err.textContent=''; ok.textContent='';
+  const nomeC=$('#contaNomeCompleto').disabled?null:$('#contaNomeCompleto').value.replace(/\s+/g,' ').trim();
+  if(nomeC!==null&&(nomeC.length<5||nomeC.indexOf(' ')<0)){ err.textContent=msgCadastro.nome_completo_invalido; $('#contaNomeCompleto').focus(); return; }
+  const nasc=$('#contaNasc').disabled?null:$('#contaNasc').value;
+  if(nasc!==null&&(!nasc||!(idadeDe(nasc)>=5&&idadeDe(nasc)<=120))){ err.textContent='Digite a sua data de nascimento.'; $('#contaNasc').focus(); return; }
+  const cel=$('#contaCelDados').disabled?'':$('#contaCelDados').value.trim();
+  if(cel&&!celValido(cel)){ err.textContent=msgCadastro.celular_invalido; $('#contaCelDados').focus(); return; }
+  if(nomeC===null&&nasc===null&&!cel){ ok.textContent='Esses dados já estão salvos.'; return; }
+  btn.disabled=true;
+  try{
+    await rpc('salvar_dados_cadastro',{p_id:S.perfil.id,p_token:S.perfil.token,p_nome_completo:nomeC,p_nascimento:nasc,p_celular:cel||null});
+    if(nomeC) S.perfil.nomeCompleto=nomeC;
+    if(nasc) S.perfil.nasc=nasc;
+    salvar();
+    ok.textContent='Dados salvos.';
+    mostrarDadosConta(await rpc('dados_cadastro_status',{p_id:S.perfil.id,p_token:S.perfil.token}));
+  }catch(e){
+    const k=Object.keys(msgCadastro).find(c=>e.message.indexOf(c)>=0);
+    err.textContent=k?msgCadastro[k]:'Não consegui salvar agora. Confira a internet e tente de novo.';
+  }
+  btn.disabled=false;
+});
 $('#btnContaFechar').addEventListener('click',()=>{ $('#telaConta').hidden=true; });
 mascaraCel($('#contaCel')); mascaraCel($('#cadCel')); soDigitos($('#contaCodigo'));
 $('#btnContaEnviar').addEventListener('click',async()=>{
