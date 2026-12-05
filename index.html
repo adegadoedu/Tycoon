@@ -5294,6 +5294,8 @@ function quandoJogando(fn){ // espera a tela de boas-vindas fechar antes de abri
 }
 async function abrirConta(op){
   op=op||{};
+  // a tela do personagem sai da frente (fica recolhida) e só volta se o jogador abrir de novo
+  if(!$('#telaPersonagem').hidden){ $('#telaPersonagem').hidden=true; aoFecharPers=null; }
   if(!S.perfil||!S.perfil.id){ toastMissao('Sua conta ainda não está online. Conecte-se à internet.'); return; }
   $('#telaConta').hidden=false; SOM.abrir(); $('#contaErro').textContent=''; $('#contaOk').textContent='';
   $('#contaCelInfo').textContent='Carregando…';
