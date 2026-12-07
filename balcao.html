@@ -19,10 +19,16 @@
 html,body{margin:0;min-height:100%}
 body{background:var(--fundo);color:var(--texto);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.45}
 main{max-width:28rem;margin:0 auto;padding:24px 16px 40px}
+.cartao{min-width:0}
+.destaque{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:8px 0 2px}
+.destaque:empty{display:none}
+.destaque b{font-size:1.9rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1}
+.destaque span{color:var(--sub);font-size:.9rem;font-weight:700}
 @media (min-width:980px){
-  main{max-width:78rem;display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);gap:0 22px;align-items:start}
-  main>h1,main>p.sub{grid-column:1/-1}
-  #boxCatalogo{grid-column:2;grid-row:3 / span 40;margin-top:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  main{max-width:90rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px;align-items:stretch}
+  main>h1,main>p.sub{grid-column:1/-1;margin:0}
+  main>.cartao{margin-top:0}
+  main>.cartao.largo{grid-column:1/-1}
 }
 h1{font-size:1.45rem;margin:0}
 p.sub{color:var(--sub);margin:4px 0 18px}
@@ -30,6 +36,7 @@ p.sub{color:var(--sub);margin:4px 0 18px}
 label{display:block;font-weight:700;margin-bottom:6px}
 input{width:100%;font:inherit;font-size:1.25rem;padding:12px 14px;border:2px solid var(--borda);border-radius:12px;background:var(--fundo);color:var(--texto)}
 #codigo{text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+input[type=radio],input[type=checkbox]{width:auto;padding:0;margin:0 6px 0 0;font-size:inherit;display:inline-block;vertical-align:middle}
 input:focus-visible,button:focus-visible{outline:3px solid var(--amarelo);outline-offset:2px}
 .linha{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 button{font:inherit;font-weight:800;font-size:1.05rem;padding:13px 12px;border-radius:12px;border:2px solid var(--borda);cursor:pointer;background:var(--cartao);color:var(--texto)}
@@ -170,8 +177,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div id="resCodSenha" role="status" aria-live="polite"></div>
   </section>
 
-  <section class="cartao" id="boxCatalogo">
+  <section class="cartao largo" id="boxCatalogo">
     <div class="cab-res"><h2>🛒 Catálogo do jogo</h2><button type="button" id="btnCatCarregar">Carregar</button></div>
+    <div class="destaque" id="d-catalogo"></div>
     <p class="pequeno">Os produtos e preços que aparecem no jogo: nas geladeiras, na tela da expositora e no “🔎 Catálogo da Adega”. Produto da temporada? Adicione aqui; quando acabar, desmarque “no jogo”. Só o preço de venda: custo e estoque ficam no ERP. Bebidas alcoólicas nunca aparecem no jogo.</p>
     <details class="cat-imp"><summary><b>📥 Atualizar com a planilha do ERP</b></summary>
       <p class="pequeno">Uma linha por produto: <b>nome; preço; categoria; código</b> (o código é opcional). Pode colar direto do Excel ou escolher um arquivo .csv.</p>
@@ -185,6 +193,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 
   <section class="cartao" id="boxDecor">
     <div class="cab-res"><h2>🎄 Árvore de Natal no jogo</h2><button type="button" id="btnDecorCarregar">Carregar</button></div>
+    <div class="destaque" id="d-arvore"></div>
     <p class="pequeno">A árvore de caixas aparece na frente da Adega, no jogo, para todos os jogadores.</p>
     <label class="pequeno" style="display:block"><input type="radio" name="arvore" value="auto"> Automático: some sozinha depois de 01/01/2027</label>
     <label class="pequeno" style="display:block"><input type="radio" name="arvore" value="on"> Sempre ligada</label>
@@ -195,6 +204,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 
   <section class="cartao" id="boxJuros">
     <div class="cab-res"><h2>🏦 Juros da corretora</h2><button type="button" id="btnJurosCarregar">Carregar</button></div>
+    <div class="destaque" id="d-juros"></div>
     <p class="pequeno">Os rendimentos da Renda Fixa do jogo usam estes números. Quando o Copom mudar a Selic, atualize aqui. Use os valores do site do Banco Central.</p>
     <div class="linha"><label class="pequeno" style="flex:1">Selic (% ao ano)<input id="jSelic" inputmode="decimal" placeholder="13,75"></label>
       <label class="pequeno" style="flex:1">CDI (% ao ano)<input id="jCdi" inputmode="decimal" placeholder="13,65"></label>
@@ -203,28 +213,33 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     <div id="resJuros" role="status" aria-live="polite"></div>
   </section>
 
-  <section class="cartao" id="boxProgresso">
+  <section class="cartao largo" id="boxProgresso">
     <div class="cab-res"><h2>📈 Progresso dos jogadores</h2><button type="button" id="btnProgresso">Atualizar</button></div>
+    <div class="destaque" id="d-progresso"></div>
     <div id="progresso"><p class="vazio">Digite a senha e toque em Atualizar para ver o progresso de cada jogador.</p></div>
   </section>
 
   <section class="cartao" id="boxSeguranca">
     <div class="cab-res"><h2>🛡️ Segurança</h2><button type="button" id="btnSeguranca">Atualizar</button></div>
+    <div class="destaque" id="d-seguranca"></div>
     <div id="seguranca"><p class="vazio">Digite a senha e toque em Atualizar para ver suspeitas de fraude.</p></div>
   </section>
 
   <section class="cartao" id="boxModeracao">
     <div class="cab-res"><h2>🛡️ Moderação do Papo</h2><button type="button" id="btnModeracao">Atualizar</button></div>
+    <div class="destaque" id="d-moderacao"></div>
     <div id="moderacao"><p class="vazio">Digite a senha e toque em Atualizar para moderar o Papo da Adega.</p></div>
   </section>
 
   <section class="cartao" id="boxOnline">
     <div class="cab-res"><h2>🟢 Online agora</h2><button type="button" id="btnOnline">Atualizar</button></div>
+    <div class="destaque" id="d-online"></div>
     <div id="online"><p class="vazio">Digite a senha e toque em Atualizar para ver quem está jogando.</p></div>
   </section>
 
-  <section class="cartao" id="boxResumo">
+  <section class="cartao largo" id="boxResumo">
     <div class="cab-res"><h2>Resumo dos cupons</h2><button type="button" id="btnResumo">Atualizar</button></div>
+    <div class="destaque" id="d-resumo"></div>
     <div id="resumo"><p class="vazio">Digite a senha e toque em Atualizar para ver o resumo.</p></div>
   </section>
 </main>
@@ -287,6 +302,7 @@ $('#btnConsultar').addEventListener('click',async()=>{
   finally{ $('#btnConsultar').disabled=false; }
 });
 const nomeMes=m=>{ const [a,mm]=m.split('-'); return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+mm-1]+'/'+a; };
+function destaque(id,num,txt){ const d=document.getElementById(id); if(!d) return; d.replaceChildren(el('b','',num),el('span','',txt)); }
 function el(tag,cls,txt){ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; return e; }
 function cartaoNum(rot,val,dest){ const d=el('div','num'+(dest?' dest':'')); d.append(el('b','',val),el('span','',rot)); return d; }
 function tabela(cols,linhas){
@@ -302,7 +318,7 @@ async function carregarResumo(){
   try{
     const r=await rpc('resumo_cupons',{p_senha:senha});
     box.innerHTML='';
-    const m=r.mes_atual, g=r.geral;
+    const m=r.mes_atual, g=r.geral; destaque('d-resumo',String(m.usados),'cupons usados este mês · '+reais(m.valor_usado)+' de desconto');
     box.appendChild(el('div','sub-tit','Este mês ('+nomeMes(r.mes)+')'));
     const g1=el('div','grade');
     g1.append(cartaoNum('cupons gerados',String(m.gerados)),cartaoNum('cupons usados',String(m.usados)),
@@ -357,7 +373,7 @@ async function carregarOnline(){
   if(!senha){ box.innerHTML='<p class="vazio">Digite a senha do balcão lá em cima.</p>'; return; }
   $('#btnOnline').disabled=true;
   try{
-    const r=await rpc('jogadores_online',{p_senha:senha}); box.innerHTML='';
+    const r=await rpc('jogadores_online',{p_senha:senha}); box.innerHTML=''; destaque('d-online',String(r.online.length),'jogando agora · '+(r.online.length+r.recentes.length)+' nos últimos 30 min');
     const g=el('div','grade');
     g.append(cartaoNum('jogando agora',String(r.online.length),true),cartaoNum('vistos nos últimos 30 min',String(r.online.length+r.recentes.length)));
     box.appendChild(g);
@@ -383,7 +399,7 @@ async function carregarModeracao(){
   const senha=$('#senha').value, box=$('#moderacao');
   if(!senha){ box.innerHTML='<p class="vazio">Digite a senha do balcão lá em cima.</p>'; return; }
   try{
-    const r=await rpc('mod_listar',{p_senha:senha}); box.innerHTML='';
+    const r=await rpc('mod_listar',{p_senha:senha}); box.innerHTML=''; destaque('d-moderacao',String(r.ideias.length),'ideia(s) aguardando · '+r.chat.filter(m=>m.oculta).length+' mensagem(ns) escondida(s)');
     // chat livre: ligar/desligar e horário
     const on=r.config.chat_livre==='on';
     const ch=el('div','chave-chat '+(on?'on':'off')); ch.append(el('span','',on?'🗨️ Chat livre: LIGADO':'🗨️ Chat livre: DESLIGADO'),
@@ -424,7 +440,7 @@ async function carregarSeguranca(){
   const senha=$('#senha').value, box=$('#seguranca');
   if(!senha){ box.innerHTML='<p class="vazio">Digite a senha do balcão lá em cima.</p>'; return; }
   try{
-    const r=await rpc('seg_listar',{p_senha:senha}); box.innerHTML='';
+    const r=await rpc('seg_listar',{p_senha:senha}); box.innerHTML=''; destaque('d-seguranca',String(r.jogadores.length),'com suspeita · '+r.jogadores.filter(j=>j.bloqueado).length+' bloqueado(s)');
     box.appendChild(el('p','vazio','O banco corta faturamento impossível e registra a tentativa. Cupons exigem conta com 1 dia e 2 horas de jogo.'));
     box.appendChild(el('div','sub-tit','Jogadores com suspeita ou bloqueio'));
     if(!r.jogadores.length) box.appendChild(el('p','vazio','Nenhuma suspeita até agora. 👍'));
@@ -453,7 +469,7 @@ async function carregarProgresso(){
   const senha=$('#senha').value, box=$('#progresso');
   if(!senha){ box.innerHTML='<p class="vazio">Digite a senha do balcão lá em cima.</p>'; return; }
   try{
-    const r=await rpc('progresso_jogadores',{p_senha:senha}), R=r.resumo; box.innerHTML='';
+    const r=await rpc('progresso_jogadores',{p_senha:senha}), R=r.resumo; box.innerHTML=''; destaque('d-progresso',String(R.jogadores),'com progresso · '+R.tarefas_completas+' completaram as 16 tarefas');
     const g=el('div','grade');
     g.append(cartaoNum('jogadores com progresso salvo',String(R.jogadores)),cartaoNum('horas de jogo, em média',horasTxt(R.media_horas),true),
              cartaoNum('completaram as 16 tarefas',String(R.tarefas_completas)),cartaoNum('todos os setores no nível 40',String(R.nivel40)));
@@ -496,7 +512,7 @@ function selSetor(valor){ const s=el('select'); Object.keys(SETORES_CAT).forEach
 let catLista=[];
 // ---------- Árvore de Natal ----------
 const TXT_ARV={auto:'Automático (até 01/01/2027)',on:'Sempre ligada',off:'Desligada'};
-function marcarArvore(v){ document.querySelectorAll('input[name=arvore]').forEach(r=>r.checked=r.value===v); $('#btnDecorSalvar').disabled=false; $('#resDecor').innerHTML='<p class="pequeno">Agora: <b>'+TXT_ARV[v]+'</b></p>'; }
+function marcarArvore(v){ destaque('d-arvore',({auto:'Automática',on:'Ligada',off:'Desligada'})[v]||'—','no jogo agora'); document.querySelectorAll('input[name=arvore]').forEach(r=>r.checked=r.value===v); $('#btnDecorSalvar').disabled=false; $('#resDecor').innerHTML='<p class="pequeno">Agora: <b>'+TXT_ARV[v]+'</b></p>'; }
 $('#btnDecorCarregar').addEventListener('click',async()=>{
   $('#resDecor').textContent='Carregando…';
   try{ const d=await rpc('decoracao_publica',{}); marcarArvore(d.arvore_natal||'auto'); }
@@ -512,7 +528,7 @@ $('#btnDecorSalvar').addEventListener('click',async()=>{
 // ---------- Juros da corretora ----------
 const pctTxt=v=>(Math.round(v*10000)/100).toFixed(2).replace('.',',');
 const lerPct=t=>{ t=String(t||'').trim().replace('%','').replace(/\s/g,''); if(t.indexOf(',')>=0) t=t.replace(/\./g,'').replace(',','.'); const v=parseFloat(t); return isFinite(v)?v/100:NaN; };
-function mostrarJuros(j){ $('#jSelic').value=pctTxt(j.selic); $('#jCdi').value=pctTxt(j.cdi); $('#jTr').value=pctTxt(j.tr); $('#btnJurosSalvar').disabled=false;
+function mostrarJuros(j){ destaque('d-juros',pctTxt(j.selic)+'%','Selic ao ano · CDI '+pctTxt(j.cdi)+'%'); $('#jSelic').value=pctTxt(j.selic); $('#jCdi').value=pctTxt(j.cdi); $('#jTr').value=pctTxt(j.tr); $('#btnJurosSalvar').disabled=false;
   $('#resJuros').innerHTML='<p class="pequeno">'+(j.atualizado_em?'Última atualização: '+j.atualizado_em:'Ainda com os valores iniciais do jogo.')+'</p>'; }
 $('#btnJurosCarregar').addEventListener('click',async()=>{
   const senha=$('#senha').value; if(!senha){ $('#resJuros').textContent='Digite a senha do balcão.'; return; }
@@ -536,7 +552,7 @@ async function carregarCatBalcao(){
     catLista=await rpc('catalogo_admin',{p_senha:$('#senha').value})||[]; box.innerHTML='';
     const noJogoDe=p=>p.ativo&&!p.alcoolico, setorDe=p=>p.setor||'mercearia';
     const kpis=el('div','kpis'); box.appendChild(kpis);
-    const renderKpis=()=>{ const agora=catLista.filter(noJogoDe); const pm=agora.length?agora.reduce((a,p)=>a+Number(p.preco),0)/agora.length:0; kpis.replaceChildren();
+    const renderKpis=()=>{ const agora=catLista.filter(noJogoDe); destaque('d-catalogo',String(agora.length),'no jogo · '+(catLista.length-agora.length)+' fora'); const pm=agora.length?agora.reduce((a,p)=>a+Number(p.preco),0)/agora.length:0; kpis.replaceChildren();
       [['No jogo agora',agora.length,'produtos à venda'],['Fora do jogo',catLista.length-agora.length,'cadastrados, sem aparecer'],['Preço médio','R$ '+brl(pm),'dos produtos no jogo'],['Alcoólicos',catLista.filter(p=>p.alcoolico).length,'bloqueados: nunca no jogo']]
         .forEach(([a,b,c])=>{ const k=el('div','kpi'); k.append(el('span','',a),el('b','',String(b)),el('small','',c)); kpis.appendChild(k); }); };
     renderKpis();
@@ -624,6 +640,7 @@ $('#btnModeracao').addEventListener('click',carregarModeracao);
 if($('#senha').value) setTimeout(carregarModeracao,700);
 $('#btnResumo').addEventListener('click',carregarResumo);
 if($('#senha').value) setTimeout(carregarResumo,300);
+if($('#senha').value){ setTimeout(()=>$('#btnCatCarregar').click(),400); setTimeout(()=>$('#btnJurosCarregar').click(),450); setTimeout(()=>$('#btnDecorCarregar').click(),500); }
 $('#btnUsar').addEventListener('click',async()=>{
   if(!atual) return;
   if(atual.pct){
