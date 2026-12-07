@@ -19,6 +19,11 @@
 html,body{margin:0;min-height:100%}
 body{background:var(--fundo);color:var(--texto);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.45}
 main{max-width:28rem;margin:0 auto;padding:24px 16px 40px}
+@media (min-width:980px){
+  main{max-width:78rem;display:grid;grid-template-columns:minmax(0,27rem) minmax(0,1fr);gap:0 22px;align-items:start}
+  main>h1,main>p.sub{grid-column:1/-1}
+  #boxCatalogo{grid-column:2;grid-row:3 / span 40;margin-top:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+}
 h1{font-size:1.45rem;margin:0}
 p.sub{color:var(--sub);margin:4px 0 18px}
 .cartao{background:var(--cartao);border:2px solid var(--borda);border-radius:16px;padding:16px;margin-top:14px}
@@ -97,6 +102,42 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .mod-linha input[type=number]{width:70px}
 .chave-chat{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;font-weight:900}
 .chave-chat.on{background:var(--verde-claro)}.chave-chat.off{background:var(--fundo);border:2px solid var(--borda)}
+/* ---- painel do catálogo ---- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:12px 0}
+.kpi{border:2px solid var(--borda);border-radius:14px;padding:10px 12px;background:var(--fundo);display:flex;flex-direction:column;gap:2px;border-top:6px solid var(--verde)}
+.kpi:nth-child(2){border-top-color:#C98A1B}.kpi:nth-child(3){border-top-color:#2B6CB0}.kpi:nth-child(4){border-top-color:#C2362B}
+.kpi span{font-size:.78rem;color:var(--sub);font-weight:800}
+.kpi b{font-size:1.45rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.2}
+.kpi small{font-size:.74rem;color:var(--sub)}
+.setores{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:6px 0 12px}
+.setor{text-align:left;border:2px solid var(--borda);border-radius:14px;padding:10px 12px;background:var(--cartao);color:var(--texto);cursor:pointer;font-weight:800;font-size:.95rem;padding:10px 12px}
+.setor.sel{background:var(--verde-claro);box-shadow:0 0 0 3px var(--amarelo)}
+.setor small{display:block;color:var(--sub);font-weight:700;font-size:.78rem;margin:3px 0 7px}
+.barra{height:9px;border-radius:99px;background:color-mix(in srgb,var(--sub) 25%,transparent);overflow:hidden}
+.barra i{display:block;height:100%;background:var(--verde);border-radius:99px}
+.filtros-p{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.filtros-p input,.filtros-p select{padding:9px 10px;border:2px solid var(--borda);border-radius:10px;font:700 .95rem inherit;background:var(--fundo);color:var(--texto)}
+.filtros-p input{flex:1 1 180px;min-width:0}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:10px;margin-top:6px}
+.pcard{border:2px solid var(--borda);border-radius:14px;padding:10px 12px;background:var(--cartao);display:flex;flex-direction:column;gap:6px}
+.pcard.inativo{opacity:.62;background:var(--fundo)}
+.pcard .pn{width:100%;box-sizing:border-box;font:800 1rem inherit;color:var(--texto);border:2px solid transparent;border-radius:8px;padding:4px 6px;background:transparent}
+.pcard .pn:focus{border-color:var(--borda);background:var(--cartao)}
+.pcard .pmeta{font-size:.78rem;color:var(--sub)}
+.pcard .prow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pcard .prow input.preco{width:6.5em;padding:6px 8px;border:2px solid var(--borda);border-radius:8px;font:800 .95rem inherit;text-align:right;background:var(--fundo);color:var(--texto)}
+.pcard .prow select{padding:6px;border:2px solid var(--borda);border-radius:8px;font:700 .85rem inherit;background:var(--fundo);color:var(--texto);max-width:100%}
+.pcard .prow button{padding:6px 12px;font-size:.85rem}
+.tag{font-size:.72rem;font-weight:900;padding:2px 9px;border-radius:99px;border:2px solid var(--borda);align-self:flex-start}
+.tag.on{background:var(--verde);color:#fff}.tag.off{background:var(--fundo);color:var(--sub)}
+.tag.alc{background:var(--vermelho);color:#fff}
+.pcard label.cat-ativo{font-weight:800;font-size:.85rem;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.add-det{margin-top:12px;border:2px dashed var(--borda);border-radius:12px;padding:10px 12px}
+.add-det summary{font-weight:900;cursor:pointer}
+.add-det .novo-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.add-det .novo-l input,.add-det .novo-l select{padding:8px;border:2px solid var(--borda);border-radius:8px;font:700 .9rem inherit;background:var(--fundo);color:var(--texto)}
+.add-det .novo-l input:first-child{flex:1 1 200px}
+.add-det .novo-l input.pr{width:7em}
 </style>
 </head>
 <body>
@@ -165,11 +206,6 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
   <section class="cartao" id="boxProgresso">
     <div class="cab-res"><h2>📈 Progresso dos jogadores</h2><button type="button" id="btnProgresso">Atualizar</button></div>
     <div id="progresso"><p class="vazio">Digite a senha e toque em Atualizar para ver o progresso de cada jogador.</p></div>
-  </section>
-
-  <section class="cartao" id="boxFaturamentos">
-    <div class="cab-res"><h2>💰 Faturamento dos jogadores</h2><button type="button" id="btnFaturamentos">Atualizar</button></div>
-    <div id="faturamentos"><p class="vazio">Digite a senha e toque em Atualizar para ver o faturamento de todos os jogadores.</p></div>
   </section>
 
   <section class="cartao" id="boxSeguranca">
@@ -432,47 +468,6 @@ async function carregarProgresso(){
     box.appendChild(el('p','vazio',k?MSG[k]:(/progresso_jogadores/.test(e.message)?'Esta consulta ainda não foi instalada no banco. Rode o supabase-progresso-jogadores.sql no Supabase.':'Não foi possível carregar agora. Confira a internet.')));
   }
 }
-// ---------- Faturamento de todos os jogadores ----------
-// Ritmo bem acima do normal (faturamento por minuto jogado) ou suspeitas de fraude ganham o alerta ⚠️.
-let fatLista=[];
-async function carregarFaturamentos(){
-  const senha=$('#senha').value, box=$('#faturamentos');
-  if(!senha){ box.innerHTML='<p class="vazio">Digite a senha do balcão lá em cima.</p>'; return; }
-  $('#btnFaturamentos').disabled=true; box.innerHTML='<p class="vazio">Carregando…</p>';
-  try{
-    fatLista=await rpc('balcao_faturamentos',{p_senha:senha})||[]; box.innerHTML='';
-    if(!fatLista.length){ box.appendChild(el('p','vazio','Nenhum jogador com faturamento ainda.')); return; }
-    const L=fatLista, soma=L.reduce((t,x)=>t+Number(x.faturamento_total||0),0), somaMes=L.reduce((t,x)=>t+Number(x.faturamento_mes||0),0);
-    const ritmos=L.map(x=>Number(x.por_minuto)).filter(v=>v>0).sort((a,b)=>a-b), mediana=ritmos.length?ritmos[Math.floor(ritmos.length/2)]:0;
-    const alerta=x=>(Number(x.suspeitas)>0)||(mediana>0&&Number(x.por_minuto)>3*mediana);
-    const nAlerta=L.filter(alerta).length;
-    const g=el('div','grade');
-    g.append(cartaoNum('jogadores com faturamento',String(L.length)),cartaoNum('faturamento de todos',numCurto(soma),true),
-             cartaoNum('faturamento neste mês',numCurto(somaMes)),cartaoNum('com alerta ⚠️',String(nAlerta),nAlerta>0));
-    box.appendChild(g);
-    box.appendChild(el('p','vazio','⚠️ = tem suspeitas de fraude ou fatura por minuto mais de 3 vezes o ritmo normal dos jogadores ('+numCurto(mediana)+'/min). Toque em Baixar CSV para abrir no Excel.'));
-    const bx=el('div','linha'), bc=el('button','','⬇️ Baixar CSV'); bc.type='button'; bc.addEventListener('click',baixarFaturamentosCSV); bx.appendChild(bc); box.appendChild(bx);
-    const dia=d=>d?new Date(d).toLocaleDateString('pt-BR'):'—';
-    box.appendChild(tabela([['#',1],['Jogador'],['Total',1],['Mês',1],['Horas',1],['Por min',1],['Suspeitas',1],['Cupons',1],['Último jogo',1]],
-      L.map(x=>[String(x.posicao),(alerta(x)?'⚠️ ':'')+(x.falido?'📉 ':'')+(x.cupons_bloqueados?'🔒 ':'')+x.apelido,numCurto(Number(x.faturamento_total)),numCurto(Number(x.faturamento_mes)),
-        horasTxt(x.horas_jogadas),x.por_minuto==null?'—':numCurto(Number(x.por_minuto)),String(x.suspeitas),
-        reais(Math.round(Number(x.cupons_gerados_reais)*100))+(Number(x.cupons_usados)?' ('+x.cupons_usados+' usado'+(Number(x.cupons_usados)>1?'s':'')+')':''),
-        x.ultimo_jogo?dataHora(x.ultimo_jogo):'—'])));
-    box.appendChild(el('p','vazio','📉 falido · 🔒 cupons bloqueados. Horas = tempo jogado de verdade, medido pelo banco. Cadastro mais antigo: '+dia(L.map(x=>x.cadastro).filter(Boolean).sort()[0])+'.'));
-    try{ sessionStorage.setItem('senhaBalcao',senha); }catch(e){}
-  }catch(e){
-    box.innerHTML=''; const k=Object.keys(MSG).find(x=>e.message.indexOf(x)>=0);
-    box.appendChild(el('p','vazio',k?MSG[k]:(/Could not find|schema cache|does not exist|PGRST202/i.test(e.message)?'Esta consulta ainda não foi instalada no banco. Rode o balcao-faturamentos.sql no Supabase.':'Não foi possível carregar agora.')));
-    if(!k) box.appendChild(el('p','pequeno','Detalhe do erro: '+String(e.message||'').slice(0,240)));
-  }finally{ $('#btnFaturamentos').disabled=false; }
-}
-function baixarFaturamentosCSV(){
-  const cab=['posicao','jogador','faturamento_total','faturamento_mes','horas_jogadas','por_minuto','suspeitas','envios_barrados','cupons_gerados_reais','cupons_usados','falido','cupons_bloqueados','cadastro','ultimo_jogo'];
-  const q=v=>{ v=v==null?'':String(v); return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-  const linhas=fatLista.map(x=>[x.posicao,x.apelido,x.faturamento_total,x.faturamento_mes,String(x.horas_jogadas).replace('.',','),x.por_minuto,x.suspeitas,x.envios_barrados,String(x.cupons_gerados_reais).replace('.',','),x.cupons_usados,x.falido?'sim':'não',x.cupons_bloqueados?'sim':'não',x.cadastro?dataHora(x.cadastro):'',x.ultimo_jogo?dataHora(x.ultimo_jogo):''].map(q).join(';'));
-  const blob=new Blob(['\ufeff'+[cab.join(';')].concat(linhas).join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='faturamentos-adega-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
-}
 $('#btnCodSenha').addEventListener('click',async()=>{
   const box=$('#resCodSenha'), ap=$('#apelidoSenha').value.trim(), b=$('#btnCodSenha');
   box.innerHTML='';
@@ -539,38 +534,58 @@ async function carregarCatBalcao(){
   box.appendChild(el('p','vazio','Carregando…'));
   try{
     catLista=await rpc('catalogo_admin',{p_senha:$('#senha').value})||[]; box.innerHTML='';
-    const resumo=el('p','pequeno'); box.appendChild(resumo);
-    // novo produto da temporada
-    const novo=el('div','cat-novo'); novo.appendChild(el('b','','➕ Produto novo'));
-    const nN=el('input'); nN.placeholder='Nome, ex.: Suco Del Valle Manga 1 L'; const nP=el('input'); nP.placeholder='Preço'; nP.inputMode='decimal'; const nS=selSetor('agua');
-    const nB=botao('Adicionar','prim',async()=>{ const preco=lerPreco(nP.value); if(!nN.value.trim()||!(preco>0)){ alert('Digite o nome e o preço.'); return; }
-      nB.disabled=true; try{ await rpc('catalogo_sincronizar',{p_senha:$('#senha').value,p_itens:[{nome:nN.value.trim(),preco,categoria:SETORES_CAT[nS.value].replace(/^\S+\s/,''),setor:nS.value}]}); await carregarCatBalcao(); $('#catBalcao').prepend(el('p','pequeno','✔ '+nN.value.trim()+' entrou no jogo.')); }catch(e){ alert(erroCat(e)); } finally{ nB.disabled=false; } });
-    const lin=el('div','cat-novo-linha'); lin.append(nN,nP,nS,nB); novo.appendChild(lin); box.appendChild(novo);
-    // filtros
-    const filtros=el('div','cat-filtros-b'); const busca=el('input'); busca.type='search'; busca.placeholder='Buscar produto';
+    const noJogoDe=p=>p.ativo&&!p.alcoolico, setorDe=p=>p.setor||'mercearia';
+    const kpis=el('div','kpis'); box.appendChild(kpis);
+    const renderKpis=()=>{ const agora=catLista.filter(noJogoDe); const pm=agora.length?agora.reduce((a,p)=>a+Number(p.preco),0)/agora.length:0; kpis.replaceChildren();
+      [['No jogo agora',agora.length,'produtos à venda'],['Fora do jogo',catLista.length-agora.length,'cadastrados, sem aparecer'],['Preço médio','R$ '+brl(pm),'dos produtos no jogo'],['Alcoólicos',catLista.filter(p=>p.alcoolico).length,'bloqueados: nunca no jogo']]
+        .forEach(([a,b,c])=>{ const k=el('div','kpi'); k.append(el('span','',a),el('b','',String(b)),el('small','',c)); kpis.appendChild(k); }); };
+    renderKpis();
+    // filtros (ficam antes dos setores, porque os setores os usam)
     const fS=el('select'); [['','Todos os setores']].concat(Object.entries(SETORES_CAT)).forEach(([k,v])=>{ const o=el('option','',v); o.value=k; fS.appendChild(o); });
-    const fA=el('select'); [['','No jogo e fora'],['sim','Só os que estão no jogo'],['nao','Só os que estão fora']].forEach(([k,v])=>{ const o=el('option','',v); o.value=k; fA.appendChild(o); });
-    filtros.append(busca,fS,fA); box.appendChild(filtros);
-    const tab=el('div','cat-tab'); box.appendChild(tab);
-    const atualizarResumo=()=>{ resumo.textContent=`${catLista.length} produtos cadastrados · ${catLista.filter(p=>p.ativo&&!p.alcoolico).length} aparecem no jogo agora.`; };
-    const desenhar=()=>{ const q=semAc(busca.value); tab.innerHTML=''; atualizarResumo();
-      catLista.filter(p=>(!q||semAc(p.nome).includes(q))&&(!fS.value||(p.setor||'mercearia')===fS.value)&&(!fA.value||(fA.value==='sim')===(p.ativo&&!p.alcoolico))).forEach(p=>{
-        const row=el('div','cat-row'+(p.ativo&&!p.alcoolico?'':' inativo'));
-        const nome=el('input','cat-nome'); nome.value=p.nome;
-        const info=el('div','pequeno',(p.categoria||'')+(p.codigo?' · cód. '+p.codigo:'')+(p.alcoolico?' · 🍺 alcoólico: nunca aparece no jogo':''));
-        const preco=el('input','cat-preco'); preco.inputMode='decimal'; preco.value=brl(p.preco);
-        const setor=selSetor(p.setor||'mercearia');
-        const ck=el('input'); ck.type='checkbox'; ck.checked=p.ativo&&!p.alcoolico; ck.disabled=!!p.alcoolico;
+    const fA=el('select'); [['','No jogo e fora'],['sim','Só no jogo'],['nao','Só fora do jogo']].forEach(([k,v])=>{ const o=el('option','',v); o.value=k; fA.appendChild(o); });
+    const busca=el('input'); busca.type='search'; busca.placeholder='Buscar produto pelo nome';
+    // setores: cada cartão mostra quantos estão no jogo e filtra a lista ao tocar
+    const setores=el('div','setores'); const chaves=Object.keys(SETORES_CAT);
+    chaves.forEach(k=>{ const c=el('button','setor'); c.type='button'; c.dataset.k=k; c.addEventListener('click',()=>{ fS.value=fS.value===k?'':k; desenhar(); }); setores.appendChild(c); });
+    const marcar=()=>{ const agora=catLista.filter(noJogoDe); [...setores.children].forEach(c=>{ const k=c.dataset.k;
+      const tot=catLista.filter(p=>setorDe(p)===k).length, on=agora.filter(p=>setorDe(p)===k).length, pct=tot?Math.round(on*100/tot):0;
+      c.replaceChildren(el('span','',SETORES_CAT[k]),el('small','',`${on} no jogo · ${tot} cadastrados`));
+      const barra=el('div','barra'); const i=el('i'); i.style.width=pct+'%'; barra.appendChild(i); c.appendChild(barra);
+      c.classList.toggle('sel',fS.value===k); }); };
+    marcar();
+    box.appendChild(setores);
+    const filtros=el('div','filtros-p'); filtros.append(busca,fS,fA); box.appendChild(filtros);
+    const resumo=el('p','pequeno'); box.appendChild(resumo);
+    const grade=el('div','pgrid'); box.appendChild(grade);
+    const atualizarResumo=()=>{ const agora=catLista.filter(noJogoDe); resumo.textContent=`${catLista.length} produtos cadastrados · ${agora.length} aparecem no jogo agora.`; };
+    const desenhar=()=>{ const q=semAc(busca.value); grade.innerHTML=''; marcar(); renderKpis();
+      const lista=catLista.filter(p=>(!q||semAc(p.nome).includes(q))&&(!fS.value||setorDe(p)===fS.value)&&(!fA.value||(fA.value==='sim')===noJogoDe(p)));
+      lista.sort((a,b)=>Number(noJogoDe(b))-Number(noJogoDe(a))||a.nome.localeCompare(b.nome));
+      atualizarResumo();
+      lista.forEach(p=>{
+        const card=el('div','pcard'+(noJogoDe(p)?'':' inativo'));
+        const nome=el('input','pn'); nome.value=p.nome;
+        const tag=el('span','tag '+(p.alcoolico?'alc':noJogoDe(p)?'on':'off'),p.alcoolico?'🍺 alcoólico':noJogoDe(p)?'● no jogo':'○ fora');
+        const meta=el('div','pmeta',(p.categoria||'')+(p.codigo?' · cód. '+p.codigo:''));
+        const preco=el('input','preco'); preco.inputMode='decimal'; preco.value=brl(p.preco);
+        const setor=selSetor(setorDe(p));
+        const ck=el('input'); ck.type='checkbox'; ck.checked=noJogoDe(p); ck.disabled=!!p.alcoolico;
         const lb=el('label','cat-ativo'); lb.append(ck,' no jogo');
         const salvarB=botao('Salvar','',()=>salvar());
         async function salvar(){ const v=lerPreco(preco.value); if(!(v>0)){ alert('Digite um preço maior que zero.'); return; }
           salvarB.disabled=true; try{ await rpc('catalogo_editar',{p_senha:$('#senha').value,p_id:p.id,p_preco:v,p_ativo:ck.checked,p_setor:setor.value,p_nome:nome.value.trim()||p.nome});
-            Object.assign(p,{preco:v,ativo:ck.checked,setor:setor.value,nome:nome.value.trim()||p.nome}); row.className='cat-row'+(p.ativo&&!p.alcoolico?'':' inativo'); atualizarResumo(); salvarB.textContent='✔ Salvo'; }
-          catch(e){ salvarB.textContent='Erro'; alert(erroCat(e)); } finally{ salvarB.disabled=false; setTimeout(()=>salvarB.textContent='Salvar',1500); } }
-        ck.addEventListener('change',salvar); // tirar ou pôr na temporada já salva
-        const l1=el('div','cat-l1'); l1.append(nome); const l2=el('div','cat-l2'); l2.append('R$ ',preco,setor,lb,salvarB);
-        row.append(l1,info,l2); tab.appendChild(row); });
-      if(!tab.children.length) tab.appendChild(el('p','vazio','Nenhum produto com esse filtro.')); };
+            Object.assign(p,{preco:v,ativo:ck.checked,setor:setor.value,nome:nome.value.trim()||p.nome}); salvarB.textContent='✔ Salvo'; setTimeout(()=>desenhar(),600); }
+          catch(e){ salvarB.textContent='Erro'; alert(erroCat(e)); } finally{ salvarB.disabled=false; setTimeout(()=>{ if(salvarB.isConnected) salvarB.textContent='Salvar'; },1500); } }
+        ck.addEventListener('change',salvar);
+        const prow=el('div','prow'); prow.append(el('span','',' R$'),preco,setor,lb,salvarB);
+        card.append(tag,nome,meta,prow); grade.appendChild(card); });
+      if(!lista.length) grade.appendChild(el('p','vazio','Nenhum produto com esse filtro.')); };
+    // adicionar produto da temporada: recolhido, para não poluir o painel
+    const det=el('details','add-det'); det.appendChild(el('summary','','➕ Adicionar produto da temporada'));
+    const nN=el('input'); nN.placeholder='Nome, ex.: Suco Del Valle Manga 1 L'; const nP=el('input','pr'); nP.placeholder='Preço'; nP.inputMode='decimal'; const nS=selSetor('agua');
+    const nB=botao('Adicionar','prim',async()=>{ const preco=lerPreco(nP.value); if(!nN.value.trim()||!(preco>0)){ alert('Digite o nome e o preço.'); return; }
+      nB.disabled=true; try{ await rpc('catalogo_sincronizar',{p_senha:$('#senha').value,p_itens:[{nome:nN.value.trim(),preco,categoria:SETORES_CAT[nS.value].replace(/^\S+\s/,''),setor:nS.value}]}); await carregarCatBalcao(); $('#catBalcao').prepend(el('p','pequeno','✔ '+nN.value.trim()+' entrou no jogo.')); }catch(e){ alert(erroCat(e)); nB.disabled=false; } });
+    const nl=el('div','novo-l'); nl.append(nN,nP,nS,nB); det.appendChild(nl); box.appendChild(det);
     [busca,fS,fA].forEach(x=>x.addEventListener(x===busca?'input':'change',desenhar)); desenhar();
   }catch(e){ box.innerHTML=''; box.appendChild(el('p','vazio',erroCat(e))); }
 }
@@ -602,7 +617,6 @@ $('#btnCatImportar').addEventListener('click',async()=>{
 });
 $('#btnCatCarregar').addEventListener('click',carregarCatBalcao);
 $('#btnProgresso').addEventListener('click',carregarProgresso);
-$('#btnFaturamentos').addEventListener('click',carregarFaturamentos);
 if($('#senha').value) setTimeout(carregarProgresso,650);
 $('#btnSeguranca').addEventListener('click',carregarSeguranca);
 if($('#senha').value) setTimeout(carregarSeguranca,600);
