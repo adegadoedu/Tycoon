@@ -2352,15 +2352,65 @@ function proximoAlvo(c){
   } else { c.estado='fila'; fila.push(c); reordenarFila(); }
 }
 function reordenarFila(){ fila.forEach((c,i)=>{ if(c.posFila!==i){ c.posFila=i; irPara(c,pontoFila(i)); } }); }
-function mover(c,dt){
-  if(!c.caminho.length) return true;
-  const alvo=c.caminho[0], d=new THREE.Vector3(alvo.x-c.g.position.x,0,alvo.z-c.g.position.z);
-  const dist=d.length(), passo=c.vel*dt, u=c.g.userData;
-  if(dist<=passo){ c.g.position.x=alvo.x; c.g.position.z=alvo.z; c.caminho.shift(); }
-  else { d.normalize(); c.g.position.addScaledVector(d,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(d.x,d.z),0.3); }
+// ===== Ninguém atravessa ninguém =====
+// Cada pessoa tem um espaço em volta do corpo. Se o próximo passo invade o espaço de outra pessoa, ela para e espera.
+// Se esperar mais de 1 segundo, dá a volta pelo lado (de um lado ou do outro, sorteado), como faria uma pessoa de verdade.
+const RAIO_PESSOA=0.5, FOLGA_DESTINO=0.6;
+let pessoasCache=[], pessoasFrame=-1, frameCont=0;
+function listaPessoas(){
+  if(pessoasFrame!==frameCont){ pessoasFrame=frameCont; pessoasCache=[]; scene.traverseVisible(o=>{ if(o.userData&&o.userData.pE) pessoasCache.push(o); }); }
+  return pessoasCache;
+}
+// quem está no caminho do passo (exceto quem já está no destino dela, como fila ou caixa)? devolve a pessoa ou null
+function pessoaNoCaminho(c,dir,p,fim){
+  const x=c.g.position.x+dir.x*p, z=c.g.position.z+dir.z*p;
+  for(const o of listaPessoas()){
+    if(o===c.g) continue;
+    const dx=o.position.x-x, dz=o.position.z-z;
+    if(dx*dx+dz*dz>=RAIO_PESSOA*RAIO_PESSOA) continue;
+    const ex=o.position.x-fim.x, ez=o.position.z-fim.z;
+    if(ex*ex+ez*ez<FOLGA_DESTINO*FOLGA_DESTINO) continue;   // é o destino dela ou está parada no lugar aonde quer ir
+    return o;
+  }
+  return null;
+}
+function animarPasso(c,dt,andando){
+  const u=c.g.userData;
+  if(!andando){ u.pE.rotation.x=u.pD.rotation.x=0; u.corpo.position.y=0; return; }
   c.passo+=dt*11; const s=Math.sin(c.passo);
   u.pE.rotation.x=s*0.6; u.pD.rotation.x=-s*0.6; u.corpo.position.y=Math.abs(s)*0.05;
-  if(!c.caminho.length){ u.pE.rotation.x=u.pD.rotation.x=0; u.corpo.position.y=0; return true; }
+}
+function mover(c,dt){
+  if(!c.caminho.length) return true;
+  const alvo=c.caminho[0], fim=c.caminho[c.caminho.length-1];
+  const d=new THREE.Vector3(alvo.x-c.g.position.x,0,alvo.z-c.g.position.z);
+  const dist=d.length(), passo=c.vel*dt;
+  if(dist>1e-6) d.divideScalar(dist);
+  // desvio em andamento: segue pelo lado por um tempo, sem ficar trocando de direção
+  if(c.desvioT>0){
+    c.desvioT-=dt;
+    if(!pessoaNoCaminho(c,c.sd,passo,fim)){
+      c.g.position.addScaledVector(c.sd,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(c.sd.x,c.sd.z),0.3);
+      animarPasso(c,dt,true); return false;
+    }
+    c.desvioT=0;
+  }
+  const bloqueio=pessoaNoCaminho(c,d,Math.min(passo,dist||passo),fim);
+  if(bloqueio){
+    c.bloqT=(c.bloqT||0)+dt;
+    if(c.bloqT>1.0){   // esperou demais: desvia para o lado oposto de quem está atrapalhando, e segue por um instante
+      const lat=new THREE.Vector3(-d.z,0,d.x);
+      const offX=bloqueio.position.x-c.g.position.x, offZ=bloqueio.position.z-c.g.position.z;
+      const sd=lat.multiplyScalar((offX*lat.x+offZ*lat.z)>0?-1:1);
+      if(!pessoaNoCaminho(c,sd,passo,fim)){ c.sd=sd; c.desvioT=0.8; c.bloqT=0; animarPasso(c,dt,true); c.g.position.addScaledVector(sd,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(sd.x,sd.z),0.3); return false; }
+    }
+    animarPasso(c,dt,false); return false;   // parado, esperando a passagem
+  }
+  c.bloqT=0;
+  if(dist<=passo){ c.g.position.x=alvo.x; c.g.position.z=alvo.z; c.caminho.shift(); }
+  else { c.g.position.addScaledVector(d,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(d.x,d.z),0.3); }
+  if(!c.caminho.length){ animarPasso(c,dt,false); return true; }
+  animarPasso(c,dt,true);
   return false;
 }
 function lerpAng(a,b,t){let d=((b-a+Math.PI)%(Math.PI*2))-Math.PI; if(d<-Math.PI)d+=Math.PI*2; return a+d*t;}
@@ -5435,9 +5485,9 @@ function mostrarDadosConta(r){
   const faltando=[]; if(!d.tem_nome) faltando.push('nome completo'); if(!d.tem_nascimento) faltando.push('data de nascimento'); if(!d.celular) faltando.push('celular');
   $('#contaDadosStatus').textContent=falta?'Falta preencher: '+faltando.join(', ')+'.':'✅ Cadastro completo. Os dados salvos não mudam por aqui.';
   $('#btnContaDados').hidden=!falta;
-  const trava=(id,ok,nomeCampo)=>{ const i=$(id); i.disabled=!!ok; i.value=''; i.placeholder=ok?'Já salvo':i.dataset.p||i.placeholder; if(!i.dataset.p) i.dataset.p=i.placeholder; };
-  trava('#contaNomeCompleto',d.tem_nome); trava('#contaNasc',d.tem_nascimento); trava('#contaCelDados',!!d.celular);
-  if(d.celular) $('#contaCelDados').placeholder='Já salvo: '+d.celular;
+  // campo salvo: mostra o valor e fica travado; campo vazio: fica editável
+  const trava=(id,ok,valor)=>{ const i=$(id); if(!i.dataset.p) i.dataset.p=i.placeholder; i.disabled=!!ok; i.value=ok?(valor||''):''; i.placeholder=ok?'':i.dataset.p; };
+  trava('#contaNomeCompleto',d.tem_nome,d.nome_completo); trava('#contaNasc',d.tem_nascimento,d.data_nascimento); trava('#contaCelDados',!!d.celular,d.celular);
 }
 $('#btnContaDados').addEventListener('click',async()=>{
   const err=$('#contaErro'), ok=$('#contaOk'), btn=$('#btnContaDados'); err.textContent=''; ok.textContent='';
@@ -8390,7 +8440,7 @@ function atualizarEdu(dt){
   else { u.bE.rotation.z+=(-0.14-u.bE.rotation.z)*Math.min(1,dt*8); u.bE.rotation.x*=Math.max(0,1-dt*8); }
 }
 function laco(){
-  requestAnimationFrame(laco);
+  requestAnimationFrame(laco); frameCont++;
   const dt=Math.min(relogio.getDelta(),0.05);
   if(ENT.ativo){ if(!adegaPausada()) atualizarEntrega(dt); renderer.render(cenaEnt,camEnt); return; }
   if(tempoPronto){ atualizarCeu(dt); tRel+=dt; if(tRel>0.5){ tRel=0; atualizarRelogio(); if(ruaPronta) atualizarVizinhos(); } if(ruaPronta) atualizarTransito(dt); atualizarArvore(dt); if(typeof balancarArvores==='function') balancarArvores(dt); if(grafPronto){ atualizarRealismo(dt); atualizarGuardaChuvas(dt); } }
