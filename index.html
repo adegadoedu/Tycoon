@@ -2355,137 +2355,16 @@ function proximoAlvo(c){
   } else { c.estado='fila'; fila.push(c); reordenarFila(); }
 }
 function reordenarFila(){ fila.forEach((c,i)=>{ if(c.posFila!==i){ c.posFila=i; irPara(c,pontoFila(i)); } }); }
-// ===== Ninguém atravessa ninguém =====
-// Cada pessoa tem um espaço em volta do corpo. Se o próximo passo invade o espaço de outra pessoa, ela para e espera.
-// Se esperar mais de 1 segundo, dá a volta pelo lado (de um lado ou do outro, sorteado), como faria uma pessoa de verdade.
-const RAIO_PESSOA=0.5, FOLGA_DESTINO=0.6;
-let pessoasCache=[], pessoasFrame=-1, frameCont=0;
-function listaPessoas(){
-  if(pessoasFrame!==frameCont){ pessoasFrame=frameCont; pessoasCache=[]; scene.traverseVisible(o=>{ if(o.userData&&o.userData.pE) pessoasCache.push(o); }); }
-  return pessoasCache;
-}
-// Objetos fixos do cenário (prédios, muros, árvores, mesas, balcão, postes…). Ficam de fora: pessoas e veículos em movimento.
-// Só conta o que está baixo o suficiente para bater em quem anda (até 1,3 m) e tem altura de objeto (não é chão nem calçada).
-let OBST=[], obstFrame=-1e9;
-function obstaculos(){
-  if(OBST.length&&frameCont-obstFrame<300) return OBST;   // recalcula a cada ~5 segundos
-  obstFrame=frameCont;
-  const dinamicos=new Set();
-  const add=x=>{ const g=x&&(x.g||x); if(g&&g.isObject3D) dinamicos.add(g); };
-  clientes.forEach(add); PEDESTRES.forEach(add); TRANSITO.forEach(add); MB.fila.forEach(add); PRED.gente.forEach(add); BAIRRO.atores.forEach(add); POSTO.frentistas.forEach(add); add(EDU);
-  [typeof carroEdu!=='undefined'&&carroEdu, typeof caminhao!=='undefined'&&caminhao, typeof vanPdr!=='undefined'&&vanPdr].forEach(add);
-  const res=[];
-  scene.traverseVisible(o=>{
-    if(!o.isMesh) return;
-    for(let p=o;p;p=p.parent){ if(dinamicos.has(p)||(p.userData&&p.userData.pE)) return; }
-    const b=new THREE.Box3().setFromObject(o);
-    if(b.min.y>=1.3||b.max.y-b.min.y<=0.3) return;
-    res.push(b);
-  });
-  OBST=res;
-  // grade de 2 m: cada caixa (já com a folga de 0,3 m) fica guardada nas células que ela ocupa
-  GRADE_OBST=new Map();
-  res.forEach(b=>{ const i0=Math.floor((b.min.x-0.3)/2), i1=Math.floor((b.max.x+0.3)/2), j0=Math.floor((b.min.z-0.3)/2), j1=Math.floor((b.max.z+0.3)/2);
-    for(let i=i0;i<=i1;i++) for(let j=j0;j<=j1;j++){ const k=i+','+j; if(!GRADE_OBST.has(k)) GRADE_OBST.set(k,[]); GRADE_OBST.get(k).push(b); } });
-  return OBST;
-}
-let GRADE_OBST=new Map();
-// caixas de objetos fixos perto de um ponto (já com folga) — bem menos que a lista toda
-function obstPerto(x,z){ obstaculos(); return GRADE_OBST.get(Math.floor(x/2)+','+Math.floor(z/2))||[]; }
-// empurra a pessoa para fora de um objeto fixo, pela face mais próxima (ela escorrega ao longo da parede, nunca passa por dentro)
-// quem já está dentro do objeto (atrás do balcão, sentado) pode sair sem ser empurrada; o destino dentro do objeto também é liberado
-function empurrarDosObstaculos(c,fim){
-  const R=0.3, p=c.g.position;
-  for(const b of obstPerto(p.x,p.z)){
-    if(p.x>b.min.x&&p.x<b.max.x&&p.z>b.min.z&&p.z<b.max.z) continue;          // já está dentro: deixa sair
-    if(p.x<=b.min.x-R||p.x>=b.max.x+R||p.z<=b.min.z-R||p.z>=b.max.z+R) continue; // longe
-    if(fim.x>b.min.x-R&&fim.x<b.max.x+R&&fim.z>b.min.z-R&&fim.z<b.max.z+R) continue; // o destino é aqui dentro (fila, caixa, mesa)
-    const dl=p.x-(b.min.x-R), dr=(b.max.x+R)-p.x, dd=p.z-(b.min.z-R), du=(b.max.z+R)-p.z;
-    const m=Math.min(dl,dr,dd,du);
-    if(m===dl) p.x=b.min.x-R; else if(m===dr) p.x=b.max.x+R; else if(m===dd) p.z=b.min.z-R; else p.z=b.max.z+R;
-  }
-}
-// quem está no caminho do passo (exceto quem já está no destino dela, como fila ou caixa)? devolve a pessoa ou null
-function pessoaNoCaminho(c,dir,p,fim){
-  const x=c.g.position.x+dir.x*p, z=c.g.position.z+dir.z*p;
-  for(const o of listaPessoas()){
-    if(o===c.g) continue;
-    const dx=o.position.x-x, dz=o.position.z-z;
-    if(dx*dx+dz*dz>=RAIO_PESSOA*RAIO_PESSOA) continue;
-    const ex=o.position.x-fim.x, ez=o.position.z-fim.z;
-    if(ex*ex+ez*ez<FOLGA_DESTINO*FOLGA_DESTINO) continue;   // é o destino dela ou está parada no lugar aonde quer ir
-    return o;
-  }
-  return null;
-}
-// o próximo passo entra num objeto fixo? devolve um marcador com a posição do objeto, ou null
-function obstaculoNoCaminho(c,dir,p,fim){
-  const R=0.3, x=c.g.position.x+dir.x*p, z=c.g.position.z+dir.z*p;
-  for(const b of obstPerto(x,z)){
-    if(!(x>b.min.x-R&&x<b.max.x+R&&z>b.min.z-R&&z<b.max.z+R)) continue;
-    if(fim.x>b.min.x-R&&fim.x<b.max.x+R&&fim.z>b.min.z-R&&fim.z<b.max.z+R) continue;   // destino aqui dentro (balcão, mesa)
-    return {position:{x:(b.min.x+b.max.x)/2,z:(b.min.z+b.max.z)/2}};
-  }
-  return null;
-}
-function animarPasso(c,dt,andando){
-  const u=c.g.userData;
-  if(!andando){ u.pE.rotation.x=u.pD.rotation.x=0; u.corpo.position.y=0; return; }
-  c.passo+=dt*11; const s=Math.sin(c.passo);
-  u.pE.rotation.x=s*0.6; u.pD.rotation.x=-s*0.6; u.corpo.position.y=Math.abs(s)*0.05;
-}
-// o trecho à frente (até 2 m) bate num objeto fixo? devolve a caixa, ou null. Quem vai ao destino dentro do objeto passa.
-function trechoBateObjeto(c,dir,alcance,fim){
-  const R=0.3, x0=c.g.position.x, z0=c.g.position.z;
-  for(let k=1;k<=8;k++){ const t=alcance*k/8, x=x0+dir.x*t, z=z0+dir.z*t;
-    for(const b of obstPerto(x,z)){
-      if(!(x>b.min.x-R&&x<b.max.x+R&&z>b.min.z-R&&z<b.max.z+R)) continue;
-      if(fim.x>b.min.x-R&&fim.x<b.max.x+R&&fim.z>b.min.z-R&&fim.z<b.max.z+R) continue;
-      return {position:{x:(b.min.x+b.max.x)/2,z:(b.min.z+b.max.z)/2}, objeto:true}; } }
-  return null;
-}
 function mover(c,dt){
   if(!c.caminho.length) return true;
-  const alvo=c.caminho[0], fim=c.caminho[c.caminho.length-1];
-  const d=new THREE.Vector3(alvo.x-c.g.position.x,0,alvo.z-c.g.position.z);
-  const dist=d.length(), passo=c.vel*dt, passoR=Math.min(passo,dist||passo);
-  if(dist>1e-6) d.divideScalar(dist);
-  // contornando um objeto: mantém o mesmo lado por um tempo, sem voltar e ir de novo (era isso que fazia tremer)
-  if(c.desvioT>0){
-    c.desvioT-=dt;
-    if(!pessoaNoCaminho(c,c.sd,passo,fim)&&!obstaculoNoCaminho(c,c.sd,passo,fim)){
-      c.g.position.addScaledVector(c.sd,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(c.sd.x,c.sd.z),0.3);
-      empurrarDosObstaculos(c,fim); animarPasso(c,dt,true); return false; }
-    c.desvioT=0;
-  }
-  const objeto=trechoBateObjeto(c,d,Math.min(2.0,dist),fim);   // objeto fixo logo à frente: contorna já
-  const pessoa=objeto?null:pessoaNoCaminho(c,d,passoR,fim);     // gente na frente: espera um pouco e depois contorna
-  if(!objeto&&!pessoa){   // caminho livre: segue a rota
-    c.bloqT=0;
-    if(dist<=passo){ c.g.position.x=alvo.x; c.g.position.z=alvo.z; c.caminho.shift(); }
-    else { c.g.position.addScaledVector(d,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(d.x,d.z),0.3); }
-    empurrarDosObstaculos(c,fim);
-    if(!c.caminho.length){ animarPasso(c,dt,false); return true; }
-    animarPasso(c,dt,true); return false;
-  }
-  const bloqueio=objeto||pessoa;
-  c.bloqT=(c.bloqT||0)+dt;
-  if(objeto||c.bloqT>1.0){   // objeto: contorna na hora; gente: contorna depois de esperar um pouco
-    if(!c.ladoPref) c.ladoPref=Math.random()<0.5?1:-1;   // o lado fica fixo para a pessoa, então ela não troca de direção
-    const lat=new THREE.Vector3(-d.z,0,d.x).normalize();
-    const afasta=new THREE.Vector3(c.g.position.x-bloqueio.position.x,0,c.g.position.z-bloqueio.position.z);
-    const cand=[lat.clone().multiplyScalar(c.ladoPref), lat.clone().multiplyScalar(-c.ladoPref)];
-    if(afasta.lengthSq()>1e-6) cand.push(afasta.normalize());
-    const sd=cand.find(v=>!pessoaNoCaminho(c,v,passo,fim)&&!obstaculoNoCaminho(c,v,passo,fim));
-    if(sd){
-      c.sd=sd; c.desvioT=1.2; c.bloqT=0; c.travado=0;
-      c.g.position.addScaledVector(sd,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(sd.x,sd.z),0.3);
-      empurrarDosObstaculos(c,fim); animarPasso(c,dt,true); return false; }
-  }
-  // não há como contornar (espaço apertado): depois de 5 s parada, a pessoa pula para o próximo ponto da rota
-  // para o jogo não travar. É o único caso em que ela muda de lugar sem andar.
-  if(objeto){ c.travado=(c.travado||0)+dt; if(c.travado>5&&c.caminho.length>1){ c.travado=0; c.g.position.x=alvo.x; c.g.position.z=alvo.z; c.caminho.shift(); } }
-  animarPasso(c,dt,false); return false;   // parada, esperando a passagem
+  const alvo=c.caminho[0], d=new THREE.Vector3(alvo.x-c.g.position.x,0,alvo.z-c.g.position.z);
+  const dist=d.length(), passo=c.vel*dt, u=c.g.userData;
+  if(dist<=passo){ c.g.position.x=alvo.x; c.g.position.z=alvo.z; c.caminho.shift(); }
+  else { d.normalize(); c.g.position.addScaledVector(d,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(d.x,d.z),0.3); }
+  c.passo+=dt*11; const s=Math.sin(c.passo);
+  u.pE.rotation.x=s*0.6; u.pD.rotation.x=-s*0.6; u.corpo.position.y=Math.abs(s)*0.05;
+  if(!c.caminho.length){ u.pE.rotation.x=u.pD.rotation.x=0; u.corpo.position.y=0; return true; }
+  return false;
 }
 function lerpAng(a,b,t){let d=((b-a+Math.PI)%(Math.PI*2))-Math.PI; if(d<-Math.PI)d+=Math.PI*2; return a+d*t;}
 function olhar(c,dir){c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(dir.x,dir.z),0.25);}
@@ -8540,7 +8419,7 @@ function atualizarEdu(dt){
   else { u.bE.rotation.z+=(-0.14-u.bE.rotation.z)*Math.min(1,dt*8); u.bE.rotation.x*=Math.max(0,1-dt*8); }
 }
 function laco(){
-  requestAnimationFrame(laco); frameCont++;
+  requestAnimationFrame(laco);
   const dt=Math.min(relogio.getDelta(),0.05);
   if(ENT.ativo){ if(!adegaPausada()) atualizarEntrega(dt); renderer.render(cenaEnt,camEnt); return; }
   if(tempoPronto){ atualizarCeu(dt); tRel+=dt; if(tRel>0.5){ tRel=0; atualizarRelogio(); if(ruaPronta) atualizarVizinhos(); } if(ruaPronta) atualizarTransito(dt); atualizarArvore(dt); if(typeof balancarArvores==='function') balancarArvores(dt); if(grafPronto){ atualizarRealismo(dt); atualizarGuardaChuvas(dt); } }
@@ -9636,19 +9515,8 @@ function faixaNoCaminho(v,p){
     if(L<1e-4){ i++; continue; } const passo=Math.min(0.4,L); x+=dx/L*passo; z+=dz/L*passo; s+=passo; if(passo>=L) i++;
     for(const q of ativos){ if(Math.hypot(q[0]-x,q[1]-z)<0.9) return s; } }
   return 99; }
-// veículo parado: não entra em prédio, árvore, poste etc. (a margem é metade da largura do veículo)
-function veiculoBateNoObjeto(x,z,fim){ const R=1.1;
-  for(const b of obstaculos()){   // veículo é maior: usa a lista toda, mas só quando está andando
-    if(x>b.min.x-R&&x<b.max.x+R&&z>b.min.z-R&&z<b.max.z+R && !(fim.x>b.min.x-R&&fim.x<b.max.x+R&&fim.z>b.min.z-R&&fim.z<b.max.z+R)) return true; }
-  return false; }
 function andarRota(obj,r,vmax,dt){ // move um objeto pela lista de pontos; devolve true quando chega no fim
   let resta=vmax*dt;
-  if(r.i<r.pts.length&&obj.userData&&obj.userData.veiculo!==false){
-    const alvo=r.pts[r.i], fim=r.pts[r.pts.length-1], dx=alvo.x-obj.position.x, dz=alvo.z-obj.position.z, dd=Math.hypot(dx,dz)||1, s=Math.min(resta,dd);
-    if(veiculoBateNoObjeto(obj.position.x+dx/dd*s,obj.position.z+dz/dd*s,fim)){
-      r.bloq=(r.bloq||0)+dt; if(r.bloq>4) r.i=r.pts.length;   // esperou 4 s e não liberou: a rota termina aqui
-      return r.i>=r.pts.length; }
-    r.bloq=0; }
   while(resta>0&&r.i<r.pts.length){ const alvo=r.pts[r.i]; _d.subVectors(alvo,obj.position); _d.y=0; const dd=_d.length();
     if(dd>1e-4) obj.rotation.y=-Math.atan2(_d.z,_d.x);
     if(dd<=resta){ obj.position.x=alvo.x; obj.position.z=alvo.z; resta-=dd; r.i++; } else { obj.position.addScaledVector(_d,resta/dd); resta=0; } }
