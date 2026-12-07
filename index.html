@@ -858,9 +858,10 @@ body:not(.jogando) .alerta{display:none}
 
 <section class="tela" id="telaConta" hidden>
   <div class="caixa">
-    <h2 class="titulo centro" style="font-size:1.8rem">🔐 Celular e senha</h2>
+    <h2 class="titulo centro" style="font-size:1.8rem">📋 Meu cadastro</h2>
     <div id="contaDadosSec" class="conta-bloco" hidden>
       <div class="missao-txt">Dados do cadastro</div>
+      <p id="contaDadosStatus" class="dica-campo" style="margin:0 2px 8px;font-weight:bold"></p>
       <p class="dica-campo" style="margin:0 2px 6px">Preencha o que estiver faltando. Depois de salvo, o dado não muda por aqui.</p>
       <label class="campo"><span>Nome completo</span><input id="contaNomeCompleto" maxlength="80" autocomplete="name" placeholder="Nome e sobrenome, como no seu documento"></label>
       <label class="campo"><span>Data de nascimento</span><input id="contaNasc" type="date" min="1906-01-01" autocomplete="bday"></label>
@@ -914,7 +915,7 @@ body:not(.jogando) .alerta{display:none}
       <button class="btn peq" id="btnPersSalvar" type="button">Salvar</button>
     </div>
     <button class="btn amarelo peq" id="btnCartao" type="button">📤 Compartilhar meu cartão</button>
-    <button class="btn azul peq" id="btnConta" type="button" style="margin-top:8px">🔐 Celular e senha</button>
+    <button class="btn azul peq" id="btnConta" type="button" style="margin-top:8px">📋 Meu cadastro</button>
     <button class="btn peq" id="btnGrafico" type="button" style="margin-top:8px">🎨 Gráfico: alto</button>
     <button class="btn peq" id="btnCopiaVideo" type="button" style="margin-top:8px;display:none">📤 Cópia do progresso para vídeo</button>
     <button type="button" class="link-btn" id="btnPersFechar">Fechar</button>
@@ -5429,7 +5430,11 @@ setTimeout(async()=>{
 function mostrarDadosConta(r){
   const d=Array.isArray(r)?r[0]:r; if(!d){ $('#contaDadosSec').hidden=true; return; }
   const falta=!d.tem_nome||!d.tem_nascimento||!d.celular;
-  $('#contaDadosSec').hidden=!falta;
+  // a seção aparece sempre: mostra o que está salvo e o que ainda falta
+  $('#contaDadosSec').hidden=false;
+  const faltando=[]; if(!d.tem_nome) faltando.push('nome completo'); if(!d.tem_nascimento) faltando.push('data de nascimento'); if(!d.celular) faltando.push('celular');
+  $('#contaDadosStatus').textContent=falta?'Falta preencher: '+faltando.join(', ')+'.':'✅ Cadastro completo. Os dados salvos não mudam por aqui.';
+  $('#btnContaDados').hidden=!falta;
   const trava=(id,ok,nomeCampo)=>{ const i=$(id); i.disabled=!!ok; i.value=''; i.placeholder=ok?'Já salvo':i.dataset.p||i.placeholder; if(!i.dataset.p) i.dataset.p=i.placeholder; };
   trava('#contaNomeCompleto',d.tem_nome); trava('#contaNasc',d.tem_nascimento); trava('#contaCelDados',!!d.celular);
   if(d.celular) $('#contaCelDados').placeholder='Já salvo: '+d.celular;
