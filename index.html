@@ -1741,10 +1741,23 @@ function parede(comp,x,z,rot){
 const parFundo=parede(10.4,0,-5.05,0);
 const parEsq=parede(10.1,-5.05,0.15,Math.PI/2);
 // Janela na parede esquerda
-// Porta de aço de enrolar
+// Vitrine de serviços no lugar da porta de enrolar: 4 cards que trocam sozinhos (parceiros a confirmar)
+const VITRINE_SERV=[{nome:'Parceiro 1',serv:'Serviço a confirmar',cor:'#2F6FD8'},{nome:'Parceiro 2',serv:'Serviço a confirmar',cor:'#24804F'},{nome:'Parceiro 3',serv:'Serviço a confirmar',cor:'#C98A1B'},{nome:'Parceiro 4',serv:'Serviço a confirmar',cor:'#C2362B'}];
 (function(){
-  const tx=texCanvas(128,256,(c)=>{c.fillStyle='#8E9396';c.fillRect(0,0,128,256);for(let y=0;y<256;y+=10){c.fillStyle='#A9AEB1';c.fillRect(0,y,128,5);c.fillStyle='#6E7376';c.fillRect(0,y+8,128,2);}c.fillStyle='#4A4E50';c.fillRect(56,200,16,14);});
-  const p=malha(new THREE.PlaneGeometry(1.5,2.3),new THREE.MeshLambertMaterial({map:tx}),scene,-4.885,1.15,3.2,false); p.rotation.y=Math.PI/2;
+  const W=192,H=288;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const tex=new THREE.CanvasTexture(cv); tex.anisotropy=4;
+  let i=0;
+  function desenhar(){ const c=VITRINE_SERV[i%VITRINE_SERV.length];
+    g.fillStyle='#F3F5F6'; g.fillRect(0,0,W,H);
+    g.fillStyle=c.cor; g.fillRect(0,0,W,58);
+    g.fillStyle='#FFFFFF'; g.font='bold 22px Nunito, Arial, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('Vitrine de serviços',W/2,29);
+    g.fillStyle='#2A1A12'; g.font='bold 26px Nunito, Arial, sans-serif'; g.fillText(c.nome,W/2,140);
+    g.font='18px Nunito, Arial, sans-serif'; g.fillText(c.serv,W/2,176);
+    g.fillStyle='#56625B'; g.font='14px Nunito, Arial, sans-serif'; g.fillText((i%VITRINE_SERV.length+1)+' / '+VITRINE_SERV.length,W/2,H-24);
+    tex.needsUpdate=true; i++; }
+  desenhar(); setInterval(desenhar,4000);
+  const p=malha(new THREE.PlaneGeometry(1.5,2.3),new THREE.MeshLambertMaterial({map:tex}),scene,-4.885,1.15,3.2,false); p.rotation.y=Math.PI/2;
   bloco(0.14,0.18,1.7,toon(0x7A7F82),scene,-4.86,2.34,3.2);
   [2.38,4.02].forEach(z=>bloco(0.1,2.4,0.1,toon(0x7A7F82),scene,-4.86,1.2,z));
 })();
