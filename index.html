@@ -867,6 +867,9 @@ body:not(.jogando) .alerta{display:none}
       <label class="campo"><span>Data de nascimento</span><input id="contaNasc" type="date" min="1906-01-01" autocomplete="bday"></label>
       <label class="campo"><span>Celular com WhatsApp</span><input id="contaCelDados" type="tel" inputmode="tel" maxlength="16" autocomplete="tel" placeholder="(11) 98765-4321"></label>
       <button class="btn peq" id="btnContaDados" type="button">Salvar dados</button>
+      <button class="btn peq" id="btnTrocarNasc" type="button" hidden style="margin-top:6px">✏️ Corrigir data de nascimento (1 vez)</button>
+      <button class="btn peq" id="btnSalvarNasc" type="button" hidden style="margin-top:6px">Salvar nova data</button>
+      <p id="contaNascAviso" class="dica-campo" style="margin:6px 2px 0" hidden>A data pode ser corrigida só uma vez. Confira antes de salvar: ela define o dia do seu presente de aniversário.</p>
     </div>
     <div id="contaCelSec" class="conta-bloco">
       <div class="missao-txt">WhatsApp para recuperar a senha</div>
@@ -5548,10 +5551,36 @@ function mostrarDadosConta(r){
   const faltando=[]; if(!d.tem_nome) faltando.push('nome completo'); if(!d.tem_nascimento) faltando.push('data de nascimento'); if(!d.celular) faltando.push('celular');
   $('#contaDadosStatus').textContent=falta?'Falta preencher: '+faltando.join(', ')+'.':'✅ Cadastro completo. Os dados salvos não mudam por aqui.';
   $('#btnContaDados').hidden=!falta;
+  // correção da data: só se ainda não foi corrigida (o servidor também confere)
+  const pode=!!d.pode_corrigir_nascimento;
+  $('#btnTrocarNasc').hidden=!(pode&&d.tem_nascimento); $('#btnSalvarNasc').hidden=true; $('#contaNascAviso').hidden=true;
+  if(!$('#contaNasc').disabled) $('#contaNasc').disabled=true;
   // campo salvo: mostra o valor e fica travado; campo vazio: fica editável
   const trava=(id,ok,valor)=>{ const i=$(id); if(!i.dataset.p) i.dataset.p=i.placeholder; i.disabled=!!ok; i.value=ok?(valor||''):''; i.placeholder=ok?'':i.dataset.p; };
   trava('#contaNomeCompleto',d.tem_nome,d.nome_completo); trava('#contaNasc',d.tem_nascimento,d.data_nascimento); trava('#contaCelDados',!!d.celular,d.celular);
 }
+// corrigir a data de nascimento (uma vez só)
+$('#btnTrocarNasc').addEventListener('click',()=>{
+  $('#contaNasc').disabled=false; $('#contaNasc').value=''; $('#contaNasc').focus();
+  $('#btnTrocarNasc').hidden=true; $('#btnSalvarNasc').hidden=false; $('#contaNascAviso').hidden=false;
+  $('#contaErro').textContent=''; $('#contaOk').textContent='';
+});
+$('#btnSalvarNasc').addEventListener('click',async()=>{
+  const err=$('#contaErro'), ok=$('#contaOk'), btn=$('#btnSalvarNasc'); err.textContent=''; ok.textContent='';
+  const nasc=$('#contaNasc').value;
+  if(!nasc||!(idadeDe(nasc)>=5&&idadeDe(nasc)<=120)){ err.textContent='Digite a sua data de nascimento.'; $('#contaNasc').focus(); return; }
+  if(!confirm('Confirmar a data de nascimento? Ela só pode ser corrigida uma vez.')) return;
+  btn.disabled=true;
+  try{
+    await rpc('alterar_data_nascimento',{p_id:S.perfil.id,p_token:S.perfil.token,p_nascimento:nasc});
+    S.perfil.nasc=nasc; salvar();
+    ok.textContent='Data de nascimento corrigida.';
+    mostrarDadosConta(await rpc('dados_cadastro_status',{p_id:S.perfil.id,p_token:S.perfil.token}));
+  }catch(e){
+    const k=Object.keys(msgCadastro).find(c=>e.message.indexOf(c)>=0);
+    err.textContent=e.message.indexOf('troca_esgotada')>=0?'A data de nascimento já foi corrigida uma vez e não pode mudar de novo.':(k?msgCadastro[k]:'Não foi possível salvar agora. Tente de novo.');
+  }finally{ btn.disabled=false; }
+});
 $('#btnContaDados').addEventListener('click',async()=>{
   const err=$('#contaErro'), ok=$('#contaOk'), btn=$('#btnContaDados'); err.textContent=''; ok.textContent='';
   const nomeC=$('#contaNomeCompleto').disabled?null:$('#contaNomeCompleto').value.replace(/\s+/g,' ').trim();
