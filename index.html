@@ -3358,7 +3358,7 @@ $('#btnPersonagem').addEventListener('click',()=>{ SOM.abrir(); abrirPersonagem(
 $('#btnPersFechar').addEventListener('click',fecharPersonagem);
 // Só a conta da própria Adega vê: baixa um arquivo com o progresso, para gravar os vídeos do canal com a loja de verdade
 // contas da casa que podem baixar a cópia do progresso para os vídeos do canal
-const CONTAS_VIDEO=['adega do edu','adegadoedu','edu oliveira'];
+const CONTAS_VIDEO=['adega do edu','adegadoedu','edu oliveira','estagiario da adega'];   // contas que geram a cópia do progresso para vídeo/acompanhamento
 function contaDaAdega(){ return !!(S.perfil&&CONTAS_VIDEO.includes(semAcento(String(S.perfil.apelido||'')).trim().toLowerCase().replace(/\s+/g,' '))); }
 $('#btnCopiaVideo').addEventListener('click',()=>{ salvar();
   const c=JSON.parse(JSON.stringify(S)); if(c.perfil){ delete c.perfil.token; delete c.perfil.senha; delete c.perfil.celular; delete c.perfil.tel; }   // sem senha nem dados de acesso
