@@ -126,6 +126,8 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .filtros-p input,.filtros-p select{padding:9px 10px;border:2px solid var(--borda);border-radius:10px;font:700 .95rem inherit;background:var(--fundo);color:var(--texto)}
 .filtros-p input{flex:1 1 180px;min-width:0}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:10px;margin-top:6px}
+.ver-mais{display:block;margin:10px auto 0;padding:8px 18px;font-size:.92rem}
+.ver-mais[hidden]{display:none}
 .pcard{border:2px solid var(--borda);border-radius:14px;padding:10px 12px;background:var(--cartao);display:flex;flex-direction:column;gap:6px}
 .pcard.inativo{opacity:.62;background:var(--fundo)}
 .pcard .pn{width:100%;box-sizing:border-box;font:800 1rem inherit;color:var(--texto);border:2px solid transparent;border-radius:8px;padding:4px 6px;background:transparent}
@@ -510,6 +512,8 @@ const semAc=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase
 const lerPreco=t=>Number(String(t).replace(/R\$\s*/i,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'));
 function selSetor(valor){ const s=el('select'); Object.keys(SETORES_CAT).forEach(k=>{ const o=el('option','',SETORES_CAT[k]); o.value=k; if(k===valor) o.selected=true; s.appendChild(o); }); return s; }
 let catLista=[];
+let recalcCat=()=>{};
+window.addEventListener('resize',()=>recalcCat());
 // ---------- Árvore de Natal ----------
 const TXT_ARV={auto:'Automático (até 01/01/2027)',on:'Sempre ligada',off:'Desligada'};
 function marcarArvore(v){ destaque('d-arvore',({auto:'Automática',on:'Ligada',off:'Desligada'})[v]||'—','no jogo agora'); document.querySelectorAll('input[name=arvore]').forEach(r=>r.checked=r.value===v); $('#btnDecorSalvar').disabled=false; $('#resDecor').innerHTML='<p class="pequeno">Agora: <b>'+TXT_ARV[v]+'</b></p>'; }
@@ -573,6 +577,18 @@ async function carregarCatBalcao(){
     const filtros=el('div','filtros-p'); filtros.append(busca,fS,fA); box.appendChild(filtros);
     const resumo=el('p','pequeno'); box.appendChild(resumo);
     const grade=el('div','pgrid'); box.appendChild(grade);
+    let expandido=false, totalLista=0;
+    const botaoVer=botao('','ver-mais',()=>{ expandido=!expandido; aplicarRecolher(); }); botaoVer.hidden=true; box.appendChild(botaoVer);
+    // mostra só a primeira linha de produtos; o botão expande ou recolhe
+    function aplicarRecolher(){
+      const p=grade.firstElementChild;
+      if(!p){ botaoVer.hidden=true; grade.style.maxHeight=''; grade.style.overflow=''; return; }
+      const linha=p.offsetHeight;
+      if(expandido){ grade.style.maxHeight=''; grade.style.overflow=''; } else { grade.style.maxHeight=linha+'px'; grade.style.overflow='hidden'; }
+      botaoVer.hidden=!(grade.scrollHeight>linha+2);
+      botaoVer.textContent=expandido?'▲ Recolher':'▼ Mostrar todos os '+totalLista+' produtos';
+    }
+    recalcCat=aplicarRecolher;
     const atualizarResumo=()=>{ const agora=catLista.filter(noJogoDe); resumo.textContent=`${catLista.length} produtos cadastrados · ${agora.length} aparecem no jogo agora.`; };
     const desenhar=()=>{ const q=semAc(busca.value); grade.innerHTML=''; marcar(); renderKpis();
       const lista=catLista.filter(p=>(!q||semAc(p.nome).includes(q))&&(!fS.value||setorDe(p)===fS.value)&&(!fA.value||(fA.value==='sim')===noJogoDe(p)));
@@ -595,7 +611,7 @@ async function carregarCatBalcao(){
         ck.addEventListener('change',salvar);
         const prow=el('div','prow'); prow.append(el('span','',' R$'),preco,setor,lb,salvarB);
         card.append(tag,nome,meta,prow); grade.appendChild(card); });
-      if(!lista.length) grade.appendChild(el('p','vazio','Nenhum produto com esse filtro.')); };
+      if(!lista.length) grade.appendChild(el('p','vazio','Nenhum produto com esse filtro.')); totalLista=lista.length; aplicarRecolher(); };
     // adicionar produto da temporada: recolhido, para não poluir o painel
     const det=el('details','add-det'); det.appendChild(el('summary','','➕ Adicionar produto da temporada'));
     const nN=el('input'); nN.placeholder='Nome, ex.: Suco Del Valle Manga 1 L'; const nP=el('input','pr'); nP.placeholder='Preço'; nP.inputMode='decimal'; const nS=selSetor('agua');
