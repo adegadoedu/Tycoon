@@ -2450,10 +2450,18 @@ function mover(c,dt){
   const d=new THREE.Vector3(alvo.x-c.g.position.x,0,alvo.z-c.g.position.z);
   const dist=d.length(), passo=c.vel*dt, passoR=Math.min(passo,dist||passo);
   if(dist>1e-6) d.divideScalar(dist);
+  // contornando um objeto: mantém o mesmo lado por um tempo, sem voltar e ir de novo (era isso que fazia tremer)
+  if(c.desvioT>0){
+    c.desvioT-=dt;
+    if(!pessoaNoCaminho(c,c.sd,passo,fim)&&!obstaculoNoCaminho(c,c.sd,passo,fim)){
+      c.g.position.addScaledVector(c.sd,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(c.sd.x,c.sd.z),0.3);
+      empurrarDosObstaculos(c,fim); animarPasso(c,dt,true); return false; }
+    c.desvioT=0;
+  }
   const objeto=trechoBateObjeto(c,d,Math.min(2.0,dist),fim);   // objeto fixo logo à frente: contorna já
   const pessoa=objeto?null:pessoaNoCaminho(c,d,passoR,fim);     // gente na frente: espera um pouco e depois contorna
   if(!objeto&&!pessoa){   // caminho livre: segue a rota
-    c.bloqT=0; c.desvioT=0;
+    c.bloqT=0;
     if(dist<=passo){ c.g.position.x=alvo.x; c.g.position.z=alvo.z; c.caminho.shift(); }
     else { c.g.position.addScaledVector(d,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(d.x,d.z),0.3); }
     empurrarDosObstaculos(c,fim);
@@ -2462,17 +2470,17 @@ function mover(c,dt){
   }
   const bloqueio=objeto||pessoa;
   c.bloqT=(c.bloqT||0)+dt;
-  if(objeto||c.desvioT>0||c.bloqT>1.0){   // objeto: contorna na hora; gente: contorna depois de esperar um pouco
+  if(objeto||c.bloqT>1.0){   // objeto: contorna na hora; gente: contorna depois de esperar um pouco
+    if(!c.ladoPref) c.ladoPref=Math.random()<0.5?1:-1;   // o lado fica fixo para a pessoa, então ela não troca de direção
     const lat=new THREE.Vector3(-d.z,0,d.x).normalize();
-    const offX=bloqueio.position.x-c.g.position.x, offZ=bloqueio.position.z-c.g.position.z;
-    const s=(offX*lat.x+offZ*lat.z)>0?-1:1;   // o lado oposto ao que atrapalha
     const afasta=new THREE.Vector3(c.g.position.x-bloqueio.position.x,0,c.g.position.z-bloqueio.position.z);
-    const cand=[lat.clone().multiplyScalar(s), lat.clone().multiplyScalar(-s)];
+    const cand=[lat.clone().multiplyScalar(c.ladoPref), lat.clone().multiplyScalar(-c.ladoPref)];
     if(afasta.lengthSq()>1e-6) cand.push(afasta.normalize());
     const sd=cand.find(v=>!pessoaNoCaminho(c,v,passo,fim)&&!obstaculoNoCaminho(c,v,passo,fim));
     if(sd){
-      c.desvioT=1; c.g.position.addScaledVector(sd,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(sd.x,sd.z),0.3);
-      c.travado=0; empurrarDosObstaculos(c,fim); animarPasso(c,dt,true); return false; }
+      c.sd=sd; c.desvioT=1.2; c.bloqT=0; c.travado=0;
+      c.g.position.addScaledVector(sd,passo); c.g.rotation.y=lerpAng(c.g.rotation.y,Math.atan2(sd.x,sd.z),0.3);
+      empurrarDosObstaculos(c,fim); animarPasso(c,dt,true); return false; }
   }
   // não há como contornar (espaço apertado): depois de 5 s parada, a pessoa pula para o próximo ponto da rota
   // para o jogo não travar. É o único caso em que ela muda de lugar sem andar.
