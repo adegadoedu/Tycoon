@@ -1459,8 +1459,15 @@ const CHAVE='adegaEdu.tycoon.v2', CHAVE_T1='adegaEdu.tycoon.v1', TEMPORADA=2;
 function estadoNovo(prest){
   return {temporada:TEMPORADA,din:0,total:0,prest:prest||0,
     est:{refri:{aberta:true,nivel:1},agua:{aberta:false,nivel:1},salgadinho:{aberta:false,nivel:1},gelo:{aberta:false,nivel:1},carvao:{aberta:false,nivel:1},mercearia:{aberta:false,nivel:1}},
-    caixas:1,operadores:0,cobrados:0,mesas:{n:0,nivel:1,garcom:false},caixaV:1,letreiro:1,gerente:false,tarefa:0,coletou:0,taxa:0,salvo:Date.now(),viuInicio:false};
+    caixas:1,operadores:0,cobrados:0,mesas:{n:0,nivel:1,garcom:false},caixaV:1,letreiro:1,gerente:false,tarefa:0,coletou:0,taxa:0,salvo:Date.now(),viuInicio:false,ledger:[],equip:[]};
 }
+// Livro-razão mensal (lido pelo servidor para o lucro do trimestre e o balanço do IPO)
+function Lm(){ if(!S.lm) S.lm={cmv:0,juros:0,folha:0,outros:0}; return S.lm; }
+function registrarLedgerMes(m,F,total){ const L=Lm(); if(!S.ledger) S.ledger=[];
+  S.ledger.push({m,fat:F,cmv:Math.round(L.cmv*100)/100,custos:Math.round((total+(L.outros||0))*100)/100,juros:Math.round(L.juros*100)/100,folha:Math.round(L.folha*100)/100});
+  if(S.ledger.length>24) S.ledger=S.ledger.slice(-24); S.lm=null; }
+// Equipamento comprado: valor e mês da compra (depreciação linear em 36 meses, feita no servidor)
+function registrarEquip(v){ if(!S.equip) S.equip=[]; S.equip.push({valor:Math.round(v*100)/100,m:(Ct().meses||0)+1}); }
 // Temporada 2: a adega da Temporada 1 é CONVERTIDA para reais (cada 1.000 antigos = R$ 1,00, o mesmo valor em cupom).
 // Níveis, setores, equipe e tarefas continuam. O que já foi jogado na Temporada 2 é somado.
 const CONV_T1=1000;
@@ -2499,10 +2506,10 @@ function atualizarClientes(dt){
         if(c.t<=0){
           c.g.userData.corpo.rotation.x=0;
           vagasEst[c.est][c.slot]=null; c.lista.shift();
-          if(S.est[c.est].estoque>0){ S.est[c.est].estoque--; (c.pegou=c.pegou||{})[c.est]=(c.pegou[c.est]||0)+1; atualizarProdutos(c.est); missaoEvento('vender',1,c.est);
+          if(S.est[c.est].estoque>0){ S.est[c.est].estoque--; Lm().cmv+=custoMedioSetor(c.est); (c.pegou=c.pegou||{})[c.est]=(c.pegou[c.est]||0)+1; atualizarProdutos(c.est); missaoEvento('vender',1,c.est);
             if(false){}
             else { const id=c.est, pr=produtoVendido(id), quer=((c.qtd&&c.qtd[id])||1)+(!c.combo&&Math.random()<chanceExtra(id)?1:0), q2=Math.min(quer,S.est[id].estoque+1);
-              if(q2>1){ S.est[id].estoque-=q2-1; c.pegou[id]+=q2-1; missaoEvento('vender',q2-1,id); atualizarProdutos(id); }
+              if(q2>1){ S.est[id].estoque-=q2-1; Lm().cmv+=custoMedioSetor(id)*(q2-1); c.pegou[id]+=q2-1; missaoEvento('vender',q2-1,id); atualizarProdutos(id); }
               c.valor=Math.round((c.valor+pr.p*q2)*100)/100; pop(c.g.position.clone().setY(1.7),'+'+EST[id].ic+' '+(q2>1?q2+'× ':'')+pr.n,''); }
             c.g.userData.sacola.visible=true; }
           else { pop(c.g.position.clone().setY(1.8),'😕 Acabou '+EST[c.est].ic,'ruim'); faltaComFiado(c.est); }
@@ -5636,7 +5643,7 @@ function renderListaAtac(){
   el.querySelectorAll('.atac-passo button').forEach(b=>b.onclick=()=>{ const id=b.dataset.id; listaAtac[id]=Math.max(0,Math.min(maxCaixas(id),(listaAtac[id]||0)+(+b.dataset.d))); if(!listaAtac[id]) delete listaAtac[id]; SOM.abrir(); renderListaAtac(); });
   const bi=$('#bIrAtac'); if(bi) bi.onclick=()=>{ const R2=resumoLista(); el.querySelector('#bIrAtac').outerHTML=`<div class="duas"><button class="btn" id="bDirigir" type="button">${veiculo().ic} Dirigir até lá</button><button class="btn azul" id="bDireto" type="button">⏩ Ir direto</button></div><p class="compra-nota">Dirigindo, você faz o caminho de verdade: Felice Del Paggio, BR-116 e a saída do atacarejo. Troque de faixa só com espaço: batida custa ${fmt(FUNILARIA)} de funilaria (de frente, ${fmt(FUNILARIA*3)}). Indo direto, o Edu leva o tempo normal da viagem.</p>`; SOM.abrir();
     $('#bDirigir').onclick=iniciarViagemAtac; $('#bDireto').onclick=abrirCorredor; };
-  const bk=$('#bKombi'); if(bk) bk.onclick=()=>{ const c=precoKombi(); if(S.din<c) return; S.din-=c; S.kombi=true; montarCarroEdu(); SOM.marco(); toastMissao('🚐 A Kombi chegou! Agora cabem 14 caixas por viagem.'); atualizarHUD(true); salvar(); renderListaAtac(); };
+  const bk=$('#bKombi'); if(bk) bk.onclick=()=>{ const c=precoKombi(); if(S.din<c) return; S.din-=c; registrarEquip(c); S.kombi=true; montarCarroEdu(); SOM.marco(); toastMissao('🚐 A Kombi chegou! Agora cabem 14 caixas por viagem.'); atualizarHUD(true); salvar(); renderListaAtac(); };
 }
 $('#btnAtacFechar').addEventListener('click',()=>{ $('#telaAtac').hidden=true; });
 // ---------- Minijogo: o jogador ajuda o Edu nos corredores do atacarejo ----------
@@ -5928,7 +5935,7 @@ function gerarBoletos(){
   const total=lista.reduce((t,b)=>t+b.v,0);
   const pago=Math.min(total,Math.max(0,Math.floor(S.din))), falta=total-pago;
   S.din-=pago; if(falta>0) C.aberto+=Math.round(falta*(1+MULTA_ATRASO));
-  C.meses++; albumEpisodio('ep7'); virarMesFregueses(); C.ultimo={mes:C.meses,fat:F,lista,total,base,pago,falta}; C.inicio=S.tempoJogo||0; C.fat=0; C.pag={};
+  C.meses++; registrarLedgerMes(C.meses,F,total); albumEpisodio('ep7'); virarMesFregueses(); C.ultimo={mes:C.meses,fat:F,lista,total,base,pago,falta}; C.inicio=S.tempoJogo||0; C.fat=0; C.pag={};
   if(pago>0) lancarBanco('🧾','Boletos do mês '+C.meses,-pago);
   fecharMesSeguros(apolices.length>0&&falta>0);
   salvar(); atualizarHUD(true); return C.ultimo;
@@ -5999,8 +6006,8 @@ function abrirImprevisto(){
   const fim=msg=>{ $('#telaImprev').hidden=true; if(A.seg){ const G=Sg(); G.indenizado=Math.round((G.indenizado+A.seg.ind)*100)/100; lancarBanco('🛡️',`Seguro pagou ${fmt(A.seg.ind)} do imprevisto`,null); }
     S.imprevAtual=null; S.imprevN=(S.imprevN||0)+1; salvar(); atualizarHUD(true); toastMissao(msg); oferecerLicao(A.seg||A.semSeg?'seguro':'reserva'); };
   const bo=$('#imprevOk'); if(bo) bo.onclick=()=>{ SOM.marco(); fim(`🛡️ O seguro pagou ${fmt(A.seg.ind)}. A adega não gastou nada.`); };
-  const bx=$('#imprevCaixa'); if(bx) bx.onclick=()=>{ if(S.din<pagar) return; S.din-=pagar; lancarBanco(I.ic,A.seg?'Franquia do seguro':'Imprevisto pago com o caixa',-pagar); SOM.coletar(); fim(`${I.ic} Pago com o caixa: ${fmt(pagar)}. É dinheiro que ia para o estoque.`); };
-  const be=$('#imprevEmp'); if(be) be.onclick=()=>{ S.divida=Math.round(((S.divida||0)+pagar+juros)*100)/100; S.dividaJuros=Math.round(((S.dividaJuros||0)+juros)*100)/100; lancarBanco('🏦',`Empréstimo de ${fmt(pagar)} (devolver ${fmt(pagar+juros)})`,null); fim(`🏦 Empréstimo feito. A adega vai devolver ${fmt(pagar+juros)} assim que entrar dinheiro: ${fmt(juros)} são só juros.`); };
+  const bx=$('#imprevCaixa'); if(bx) bx.onclick=()=>{ if(S.din<pagar) return; S.din-=pagar; Lm().outros+=pagar; lancarBanco(I.ic,A.seg?'Franquia do seguro':'Imprevisto pago com o caixa',-pagar); SOM.coletar(); fim(`${I.ic} Pago com o caixa: ${fmt(pagar)}. É dinheiro que ia para o estoque.`); };
+  const be=$('#imprevEmp'); if(be) be.onclick=()=>{ S.divida=Math.round(((S.divida||0)+pagar+juros)*100)/100; S.dividaJuros=Math.round(((S.dividaJuros||0)+juros)*100)/100; Lm().juros+=juros; lancarBanco('🏦',`Empréstimo de ${fmt(pagar)} (devolver ${fmt(pagar+juros)})`,null); fim(`🏦 Empréstimo feito. A adega vai devolver ${fmt(pagar+juros)} assim que entrar dinheiro: ${fmt(juros)} são só juros.`); };
   $('#imprevDepois').onclick=()=>{ $('#telaImprev').hidden=true; };
   const bc=$('#imprevCorr'); if(bc) bc.onclick=()=>{ $('#telaImprev').hidden=true; toastMissao('🐷 Resgate a reserva para o caixa. Daqui a pouco o imprevisto volta para você pagar com o caixa, sem juros.'); abaCorr='rf'; abrirCorretora(); };
 }
@@ -6151,7 +6158,7 @@ function pagarFatura(manual){
     toastMissao(`⚠️ Faltou ${fmt(resto)} para pagar a fatura. Foi para o rotativo: multa de ${fmt(multa)} e juros de 14% ao mês.`); SOM.erro(); oferecerLicao('cartao'); }
   salvar(); atualizarHUD(true);
 }
-function pagarRotativo(){ const c=Cc(); if(!c.rotativo||S.din<c.rotativo) return; S.din-=c.rotativo; lancarBanco('💳','Rotativo quitado',-c.rotativo); c.encPagos+=c.rotEnc; toastMissao(`💳 Rotativo quitado: ${fmt(c.rotativo)}. Chega de juros!`); c.rotativo=0; c.rotBase=0; c.rotEnc=0; SOM.coletar(); salvar(); atualizarHUD(true); }
+function pagarRotativo(){ const c=Cc(); if(!c.rotativo||S.din<c.rotativo) return; S.din-=c.rotativo; lancarBanco('💳','Rotativo quitado',-c.rotativo); c.encPagos+=c.rotEnc; Lm().juros+=c.rotEnc||0; toastMissao(`💳 Rotativo quitado: ${fmt(c.rotativo)}. Chega de juros!`); c.rotativo=0; c.rotBase=0; c.rotEnc=0; SOM.coletar(); salvar(); atualizarHUD(true); }
 function atualizarCartao(t){
   const c=S.cartao; if(!c) return;
   if(c.fechada&&t>=c.fechada.vence) pagarFatura(false);
@@ -7949,16 +7956,16 @@ function renderPainel(){
   el.innerHTML=h;
   $('#btnFechar').onclick=fecharPainel;
   const ba=$('#bAcao'); if(ba) ba.onclick=()=>acao(k);
-  const bc=$('#bCaixa'); if(bc) bc.onclick=()=>{const c=CUSTO_CAIXA[S.caixas]*multPrest(); if(S.din<c) return; S.din-=c; S.caixas++; comprado(); atualizarEquipe();};
+  const bc=$('#bCaixa'); if(bc) bc.onclick=()=>{const c=CUSTO_CAIXA[S.caixas]*multPrest(); if(S.din<c) return; S.din-=c; registrarEquip(c); S.caixas++; comprado(); atualizarEquipe();};
   const bp=$('#bPedir'); if(bp) bp.onclick=()=>{ if(pedir(k)) renderPainel(); };
   const bgs=$('#bGestao'); if(bgs) bgs.onclick=abrirGestao;
   const bat=$('#bAtac'); if(bat) bat.onclick=()=>abrirListaAtac(k);
   const bcat=$('#bCatSetor'); if(bcat) bcat.onclick=()=>abrirVitrine(k);
   const bx=$('#bExtra'); if(bx) bx.onclick=()=>{ liberarExtras(); renderPainel(); renderSelos(); };
-  const bmn=$('#bMesaNova'); if(bmn) bmn.onclick=()=>{const c=CUSTO_MESA[S.mesas.n]*multPrest(); if(S.din<c) return; S.din-=c; S.mesas.n++; atualizarMesas(); atualizarEquipe(); festa(mesasObj[S.mesas.n-1].g.position); comprado();};
-  const bgc=$('#bGarcom'); if(bgc) bgc.onclick=()=>{const c=CUSTO_GARCOM*multPrest(); if(S.din<c) return; S.din-=c; S.mesas.garcom=true; atualizarEquipe(); comprado();};
-  const bo=$('#bOper'); if(bo) bo.onclick=()=>{const c=CUSTO_OPERADOR[S.operadores]*multPrest(); if(S.din<c||S.operadores>=MAX_OPERADORES) return; S.din-=c; S.operadores++; comprado(); atualizarEquipe();};
-  const bg=$('#bGerente'); if(bg) bg.onclick=()=>{const c=CUSTO_GERENTE*multPrest(); if(S.din<c) return; S.din-=c; S.gerente=true; comprado(); atualizarEquipe();};
+  const bmn=$('#bMesaNova'); if(bmn) bmn.onclick=()=>{const c=CUSTO_MESA[S.mesas.n]*multPrest(); if(S.din<c) return; S.din-=c; registrarEquip(c); S.mesas.n++; atualizarMesas(); atualizarEquipe(); festa(mesasObj[S.mesas.n-1].g.position); comprado();};
+  const bgc=$('#bGarcom'); if(bgc) bgc.onclick=()=>{const c=CUSTO_GARCOM*multPrest(); if(S.din<c) return; S.din-=c; Lm().folha+=c; S.mesas.garcom=true; atualizarEquipe(); comprado();};
+  const bo=$('#bOper'); if(bo) bo.onclick=()=>{const c=CUSTO_OPERADOR[S.operadores]*multPrest(); if(S.din<c||S.operadores>=MAX_OPERADORES) return; S.din-=c; Lm().folha+=c; S.operadores++; comprado(); atualizarEquipe();};
+  const bg=$('#bGerente'); if(bg) bg.onclick=()=>{const c=CUSTO_GERENTE*multPrest(); if(S.din<c) return; S.din-=c; Lm().folha+=c; S.gerente=true; comprado(); atualizarEquipe();};
   const bm=$('#bMax');
   if(bm){ const n=quantosCompra(k); $('#bMaxTxt').textContent=n?`+${n} níveis`:'sem dinheiro'; bm.disabled=!n; bm.onclick=()=>{ const n2=quantosCompra(k); for(let i=0;i<n2;i++) acao(k,true); comprado(); }; }
 }
@@ -7976,11 +7983,11 @@ function quantosCompra(k){ let d=S.din,n=S.est[k].nivel,q=0; while(q<500){ const
 function acao(k,silencioso){
   if(IDS.includes(k)){
     const e=S.est[k];
-    if(!e.aberta){ const c=EST[k].abrir*multPrest(); if(S.din<c) return; S.din-=c; e.aberta=true; e.estoque=cap(k); e.pedido=0; e.pedProd=null; e.prod=null; atualizarEstacoes(); atualizarProdutos(k); festa(objEst[k].g.position); if(setoresAbertos()>=3) setTimeout(()=>oferecerLicao('isca'),1500); }
-    else { const c=custoEst(k); if(S.din<c) return; S.din-=c; e.nivel++; if(e.nivel>=5) albumEpisodio('ep6'); atualizarProdutos(k); missaoEvento('melhorar',1); if(MARCOS.includes(e.nivel)){ SOM.marco(); festa(objEst[k].g.position); pop(objEst[k].g.position.clone().setY(3),'Mais rápido!','grande'); } }
-  } else if(k==='caixa'){ const c=custoCaixaV(); if(S.din<c) return; S.din-=c; S.caixaV++; }
-  else if(k==='letreiro'){ const c=custoLetreiro(); if(S.din<c) return; S.din-=c; S.letreiro++; }
-  else if(k==='mesas'){ const c=custoMesaNivel(); if(S.din<c) return; S.din-=c; S.mesas.nivel++; if(MARCOS.includes(S.mesas.nivel)){ SOM.marco(); pop(new THREE.Vector3(-3.15,2,Z_CORREDOR),'Mais rápido!','grande'); } }
+    if(!e.aberta){ const c=EST[k].abrir*multPrest(); if(S.din<c) return; S.din-=c; registrarEquip(c); e.aberta=true; e.estoque=cap(k); e.pedido=0; e.pedProd=null; e.prod=null; atualizarEstacoes(); atualizarProdutos(k); festa(objEst[k].g.position); if(setoresAbertos()>=3) setTimeout(()=>oferecerLicao('isca'),1500); }
+    else { const c=custoEst(k); if(S.din<c) return; S.din-=c; registrarEquip(c); e.nivel++; if(e.nivel>=5) albumEpisodio('ep6'); atualizarProdutos(k); missaoEvento('melhorar',1); if(MARCOS.includes(e.nivel)){ SOM.marco(); festa(objEst[k].g.position); pop(objEst[k].g.position.clone().setY(3),'Mais rápido!','grande'); } }
+  } else if(k==='caixa'){ const c=custoCaixaV(); if(S.din<c) return; S.din-=c; registrarEquip(c); S.caixaV++; }
+  else if(k==='letreiro'){ const c=custoLetreiro(); if(S.din<c) return; S.din-=c; registrarEquip(c); S.letreiro++; }
+  else if(k==='mesas'){ const c=custoMesaNivel(); if(S.din<c) return; S.din-=c; registrarEquip(c); S.mesas.nivel++; if(MARCOS.includes(S.mesas.nivel)){ SOM.marco(); pop(new THREE.Vector3(-3.15,2,Z_CORREDOR),'Mais rápido!','grande'); } }
   if(!silencioso) comprado();
 }
 function comprado(){ SOM.comprar(); atualizarHUD(true); renderPainel(); salvar(); }
@@ -9085,7 +9092,32 @@ setTimeout(()=>{ try{ arvore(-5.4,15.3,0.95,'palmeira'); }catch(e){} },0);
 // casas atrás das lojas, na Milton Martins Moura
 [[MILTON_X-4.6,22.4,0xF6E7A1],[MILTON_X+4.6,23,0xDDEFE6],[MILTON_X+4.6,28.4,0xF4B8A8],[MILTON_X-4.6,27.8,0xC7E8B5]].forEach(([x,z,c])=>{ const g=vizinho({x,z,w:3.4,d:3,h:2.1,cor:c,janelas:2}); g.rotation.y=x<MILTON_X?Math.PI/2:-Math.PI/2; });
 // lado da Adega: duas casas entre o posto e a Adega
-[[-9.9,0xF4B8A8,3.6],[-6.7,0xC7E8B5,2.4]].forEach(([x,c,w])=>vizinho({x,z:2.2,w,d:3,h:2.2,cor:c,janelas:2}));
+// Outdoor no centro do lote (a casa ao lado foi removida): rodízio de todos os prestadores
+(function(){
+  const W=300,H=170,K=3;   // desenha em 3x para ficar nítido de perto
+  const cv=document.createElement('canvas'); cv.width=W*K; cv.height=H*K; const g=cv.getContext('2d'); g.setTransform(K,0,0,K,0,0);
+  const tex=new THREE.CanvasTexture(cv); tex.anisotropy=4;
+  const logo=new Image(); logo.src=LOGO_PE;
+  let i=0;
+  function desenhar(){ const c=VITRINE_SERV[i%VITRINE_SERV.length];
+    g.fillStyle='#F3F5F6'; g.fillRect(0,0,W,H);
+    g.fillStyle=c.cor; g.fillRect(0,0,W,34);
+    g.fillStyle='#FFFFFF'; g.font='bold 16px Nunito, Arial, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('Vitrine de serviços da Adega',W/2,17);
+    if(c.logo&&logo.complete&&logo.naturalWidth) g.drawImage(logo,16,50,110,110);
+    g.textAlign='left';
+    g.fillStyle='#2A1A12'; g.font='bold 17px Nunito, Arial, sans-serif'; g.fillText(c.nome,144,80);
+    g.font='16px Nunito, Arial, sans-serif'; g.fillText(c.serv,144,110);
+    g.fillStyle='#56625B'; g.font='13px Nunito, Arial, sans-serif'; g.fillText('WhatsApp · Instagram · QR Code',144,140);
+    g.textAlign='right'; g.fillText((i%VITRINE_SERV.length+1)+' / '+VITRINE_SERV.length,W-14,H-14);
+    tex.needsUpdate=true; i++; }
+  logo.onload=()=>desenhar();
+  desenhar(); setInterval(desenhar,4000);
+  const BX=-9.3, BZ=3.0;   // centro do lote
+  malha(new THREE.PlaneGeometry(3.4,1.93),new THREE.MeshLambertMaterial({map:tex}),scene,BX,2.75,BZ+0.1,false);
+  bloco(3.56,0.12,0.14,toon(0x2A2C30),scene,BX,3.8,BZ-0.1);   // moldura de cima
+  bloco(3.56,0.12,0.14,toon(0x2A2C30),scene,BX,1.7,BZ-0.1);   // moldura de baixo
+  [BX-1.2,BX+1.2].forEach(x=>bloco(0.12,1.8,0.12,toon(0x6B6F73),scene,x,0.9,BZ-0.2));   // pernas até o chão
+})();
 // ---------- Posto 1001, esquina com a BR-116 ----------
 // Movimento do posto: carros do trânsito que entram, abastecem e saem pela BR-116 (sem fila: no máximo um por pista)
 // Posto maior (dez/2026): cobertura mais alta e comprida, pista própria de diesel para caminhões (a 3ª, do lado das casas),
