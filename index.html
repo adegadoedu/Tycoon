@@ -6087,11 +6087,11 @@ function renderPregaoTela(b,st){
   add('<p class="txt">Aqui ficam as adegas listadas na bolsa. Cada uma tem um código de 4 letras e um número, como <b>EDUO3</b>. Você compra e vende ações com o saldo da corretora.</p>');
   if(!emp.length) add('<p class="txt centro">Ainda não há adegas na bolsa.</p>');
   else {
-    const linhas=emp.map(e=>`<tr><td><b>${escIPO(e.ticker)}</b></td><td>${fmt(Number(e.preco))}</td><td>${fmt(Number(e.vpa))}</td><td>${pctIPO(e.roe)}</td><td>${pctIPO(e.roic)}</td><td>${fmt(Number(e.lucro_ultimo_tri))}</td><td>${e.status==='listada'?'Listada':'Falida'}</td></tr>`).join('');
-    add(`<div class="pregao-tabela" style="overflow-x:auto"><table style="font-size:.82rem;white-space:nowrap;width:100%"><thead><tr><th>Código</th><th>Preço</th><th>VPA</th><th>ROE</th><th>ROIC</th><th>Lucro do trim.</th><th>Situação</th></tr></thead><tbody>${linhas}</tbody></table></div>`);
+    const linhas=emp.map(e=>`<tr><td><b>${escIPO(e.ticker)}</b>${e.status==='listada'?'':' <small>(falida)</small>'}</td><td>${fmt(Number(e.preco))}</td><td>${fmt(Number(e.vpa))}</td><td>${pctIPO(e.roe)}</td><td>${pctIPO(e.roic)}</td><td>${fmt(Number(e.lucro_ultimo_tri))}</td></tr>`).join('');
+    add(`<div class="pregao-tabela" style="overflow-x:auto"><table style="font-size:.78rem;width:100%;border-collapse:collapse"><thead><tr><th>Código</th><th>Preço</th><th>VPA</th><th>ROE</th><th>ROIC</th><th>Lucro tri.</th></tr></thead><tbody>${linhas}</tbody></table></div>`);
   }
   const meus=pos.filter(p=>Number(p.qtd)>0);
-  add('<h3 class="titulo" style="font-size:1.2rem">Suas ações</h3>');
+  add('<h3 class="titulo" style="font-size:1.2rem;margin-top:14px">Suas ações</h3>');
   if(!meus.length) add('<p class="txt">Você ainda não tem ações.</p>');
   else add(meus.map(p=>`<div class="missao-info">${escIPO(p.ticker)}: ${Number(p.qtd).toLocaleString('pt-BR')} ações · custo médio ${fmt(Number(p.custo_medio))} · valor ${fmt(Number(p.valor))}</div>`).join(''));
   const negociaveis=emp.filter(e=>e.status==='listada');
