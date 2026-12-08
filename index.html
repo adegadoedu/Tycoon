@@ -1104,6 +1104,13 @@ body:not(.jogando) .alerta{display:none}
   </div>
 </section>
 
+<section class="tela" id="telaPregao" hidden>
+  <div class="caixa">
+    <div class="papo-topo"><h2 class="titulo" style="font-size:1.6rem">📊 Pregão</h2><button class="pilula" id="btnPregaoFechar" type="button" aria-label="Fechar o pregão">✕</button></div>
+    <div id="pregaoConteudo"></div>
+  </div>
+</section>
+
 <section class="tela" id="telaGuiaCorr" hidden>
   <div class="caixa centro">
     <div class="papo-topo"><span></span><button class="pilula" id="guiaCorrFechar" type="button" aria-label="Fechar o guia">✕</button></div>
@@ -4677,6 +4684,7 @@ function renderCorretora(){
   abasCorr(b);
   add(`<div class="corr-saldo"><span>Saldo na corretora</span><b>${fmt(Number(C.saldo))}</b></div>`);
   const bg=document.createElement('button'); bg.type='button'; bg.className='pilula guia-btn'; bg.textContent='❓ Como funciona a corretora'; bg.addEventListener('click',abrirGuiaCorr); b.appendChild(bg);
+  const bp=document.createElement('button'); bp.type='button'; bp.className='pilula guia-btn'; bp.textContent='📊 Abrir o Pregão (bolsa das adegas)'; bp.addEventListener('click',()=>abrirPregao()); b.appendChild(bp);
   add('<p class="txt">A corretora é onde fica o dinheiro que você separa para <b>investir</b>. Na aba <b>💰 Renda fixa</b> você aplica em Poupança, Tesouro Selic, CDB, LCI e LCA e vê o dinheiro render. Em breve, também vai poder comprar ações das adegas de outros jogadores (IPO).</p>');
   const saldo=Number(C.saldo);
   if(saldo>=10){
@@ -6039,6 +6047,96 @@ function cancelarSeguro(k){
   // ainda na carência e sem nenhuma mensalidade cobrada: sai na hora, sem custo
   if(emCarencia(k)&&!a.cobrado) delete S.seg.ap[k]; else a.cancelar=true;
   salvar();
+}
+
+// ---------- Pregão (bolsa das adegas) ----------
+const MSG_IPO={corretora_bloqueada:'A corretora libera quando todos os setores da sua adega chegam ao nível 40.',trimestre_incompleto:'O trimestre ainda não fechou: a adega precisa completar os 3 meses.',ticker_invalido:'O código precisa de 4 letras e 1 número, como EDUO3.',ticker_em_uso:'Esse código já é de outra adega.',ja_listada:'Sua adega já está na bolsa.',limite_mercado:'No máximo 60% das ações vão ao mercado.',patrimonio_insuficiente:'O patrimônio da adega precisa ser positivo para lançar.',saldo_insuficiente:'Saldo insuficiente na corretora.',acoes_insuficientes:'Ações insuficientes para essa operação.',empresa_indisponivel:'Essa empresa não está mais na bolsa.',quantidade_invalida:'Quantidade inválida (mínimo 1 ação).',sem_conta_corretora:'Abra a corretora antes de negociar.',jogador_falido:'Adega falida não pode negociar.',posicao_inexistente:'Você não tem ações dessa empresa.',jogador_invalido:'Não foi possível confirmar sua conta. Entre de novo.'};
+function msgIPO(e){ const k=Object.keys(MSG_IPO).find(x=>String(e.message).indexOf(x)>=0); return k?MSG_IPO[k]:'Não foi possível concluir agora. Tente de novo.'; }
+const pctIPO=v=>(Number(v)*100).toFixed(1).replace('.',',')+'%';
+const escIPO=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Dividendos pagos pela empresa do jogador: confirma no servidor e só depois debita o caixa
+async function aplicarPendenciasIPO(){
+  if(!S.perfil||!S.perfil.id) return;
+  let lista; try{ lista=await rpc('ipo_pendencias',{p_fundador:S.perfil.id,p_token:S.perfil.token}); }catch(e){ return; }
+  if(!Array.isArray(lista)||!lista.length) return;
+  try{ await rpc('ipo_confirmar_pendencias',{p_fundador:S.perfil.id,p_token:S.perfil.token,p_ids:lista.map(p=>p.id)}); }catch(e){ return; }
+  const total=Math.round(lista.reduce((t,p)=>t+Number(p.valor),0)*100)/100;
+  S.din=Math.max(0,Math.round((S.din+total)*100)/100);
+  lancarBanco('📊','Dividendos pagos pela sua empresa na bolsa',total);
+  salvar(); atualizarHUD(true);
+  toastMissao('📊 Sua empresa pagou '+fmt(-total)+' em dividendos aos acionistas.');
+}
+let pregaoAberto=false;
+function abrirPregao(){ $('#telaPregao').hidden=false; SOM.abrir(); renderPregao(); }
+$('#btnPregaoFechar').addEventListener('click',()=>{ $('#telaPregao').hidden=true; });
+async function renderPregao(){
+  const b=$('#pregaoConteudo'); b.innerHTML='<p class="txt centro">Carregando o pregão…</p>';
+  let st;
+  try{ st=await rpc('ipo_status',{p_id:S.perfil.id,p_token:S.perfil.token}); }
+  catch(e){ b.innerHTML='<p class="txt centro">'+(/ipo_status/.test(e.message)?'O pregão ainda não foi instalado no servidor.':'Não foi possível abrir o pregão agora.')+'</p>'; return; }
+  const emp=st.empresas||[], pos=st.posicoes||[], minha=emp.find(e=>e.fundador_id===S.perfil.id);
+  // fecha os trimestres que já estão completos no ledger (silencioso)
+  if(minha&&minha.status==='listada'){ for(let k=0;k<4;k++){ try{ const r=await rpc('ipo_fechar_trimestre',{p_fundador:S.perfil.id,p_token:S.perfil.token}); toastMissao('📊 Trimestre '+r.trimestre+' fechado: lucro '+fmt(Number(r.lucro))+', preço '+fmt(Number(r.preco))); }catch(e){ break; } }
+    const again=await rpc('ipo_status',{p_id:S.perfil.id,p_token:S.perfil.token}); return renderPregaoTela(b,again); }
+  renderPregaoTela(b,st);
+}
+function renderPregaoTela(b,st){
+  const emp=st.empresas||[], pos=st.posicoes||[], minha=emp.find(e=>e.fundador_id===S.perfil.id);
+  b.innerHTML='';
+  const add=h=>{ const d=document.createElement('div'); d.innerHTML=h; while(d.firstChild) b.appendChild(d.firstChild); };
+  add('<p class="txt">Aqui ficam as adegas listadas na bolsa. Cada uma tem um código de 4 letras e um número, como <b>EDUO3</b>. Você compra e vende ações com o saldo da corretora.</p>');
+  if(!emp.length) add('<p class="txt centro">Ainda não há adegas na bolsa.</p>');
+  else {
+    const linhas=emp.map(e=>`<tr><td><b>${escIPO(e.ticker)}</b></td><td>${fmt(Number(e.preco))}</td><td>${fmt(Number(e.vpa))}</td><td>${pctIPO(e.roe)}</td><td>${pctIPO(e.roic)}</td><td>${fmt(Number(e.lucro_ultimo_tri))}</td><td>${e.status==='listada'?'Listada':'Falida'}</td></tr>`).join('');
+    add(`<div class="pregao-tabela" style="overflow-x:auto"><table style="font-size:.82rem;white-space:nowrap;width:100%"><thead><tr><th>Código</th><th>Preço</th><th>VPA</th><th>ROE</th><th>ROIC</th><th>Lucro do trim.</th><th>Situação</th></tr></thead><tbody>${linhas}</tbody></table></div>`);
+  }
+  const meus=pos.filter(p=>Number(p.qtd)>0);
+  add('<h3 class="titulo" style="font-size:1.2rem">Suas ações</h3>');
+  if(!meus.length) add('<p class="txt">Você ainda não tem ações.</p>');
+  else add(meus.map(p=>`<div class="missao-info">${escIPO(p.ticker)}: ${Number(p.qtd).toLocaleString('pt-BR')} ações · custo médio ${fmt(Number(p.custo_medio))} · valor ${fmt(Number(p.valor))}</div>`).join(''));
+  const negociaveis=emp.filter(e=>e.status==='listada');
+  if(negociaveis.length){
+    const bx=document.createElement('div'); bx.className='corr-aporte';
+    bx.innerHTML=`<div class="missao-txt">Comprar e vender</div>
+      <select id="pregEmp">${negociaveis.map(e=>`<option value="${escIPO(e.fundador_id)}">${escIPO(e.ticker)} · ${fmt(Number(e.preco))}</option>`).join('')}</select>
+      <input id="pregQtd" inputmode="numeric" autocomplete="off" placeholder="Quantidade de ações">
+      <div class="corr-rapidos"><button type="button" class="btn" id="pregCom">Comprar</button><button type="button" class="btn" id="pregVen" style="background:var(--painel2);color:var(--texto,#2A1A12)">Vender</button></div>`;
+    b.appendChild(bx);
+    const run=async(tipo)=>{
+      const fund=bx.querySelector('#pregEmp').value, q=Math.floor(Number(String(bx.querySelector('#pregQtd').value).replace(/\D/g,'')));
+      if(!(q>=1)) return alert('Digite uma quantidade de ações.');
+      if(!confirm((tipo==='c'?'Comprar ':'Vender ')+q+' ações? O valor sai da (ou entra na) sua corretora.')) return;
+      try{ const fn=tipo==='c'?'ipo_comprar':'ipo_vender';
+        const r=await rpc(fn,{p_id:S.perfil.id,p_token:S.perfil.token,p_fundador:fund,p_qtd:q});
+        if(corrStatus) corrStatus.saldo=r.saldo;
+        toastMissao((tipo==='c'?'📈 Compra':'📉 Venda')+' de '+q+' ações feita a '+fmt(Number(r.preco))+'.');
+        const st2=await rpc('ipo_status',{p_id:S.perfil.id,p_token:S.perfil.token}); renderPregaoTela(b,st2);
+      }catch(e){ alert(msgIPO(e)); } };
+    bx.querySelector('#pregCom').addEventListener('click',()=>run('c'));
+    bx.querySelector('#pregVen').addEventListener('click',()=>run('v'));
+  }
+  if(minha){
+    add(`<div class="corr-aporte"><div class="missao-txt">Sua empresa: ${escIPO(minha.ticker)}</div>
+      <div class="missao-info">Preço ${fmt(Number(minha.preco))} · VPA ${fmt(Number(minha.vpa))} · ROE ${pctIPO(minha.roe)} · ROIC ${pctIPO(minha.roic)}</div>
+      <div class="missao-info">Ações em circulação: ${(Number(minha.acoes_total)-Number(minha.acoes_tesouraria)).toLocaleString('pt-BR')} de ${Number(minha.acoes_total).toLocaleString('pt-BR')}</div></div>`);
+  } else if(corretoraLiberadaLocal()){
+    const lb=document.createElement('div'); lb.className='corr-aporte';
+    lb.innerHTML=`<div class="missao-txt">Lançar a sua Adega na bolsa (IPO)</div>
+      <div class="missao-info">Código de 4 letras e 1 número, como EDUO3. No máximo 60% das ações vão ao mercado; você fica com o restante.</div>
+      <input id="ipoTicker" maxlength="5" autocomplete="off" placeholder="Código, ex.: EDUO3" style="text-transform:uppercase">
+      <input id="ipoAcoes" inputmode="numeric" autocomplete="off" placeholder="Ações à venda (até 600)" value="300">
+      <button type="button" class="btn amarelo" id="ipoLancar">Lançar na bolsa</button>`;
+    b.appendChild(lb);
+    lb.querySelector('#ipoLancar').addEventListener('click',async()=>{
+      const t=lb.querySelector('#ipoTicker').value.trim().toUpperCase(), n=Math.floor(Number(String(lb.querySelector('#ipoAcoes').value).replace(/\D/g,'')));
+      if(!/^[A-Z]{4}[0-9]$/.test(t)) return alert(MSG_IPO.ticker_invalido);
+      if(!(n>=1&&n<=600)) return alert('Escolha entre 1 e 600 ações para o mercado.');
+      if(!confirm('Lançar '+t+' na bolsa com '+n+' ações à venda? Você fica com as demais.')) return;
+      try{ const r=await rpc('ipo_lancar',{p_id:S.perfil.id,p_token:S.perfil.token,p_ticker:t,p_acoes_mercado:n});
+        toastMissao('📊 '+r.ticker+' estreou na bolsa a '+fmt(Number(r.preco))+'!');
+        const st2=await rpc('ipo_status',{p_id:S.perfil.id,p_token:S.perfil.token}); renderPregaoTela(b,st2);
+      }catch(e){ alert(msgIPO(e)); } });
+  }
 }
 
 // ---------- tela ----------
@@ -10693,6 +10791,7 @@ grafPronto=true;
   try{ history.replaceState({adega:'base'},'',location.pathname+location.search+(location.hash||'')); }catch(e){}
   guarda();
   setTimeout(sincronizarPilha,0);
+  if(S.perfil&&S.perfil.id) setTimeout(()=>{ aplicarPendenciasIPO().catch(()=>{}); },4000);
 })();
 })();
 </script>
