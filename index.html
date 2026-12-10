@@ -4933,8 +4933,20 @@ function abrirGlossarioRF(){
     `<p class="bol-nota">Regras de exemplo, parecidas com as de verdade em 2026. Taxas mudam com o tempo.</p>`;
   document.querySelector('#telaTempo h2').textContent='📚 Renda fixa'; $('#telaTempo').hidden=false; SOM.abrir();
   const bl=$('#bRfLicao'); if(bl) bl.onclick=()=>{ $('#telaTempo').hidden=true; abrirLicao('rendafixa'); };
+  const uni=document.createElement('button'); uni.className='btn azul peq'; uni.type='button'; uni.textContent='🎓 Universidade: curso de renda fixa'; uni.onclick=()=>abrirUniRF(); $('#tempoConteudo').appendChild(uni);
 }
 
+// Universidade: curso de renda fixa (três aulas em ordem, usando o mesmo sistema de lições)
+const TRILHA_RF=['rendafixa','rf_ir','rf_fgc'];
+function abrirUniRF(){
+  const feitas=TRILHA_RF.filter(licaoFeita).length;
+  let h=`<p class="txt">Curso de renda fixa: ${feitas} de ${TRILHA_RF.length} aulas concluídas.</p>`;
+  TRILHA_RF.forEach((k,i)=>{ const L=LICOES[k], feita=licaoFeita(k), ok=L.libera();
+    h+=`<div class="tempo-dia"><div class="tempo-cab"><span class="tempo-ic" style="font-size:1.6rem">${feita?'✅':ok?L.ic:'🔒'}</span><span><b>Aula ${i+1}: ${L.tit}</b><small>${feita?'Concluída':ok?'Disponível':'Conclua a aula anterior para liberar'}</small></span></div>${ok&&!feita?`<button class="btn azul peq uni-aula" data-licao="${k}" type="button">Fazer a aula</button>`:''}</div>`; });
+  h+='<p class="bol-nota">Cada aula rende o mesmo prêmio das outras lições e pontos no ranking.</p>';
+  $('#tempoConteudo').innerHTML=h; document.querySelector('#telaTempo h2').textContent='🎓 Universidade: renda fixa'; $('#telaTempo').hidden=false; SOM.abrir();
+  $('#tempoConteudo').querySelectorAll('.uni-aula').forEach(b=>b.onclick=()=>{ $('#telaTempo').hidden=true; abrirLicao(b.dataset.licao); });
+}
 function mostrarExtratoCorr(C,add){
   add('<p class="txt" style="margin-top:8px"><b>Extrato</b></p>');
   if(!C.extrato.length) add('<p class="txt" style="color:var(--sub)">Nenhuma movimentação ainda.</p>');
@@ -6788,6 +6800,26 @@ const LICOES={
     errado:'Quase! A LCA de 2 anos prende o dinheiro até o vencimento. Tente de novo.',
     nota:'Regras de exemplo, parecidas com as de verdade. Não é recomendação de investimento.',
     libera:()=>!!S.viuRF},
+  rf_ir:{ic:'🧾',tit:'Imposto de Renda e IOF',
+    falas:['Em CDB e Tesouro, o IR incide só sobre o <b>rendimento</b>, não sobre o valor que você investiu.',
+           'A alíquota cai com o tempo: <b>22,5%</b> até 180 dias, <b>20%</b> de 181 a 360 dias, <b>17,5%</b> de 361 a 720 dias e <b>15%</b> acima de 720 dias.',
+           'LCI e LCA, para pessoa física, são <b>isentas</b>. E quem resgata antes de 30 dias paga <b>IOF</b>, que vai diminuindo até zerar no 30º dia.'],
+    perg:'Você investiu R$ 1.000 em um CDB que rendeu R$ 100 em 1 ano. Quanto de IR incide, mais ou menos?',
+    ops:[{t:'R$ 17,50, que é 17,5% do rendimento.',ok:true},{t:'R$ 100, porque o IR incide sobre tudo.'},{t:'R$ 0, porque CDB não paga IR.'}],
+    certo:'Isso! O IR incide sobre o que rendeu, e a alíquota diminui quanto mais tempo o dinheiro fica aplicado. 💛',
+    errado:'Quase! Lembre que o IR é sobre o rendimento, não sobre o valor investido, e que 1 ano cai na faixa de 17,5%. Tente de novo.',
+    nota:'Regras de exemplo, parecidas com as de verdade. Não é recomendação de investimento.',
+    libera:()=>licaoFeita('rendafixa')},
+  rf_fgc:{ic:'🛡️',tit:'FGC e risco do banco',
+    falas:['Um CDB é uma promessa do <b>banco</b>. Se o banco quebrar, quem garante o pagamento é o <b>FGC</b>, um fundo criado pelos próprios bancos.',
+           'O FGC devolve até <b>R$ 250 mil</b> por CPF e por instituição, somando os produtos cobertos (CDB, LCI, LCA e poupança) de um mesmo banco.',
+           'O Tesouro Direto não usa o FGC: quem garante é o próprio <b>Governo Federal</b>. Mas o preço de um título pode subir ou cair antes do vencimento.'],
+    perg:'Você tem R$ 300 mil em CDBs de um único banco. Quanto o FGC garante, no máximo, se esse banco quebrar?',
+    ops:[{t:'R$ 250 mil, o limite por CPF e por banco.',ok:true},{t:'R$ 300 mil, porque o FGC cobre tudo.'},{t:'Nada, porque CDB não tem garantia.'}],
+    certo:'Isso! O limite é por CPF e por instituição. Para ter mais proteção, dá para dividir o dinheiro entre bancos diferentes. 💛',
+    errado:'Quase! Pense no limite de R$ 250 mil e em quem paga: o FGC, por CPF e por banco. Tente de novo.',
+    nota:'Regras de exemplo, parecidas com as de verdade. Não é recomendação de investimento.',
+    libera:()=>licaoFeita('rf_ir')},
   pagamento:{ic:'💳',tit:'Pix, débito ou crédito?',
     falas:['Cada jeito de pagar custa diferente para a adega. No <b>Pix</b>, o dinheiro cai <b>na hora</b> e <b>não tem taxa</b>.',
            'No <b>débito</b>, a maquininha fica com uns <b>1,5%</b>. No <b>crédito</b>, uns <b>3,5%</b>, e o dinheiro só chega <b>uns 30 dias depois</b>. Numa compra de R$ 50, são R$ 1,75 a menos.',
