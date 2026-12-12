@@ -4936,15 +4936,18 @@ function abrirGlossarioRF(){
   const uni=document.createElement('button'); uni.className='btn azul peq'; uni.type='button'; uni.textContent='🎓 Universidade: curso de renda fixa'; uni.onclick=()=>abrirUniRF(); $('#tempoConteudo').appendChild(uni);
 }
 
-// Universidade: curso de renda fixa (três aulas em ordem, usando o mesmo sistema de lições)
-const TRILHA_RF=['rendafixa','rf_ir','rf_fgc'];
+// Universidade: cursos de renda fixa e mercado de capitais (aulas em ordem, usando o sistema de lições)
+const CURSOS_UNI=[{nome:'Renda fixa',aulas:['rendafixa','rf_ir','rf_fgc']},{nome:'Mercado de capitais',aulas:['mc_bolsa','mc_ipo','mc_div']}];
 function abrirUniRF(){
-  const feitas=TRILHA_RF.filter(licaoFeita).length;
-  let h=`<p class="txt">Curso de renda fixa: ${feitas} de ${TRILHA_RF.length} aulas concluídas.</p>`;
-  TRILHA_RF.forEach((k,i)=>{ const L=LICOES[k], feita=licaoFeita(k), ok=L.libera();
-    h+=`<div class="tempo-dia"><div class="tempo-cab"><span class="tempo-ic" style="font-size:1.6rem">${feita?'✅':ok?L.ic:'🔒'}</span><span><b>Aula ${i+1}: ${L.tit}</b><small>${feita?'Concluída':ok?'Disponível':'Conclua a aula anterior para liberar'}</small></span></div>${ok&&!feita?`<button class="btn azul peq uni-aula" data-licao="${k}" type="button">Fazer a aula</button>`:''}</div>`; });
+  let h='';
+  CURSOS_UNI.forEach(cur=>{
+    const feitas=cur.aulas.filter(k=>licaoFeita(k)).length;
+    h+=`<p class="txt"><b>${cur.nome}</b>: ${feitas} de ${cur.aulas.length} aulas concluídas.</p>`;
+    cur.aulas.forEach((k,i)=>{ const L=LICOES[k], feita=licaoFeita(k), ok=L.libera();
+      h+=`<div class="tempo-dia"><div class="tempo-cab"><span class="tempo-ic" style="font-size:1.6rem">${feita?'✅':ok?L.ic:'🔒'}</span><span><b>Aula ${i+1}: ${L.tit}</b><small>${feita?'Concluída':ok?'Disponível':'Conclua a aula anterior para liberar'}</small></span></div>${ok&&!feita?`<button class="btn azul peq uni-aula" data-licao="${k}" type="button">Fazer a aula</button>`:''}</div>`; });
+  });
   h+='<p class="bol-nota">Cada aula rende o mesmo prêmio das outras lições e pontos no ranking.</p>';
-  $('#tempoConteudo').innerHTML=h; document.querySelector('#telaTempo h2').textContent='🎓 Universidade: renda fixa'; $('#telaTempo').hidden=false; SOM.abrir();
+  $('#tempoConteudo').innerHTML=h; document.querySelector('#telaTempo h2').textContent='🎓 Universidade'; $('#telaTempo').hidden=false; SOM.abrir();
   $('#tempoConteudo').querySelectorAll('.uni-aula').forEach(b=>b.onclick=()=>{ $('#telaTempo').hidden=true; abrirLicao(b.dataset.licao); });
 }
 function mostrarExtratoCorr(C,add){
@@ -6820,6 +6823,36 @@ const LICOES={
     errado:'Quase! Pense no limite de R$ 250 mil e em quem paga: o FGC, por CPF e por banco. Tente de novo.',
     nota:'Regras de exemplo, parecidas com as de verdade. Não é recomendação de investimento.',
     libera:()=>licaoFeita('rf_ir')},
+  mc_bolsa:{ic:'🏛️',tit:'Bolsa e ações',
+    falas:['O mercado de capitais é onde empresas captam dinheiro e investidores compram e vendem <b>ações</b>, que são partes da empresa.',
+           'Quem compra uma ação vira <b>sócio</b> da empresa, na proporção do que tem. Se a empresa vai bem, a ação tende a valorizar; se vai mal, pode cair.',
+           'Na bolsa brasileira (B3), as compras e vendas são feitas por meio de uma <b>corretora</b>, durante o pregão.'],
+    perg:'Ao comprar ações de uma empresa, o que você passa a ter?',
+    ops:[{t:'Uma parte da empresa, como sócio.',ok:true},{t:'Um empréstimo que a empresa deve pagar com juros.'},{t:'Uma garantia de lucro fixo todo mês.'}],
+    certo:'Isso! Ação é uma parte do capital da empresa. O retorno depende do preço e dos lucros, e isso traz risco. 💛',
+    errado:'Quase! Quem tem ação é sócio, não credor, e não há lucro garantido. Tente de novo.',
+    nota:'Regras de exemplo, parecidas com as de verdade. Não é recomendação de investimento.',
+    libera:()=>licaoFeita('rf_fgc')},
+  mc_ipo:{ic:'🚀',tit:'IPO: a empresa vai à bolsa',
+    falas:['IPO (oferta pública inicial) é a primeira vez em que uma empresa vende ações ao público na bolsa, abrindo o capital.',
+           'A empresa usa esse dinheiro para crescer, pagar dívidas ou investir. Os donos originais costumam continuar com parte das ações.',
+           'Depois do IPO, o preço das ações muda a cada negociação, conforme a oferta e a procura.'],
+    perg:'Qual é o principal objetivo de uma empresa ao fazer um IPO?',
+    ops:[{t:'Captar dinheiro vendendo ações ao público.',ok:true},{t:'Pagar todos os funcionários de uma vez.'},{t:'Trocar de dono sem vender nada.'}],
+    certo:'Isso! O IPO é uma forma de captar recursos abrindo o capital. 💛',
+    errado:'Quase! O IPO serve para a empresa captar dinheiro com a venda de ações ao público. Tente de novo.',
+    nota:'Regras de exemplo, parecidas com as de verdade. Não é recomendação de investimento.',
+    libera:()=>licaoFeita('mc_bolsa')},
+  mc_div:{ic:'💰',tit:'Dividendos e risco',
+    falas:['Quem tem ações pode ganhar de duas formas: com <b>dividendos</b>, parte do lucro que a empresa distribui, e com a <b>valorização</b> do preço da ação.',
+           'Os dividendos dependem do lucro. Se a empresa tem prejuízo, pode não pagar nada.',
+           'O preço também pode cair, e o investidor pode perder dinheiro. Por isso, ações costumam ter <b>risco maior</b> que a renda fixa.'],
+    perg:'Por que ações costumam ter risco maior que a renda fixa?',
+    ops:[{t:'Porque o retorno depende do lucro e do preço, que podem cair.',ok:true},{t:'Porque o governo nunca aceita ações como investimento.'},{t:'Porque ações não podem ser vendidas.'}],
+    certo:'Isso! Sem garantia de lucro nem de preço, o risco é maior. 💛',
+    errado:'Quase! Pense no que define o retorno de uma ação: o lucro da empresa e o preço, que podem subir ou cair. Tente de novo.',
+    nota:'Regras de exemplo, parecidas com as de verdade. Não é recomendação de investimento.',
+    libera:()=>licaoFeita('mc_ipo')},
   pagamento:{ic:'💳',tit:'Pix, débito ou crédito?',
     falas:['Cada jeito de pagar custa diferente para a adega. No <b>Pix</b>, o dinheiro cai <b>na hora</b> e <b>não tem taxa</b>.',
            'No <b>débito</b>, a maquininha fica com uns <b>1,5%</b>. No <b>crédito</b>, uns <b>3,5%</b>, e o dinheiro só chega <b>uns 30 dias depois</b>. Numa compra de R$ 50, são R$ 1,75 a menos.',
@@ -9320,7 +9353,7 @@ const POSTO={x:-31.0,z:0.6,pistas:[-31.95,-30.05,-26.9],ilhas:[-33.4,-28.6,-28.6
   VIZINHOS.push({o:{x:POSTO.x,abre:0,fecha:24},vitrine:vit,porta:null});
   // dois frentistas, de boné e camisa vermelha, um em cada ilha
   [-2.4,2.4].forEach((x,k)=>{ const f=montarPop({pele:pega(POP_PELES),cabelo:'bone',corCab:0xC2362B,estilo:'polo',roupa:0xC2362B,calca:0x22345A});
-    const lado=x<0?1:-1, base=new THREE.Vector3(POSTO.x+x+lado*0.75,0,POSTO.z+3.4);
+    const lado=x<0?1:-1, base=new THREE.Vector3(POSTO.x+x+lado*1.05,0,POSTO.z+3.4);
     f.position.copy(base); f.rotation.y=Math.PI; scene.add(f); POSTO.frentistas.push({g:f,base,pista:k,caminho:[],vel:1.6,passo:0,estado:'livre'}); });
 })();
 // segunda entrada pela Felice, só para caminhões (vai direto para a pista de diesel, sem cruzar a entrada dos carros)
@@ -9413,7 +9446,7 @@ function olharPara(F,x,z){ F.g.rotation.y=lerpAng(F.g.rotation.y,Math.atan2(x-F.
 function andarAte(F,p,dt){ if(F.g.position.distanceTo(p)<0.06){ const u=F.g.userData; u.pE.rotation.x=u.pD.rotation.x=0; u.corpo.position.y=0; return true; }
   const ch=p.x.toFixed(2)+'|'+p.z.toFixed(2); if(F.alvoAtual!==ch){ F.caminho=[p.clone()]; F.alvoAtual=ch; } mover(F,dt); return false; }
 // pontos ao redor do carro parado na pista k (o carro aponta para -z; a bomba fica do lado da ilha)
-function pontosCarro(v,k){ const xl=POSTO.pistas[k], zc=v.g.position.z, lado=POSTO.lados[k], lg=v.moto?1.0:(v.g.userData.lg||2), cam=v.caminhaoBR, ld=cam?1.12:0.78;
+function pontosCarro(v,k){ const xl=POSTO.pistas[k], zc=v.g.position.z, lado=POSTO.lados[k], lg=v.moto?1.0:(v.g.userData.lg||2), cam=v.caminhaoBR, ld=cam?1.12:1.05;   // frentista fica do lado de fora da faixa, sem encostar no carro
   return {tampa:new THREE.Vector3(xl+lado*ld,0,zc+lg*0.28), boca:new THREE.Vector3(xl+lado*(cam?0.9:0.55),cam?0.9:0.75,zc+lg*0.28),
           frente:new THREE.Vector3(xl+lado*0.25,0,zc-lg/2-0.55), vidro:new THREE.Vector3(xl+lado*0.85,0,zc-lg*0.12)}; }
 function atenderBomba(F,dt){
