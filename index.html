@@ -1279,7 +1279,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 14/12/2026 · reclamação com o fornecedor, lições revisáveis e novos prédios · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 14/12/2026 · reclamação com o fornecedor, rever lições (inclusive no ranking) e novos prédios · 🎄</p>
   </div>
 </section>
 
@@ -7053,11 +7053,11 @@ function responderLicao(b){
   $('#licaoConteudo').appendChild(fim);
   $('#btnLicaoOk').addEventListener('click',()=>$('#btnLicaoFechar').click());
   $('#btnLicaoRk').addEventListener('click',()=>{ $('#btnLicaoFechar').click(); abrirRanking('licoes'); });
+  setTimeout(()=>fim.scrollIntoView({behavior:'smooth',block:'end'}),60);
+}
 // Rever uma lição concluída pela lista do ranking (só as já feitas; não paga prêmio de novo)
 document.addEventListener('click',e=>{ const b=e.target.closest('.rk-rever'); if(!b) return; const k=b.dataset.licao; if(!licaoFeita(k)) return; $('#telaRanking').hidden=true; abrirLicao(k); });
 document.addEventListener('keydown',e=>{ if(e.key!=='Enter') return; const b=e.target.closest&&e.target.closest('.rk-rever'); if(b) b.click(); });
-  setTimeout(()=>fim.scrollIntoView({behavior:'smooth',block:'end'}),60);
-}
 $('#btnLicaoFechar').addEventListener('click',()=>{ $('#telaLicao').hidden=true; $('#telaLicao').style.zIndex=''; if(typeof rf!=='undefined'&&rf&&abaCorr==='rf'&&!$('#telaCorretora').hidden) renderRF(); });
 setInterval(()=>{ if(S){ checarLicaoPendente(); atualizarBtnFiado(); } },1000);
 
