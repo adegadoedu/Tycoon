@@ -469,6 +469,7 @@ body:not(.jogando) .alerta{display:none}
 .rk-licoes{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .rk-licoes span{font-size:.78rem;font-weight:800;border:2px solid var(--contorno);border-radius:999px;padding:2px 9px;background:#EEE;color:var(--sub)}
 .rk-licoes span.feita{background:#D8F5DD;color:var(--verde-esc)}
+.rk-licoes span.rk-rever{cursor:pointer;text-decoration:underline}
 /* compras */
 .compra-box{margin-top:10px;border:3px solid var(--contorno);border-radius:14px;padding:8px 10px;background:#FFFDF6}
 .compra-tit{font-weight:900;margin-bottom:4px}
@@ -1278,7 +1279,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 03/12/2026 · depósito e entrada de mercadoria · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 14/12/2026 · reclamação com o fornecedor, lições revisáveis e novos prédios · 🎄</p>
   </div>
 </section>
 
@@ -4944,7 +4945,7 @@ function abrirUniRF(){
     const feitas=cur.aulas.filter(k=>licaoFeita(k)).length;
     h+=`<p class="txt"><b>${cur.nome}</b>: ${feitas} de ${cur.aulas.length} aulas concluídas.</p>`;
     cur.aulas.forEach((k,i)=>{ const L=LICOES[k], feita=licaoFeita(k), ok=L.libera();
-      h+=`<div class="tempo-dia"><div class="tempo-cab"><span class="tempo-ic" style="font-size:1.6rem">${feita?'✅':ok?L.ic:'🔒'}</span><span><b>Aula ${i+1}: ${L.tit}</b><small>${feita?'Concluída':ok?'Disponível':'Conclua a aula anterior para liberar'}</small></span></div>${ok&&!feita?`<button class="btn azul peq uni-aula" data-licao="${k}" type="button">Fazer a aula</button>`:''}</div>`; });
+      h+=`<div class="tempo-dia"><div class="tempo-cab"><span class="tempo-ic" style="font-size:1.6rem">${feita?'✅':ok?L.ic:'🔒'}</span><span><b>Aula ${i+1}: ${L.tit}</b><small>${feita?'Concluída':ok?'Disponível':'Conclua a aula anterior para liberar'}</small></span></div>${ok&&!feita?`<button class="btn azul peq uni-aula" data-licao="${k}" type="button">Fazer a aula</button>`:''}${feita?`<button class="btn azul peq uni-aula" data-licao="${k}" type="button">Rever a aula</button>`:''}</div>`; });
   });
   h+='<p class="bol-nota">Cada aula rende o mesmo prêmio das outras lições e pontos no ranking.</p>';
   $('#tempoConteudo').innerHTML=h; document.querySelector('#telaTempo h2').textContent='🎓 Universidade'; $('#telaTempo').hidden=false; SOM.abrir();
@@ -7027,7 +7028,7 @@ async function abrirRkLicoes(){
   $('#telaRanking').hidden=false;
   const linha=(pos,nome,pts,lic,eu,visual,nv)=>{ const li=linhaRk(pos,nome,0,eu,false,visual,nv); li.querySelector('.val').textContent=`📚 ${lic} · ${pts} pts`; return li; };
   const regras='📚 100 pontos por lição · ⭐ +50 se acertar de primeira. As lições aparecem durante o jogo, quando o assunto acontece na adega.';
-  const minhas=`<div class="rk-licoes">${Object.entries(LICOES).map(([k,L])=>`<span class="${S.licoes&&S.licoes[k]?'feita':''}">${S.licoes&&S.licoes[k]?'✔':'🔒'} ${L.tit}</span>`).join('')}</div>`;
+  const minhas=`<div class="rk-licoes">${Object.entries(LICOES).map(([k,L])=>S.licoes&&S.licoes[k]?`<span class="feita rk-rever" data-licao="${k}" role="button" tabindex="0" title="Rever esta lição">✔ ${L.tit} · rever</span>`:`<span>🔒 ${L.tit}</span>`).join('')}</div>`;
   if(!rankingAtivo()){ lista.appendChild(linha(1,S.perfil?S.perfil.apelido:'Você',pontosLicoes(),licoesFeitasN(),true,S.perfil&&S.perfil.visual)); info.innerHTML=regras+minhas; return; }
   info.textContent='Carregando…';
   try{
@@ -7052,6 +7053,9 @@ function responderLicao(b){
   $('#licaoConteudo').appendChild(fim);
   $('#btnLicaoOk').addEventListener('click',()=>$('#btnLicaoFechar').click());
   $('#btnLicaoRk').addEventListener('click',()=>{ $('#btnLicaoFechar').click(); abrirRanking('licoes'); });
+// Rever uma lição concluída pela lista do ranking (só as já feitas; não paga prêmio de novo)
+document.addEventListener('click',e=>{ const b=e.target.closest('.rk-rever'); if(!b) return; const k=b.dataset.licao; if(!licaoFeita(k)) return; $('#telaRanking').hidden=true; abrirLicao(k); });
+document.addEventListener('keydown',e=>{ if(e.key!=='Enter') return; const b=e.target.closest&&e.target.closest('.rk-rever'); if(b) b.click(); });
   setTimeout(()=>fim.scrollIntoView({behavior:'smooth',block:'end'}),60);
 }
 $('#btnLicaoFechar').addEventListener('click',()=>{ $('#telaLicao').hidden=true; $('#telaLicao').style.zIndex=''; if(typeof rf!=='undefined'&&rf&&abaCorr==='rf'&&!$('#telaCorretora').hidden) renderRF(); });
@@ -9547,6 +9551,9 @@ function virarClienteFrentista(F){
   hit('jani',g,W+0.6,H+1.0,D+0.6,0,(H+1.0)/2,0);
   VIZINHOS.push({o:{x:JANI_POS.x,janelas:1},vitrine:new THREE.MeshBasicMaterial({color:0x6E8FA0}),porta:null});
 })();
+// ---------- extensão do Espaço Jani Carvalho até a BR (mesma ideia do 102): só os fundos, com 3 m de altura; a fachada do salão não se repete ----------
+(function(){ const W=3.8, zFundo=JANI_POS.z-2.2, ZB=-15.2, L=zFundo-ZB, zc=(zFundo+ZB)/2, xc=JANI_POS.x;
+  bloco(W,3.0,L,toon(0xE0DCD2),scene,xc,1.5,zc,0.03,0.02); bloco(W+0.2,0.12,L+0.2,toon(0x9A968E),scene,xc,3.06,zc); })();
 // ---------- placa verde da BR-116 ----------
 (function(){ const g=new THREE.Group(); g.position.set(-35.6,0,-15.7); scene.add(g);
   [-0.9,0.9].forEach(x=>bloco(0.12,3.0,0.12,toon(0x8A9096),g,x,1.5,0));
