@@ -8081,7 +8081,7 @@ function renderPainel(){
         <div class="stat"><span>Estoque</span><b>${e.estoque} / ${cap(k)}${e.pedido>0?` <span class="prox">🚚 +${e.pedido} a caminho</span>`:''}${atacQtd(k)?` <span class="prox">🚗 +${atacQtd(k)} do atacarejo</span>`:''}</b></div>
         <div class="stat"><span>Custo por unidade</span><b>${fmt(custoUnit(k))}</b></div>
         <div class="stat"><span>Preço médio (Adega real)</span><b>${fmt(valorEst(k))}</b></div>
-      </div><button class="btn azul peq" id="bGestao" type="button" style="margin:8px 0">📦 Gestão de estoque</button>`+botoesEntrada(k)+fardoBox(k)+(faltando(k)>0?(qtdPossivel(k)>0&&qtdPossivel(k)<faltando(k)?btnCusto(qtdPossivel(k)*custoUnit(k)+FRETE_PEDIDO,`🚚 Pedir +${qtdPossivel(k)} un.`,'bPedir'):btnCusto(custoPedido(k),`🚚 Pedir +${faltando(k)} un.`,'bPedir')):`<button class="btn azul" disabled>${e.pedido>0||atacQtd(k)?'Pedido a caminho':'Estoque completo'}</button>`)+
+      </div><button class="btn azul peq" id="bGestao" type="button" style="margin:8px 0">📦 Gestão de estoque</button>`+botoesEntrada(k)+botoesReclamar(k)+fardoBox(k)+(faltando(k)>0?(qtdPossivel(k)>0&&qtdPossivel(k)<faltando(k)?btnCusto(qtdPossivel(k)*custoUnit(k)+FRETE_PEDIDO,`🚚 Pedir +${qtdPossivel(k)} un.`,'bPedir'):btnCusto(custoPedido(k),`🚚 Pedir +${faltando(k)} un.`,'bPedir')):`<button class="btn azul" disabled>${e.pedido>0||atacQtd(k)?'Pedido a caminho':'Estoque completo'}</button>`)+
       `<details class="mais"><summary>Mais detalhes e onde comprar</summary>
         <div class="stats">
           <div class="stat"><span>Margem do setor</span><b>${Math.round(MARGEM[k]*100)}% <span class="prox">${papelSetor(k)}</span></b></div>
