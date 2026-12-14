@@ -1279,7 +1279,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 14/12/2026 · reclamação com o fornecedor, rever lições (inclusive no ranking) e novos prédios · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 14/12/2026 · corretora com início, carteira e negociar; reclamação com o fornecedor; rever lições · 🎄</p>
   </div>
 </section>
 
@@ -4682,15 +4682,102 @@ async function carregarCorretora(){
     corrStatus=await rpc('corretora_status',{p_id:S.perfil.id,p_token:S.perfil.token}); renderCorretora(); }
   catch(e){ b.innerHTML='<p class="txt centro">'+(/corretora_status/.test(e.message)?'A corretora ainda não foi instalada no servidor.':'Não foi possível abrir a corretora agora. Confira a internet.')+'</p>'; }
 }
-let abaCorr='conta';
+// ---------- Investimentos: Início, Carteira e Negociar (ordens a mercado, pelo preço atual) ----------
+const ABAS_NOVAS=['inicio','carteira','negociar'];
+let negTicker=null;
+const corCor=v=>v>=0?'#1E8A3A':'#C0392B';
+const sinalR=v=>(v>=0?'+':'')+fmt(v);
+function linhasCarteira(st){
+  const emp=st.empresas||[];
+  return (st.posicoes||[]).filter(p=>Number(p.qtd)>0).map(p=>{
+    const e=emp.find(x=>x.ticker===p.ticker)||{}, qtd=Number(p.qtd), pm=Number(p.custo_medio), pa=Number(e.preco||0);
+    const valor=Number(p.valor)||qtd*pa, aplicado=qtd*pm;
+    return {ticker:p.ticker, fundador_id:e.fundador_id, status:e.status, qtd, pm, pa, valor, aplicado, res:valor-aplicado};
+  });
+}
+async function renderInvNovo(b,C){
+  abasCorr(b);
+  const box=document.createElement('div'); b.appendChild(box);
+  box.innerHTML='<p class="txt centro">Carregando…</p>';
+  const aba=abaCorr;
+  let st;
+  try{ st=await rpc('ipo_status',{p_id:S.perfil.id,p_token:S.perfil.token}); }
+  catch(e){ box.innerHTML='<p class="txt centro">'+(/ipo_status/.test(e.message)?'A bolsa ainda não foi instalada no servidor.':'Não foi possível carregar a carteira agora.')+'</p>'; return; }
+  if(abaCorr!==aba||!box.isConnected) return;
+  const L=linhasCarteira(st), listadas=(st.empresas||[]).filter(x=>x.status==='listada');
+  const saldo=Number(C.saldo), emAcoes=L.reduce((s,x)=>s+x.valor,0), res=L.reduce((s,x)=>s+x.res,0);
+  const irPara=a=>{ abaCorr=a; SOM.clique&&SOM.clique(); renderCorretora(); };
+  if(aba==='inicio'){
+    box.innerHTML=`<div class="fin-card"><h3>📈 Sua corretora</h3>
+      <div class="stat"><span>Patrimônio na corretora</span><b>${fmt(saldo+emAcoes)}</b></div>
+      <div class="stat"><span>Em ações</span><b>${fmt(emAcoes)}</b></div>
+      <div class="stat"><span>Saldo disponível</span><b>${fmt(saldo)}</b></div>
+      <div class="stat"><span>Resultado nas ações</span><b style="color:${corCor(res)}">${sinalR(res)}</b></div></div>
+      <p class="txt">Compre e venda ações das adegas listadas na bolsa. Você paga com o saldo da corretora.</p>
+      <div class="corr-rapidos"><button type="button" class="btn" data-go="carteira">Ver carteira</button><button type="button" class="btn" data-go="negociar">Negociar</button></div>`;
+    box.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>irPara(x.dataset.go));
+    return;
+  }
+  if(aba==='carteira'){
+    if(!L.length){ box.innerHTML='<p class="txt centro">Você ainda não tem ações. Vá em Negociar para comprar.</p>'; return; }
+    box.innerHTML=`<div class="fin-card"><div class="stat"><span>Total em ações</span><b>${fmt(emAcoes)}</b></div><div class="stat"><span>Resultado total</span><b style="color:${corCor(res)}">${sinalR(res)}</b></div></div>`+
+      L.map(x=>`<div class="fin-card"><h3>${escIPO(x.ticker)}</h3>
+        <div class="stat"><span>Quantidade</span><b>${x.qtd.toLocaleString('pt-BR')}</b></div>
+        <div class="stat"><span>Preço médio</span><b>${fmt(x.pm)}</b></div>
+        <div class="stat"><span>Preço atual</span><b>${fmt(x.pa)}</b></div>
+        <div class="stat"><span>Posição</span><b>${fmt(x.valor)}</b></div>
+        <div class="stat"><span>Resultado</span><b style="color:${corCor(x.res)}">${sinalR(x.res)}</b></div>
+        <button type="button" class="btn peq" data-neg="${escIPO(x.ticker)}">Negociar</button></div>`).join('');
+    box.querySelectorAll('[data-neg]').forEach(x=>x.onclick=()=>{ negTicker=x.dataset.neg; irPara('negociar'); });
+    return;
+  }
+  // Negociar
+  if(!listadas.length){ box.innerHTML='<p class="txt centro">Ainda não há adegas listadas na bolsa.</p>'; return; }
+  if(!listadas.some(x=>x.ticker===negTicker)) negTicker=listadas[0].ticker;
+  const e=listadas.find(x=>x.ticker===negTicker), pos=L.find(x=>x.ticker===e.ticker), qtdPos=pos?pos.qtd:0;
+  box.innerHTML=`<div class="fin-card"><div class="missao-txt">Negociar</div>
+    <select id="negSel">${listadas.map(x=>`<option value="${escIPO(x.ticker)}" ${x.ticker===negTicker?'selected':''}>${escIPO(x.ticker)} · ${fmt(Number(x.preco))}</option>`).join('')}</select>
+    <div class="stat"><span>Preço atual</span><b>${fmt(Number(e.preco))}</b></div>
+    <div class="stat"><span>Sua posição</span><b>${qtdPos.toLocaleString('pt-BR')} ações</b></div>
+    <div class="stat"><span>Saldo disponível</span><b>${fmt(saldo)}</b></div>
+    <div class="missao-txt" style="margin-top:8px">Quantidade</div>
+    <div class="corr-rapidos"><button type="button" class="pilula" id="negMenos">−</button><input id="negQtd" inputmode="numeric" autocomplete="off" value="1" style="max-width:120px;text-align:center"><button type="button" class="pilula" id="negMais">+</button></div>
+    <div class="stat"><span>Valor estimado</span><b id="negEst"></b></div>
+    <p class="txt">As ordens são executadas na hora, pelo preço atual. Ordens com preço limite e o livro de ofertas ainda não estão disponíveis.</p>
+    <div class="corr-rapidos"><button type="button" class="btn" id="negCom">Comprar</button><button type="button" class="btn" id="negVen" ${qtdPos?'':'disabled'} style="background:var(--painel2);color:var(--texto,#2A1A12)">Vender</button></div></div>`;
+  const qIn=box.querySelector('#negQtd'), est=box.querySelector('#negEst');
+  const lerQ=()=>Math.floor(Number(String(qIn.value).replace(/\D/g,''))||0);
+  const atualiza=()=>{ est.textContent=fmt(lerQ()*Number(e.preco)); };
+  box.querySelector('#negSel').onchange=ev=>{ negTicker=ev.target.value; renderCorretora(); };
+  qIn.addEventListener('input',atualiza);
+  box.querySelector('#negMenos').onclick=()=>{ qIn.value=Math.max(1,lerQ()-1); atualiza(); };
+  box.querySelector('#negMais').onclick=()=>{ qIn.value=lerQ()+1; atualiza(); };
+  atualiza();
+  const run=async tipo=>{
+    const q=lerQ(); if(!(q>=1)) return alert('Digite uma quantidade de ações.');
+    if(tipo==='v'&&q>qtdPos) return alert('Você não tem ações suficientes para vender.');
+    if(!confirm((tipo==='c'?'Comprar ':'Vender ')+q+' ações de '+e.ticker+' a '+fmt(Number(e.preco))+'?')) return;
+    try{ const r=await rpc(tipo==='c'?'ipo_comprar':'ipo_vender',{p_id:S.perfil.id,p_token:S.perfil.token,p_fundador:e.fundador_id,p_qtd:q});
+      toastMissao((tipo==='c'?'📈 Compra':'📉 Venda')+' de '+q+' ações feita a '+fmt(Number(r.preco))+'.');
+      await carregarCorretora(); }
+    catch(err){ alert(msgIPO(err)); }
+  };
+  box.querySelector('#negCom').onclick=()=>run('c');
+  box.querySelector('#negVen').onclick=()=>run('v');
+}
+let abaCorr='inicio';
 function abasCorr(b){
   const d=document.createElement('div'); d.className='cat-filtros corr-abas';
-  d.innerHTML=`<button type="button" data-a="conta" class="${abaCorr==='conta'?'ativo':''}">👛 Conta</button><button type="button" data-a="rf" class="${abaCorr==='rf'?'ativo':''}">💰 Renda fixa</button>`;
+  d.innerHTML=`<button type="button" data-a="inicio" class="${abaCorr==='inicio'?'ativo':''}">📊 Início</button><button type="button" data-a="carteira" class="${abaCorr==='carteira'?'ativo':''}">💼 Carteira</button><button type="button" data-a="negociar" class="${abaCorr==='negociar'?'ativo':''}">🔁 Negociar</button><button type="button" data-a="conta" class="${abaCorr==='conta'?'ativo':''}">👛 Conta</button><button type="button" data-a="rf" class="${abaCorr==='rf'?'ativo':''}">💰 Renda fixa</button>`;
   d.querySelectorAll('button').forEach(x=>x.onclick=()=>{ abaCorr=x.dataset.a; SOM.abrir(); if(abaCorr==='rf') carregarRF(); else renderCorretora(); });
   b.appendChild(d);
 }
 function renderCorretora(){
   const C=corrStatus, b=$('#corrConteudo'); b.innerHTML='';
+  if(ABAS_NOVAS.includes(abaCorr)){
+    if(!C) return carregarCorretora();
+    if(!C.liberado) abaCorr='conta'; else return renderInvNovo(b,C);
+  }
   const add=h=>{ const d=document.createElement('div'); d.innerHTML=h; while(d.firstChild) b.appendChild(d.firstChild); };
   abasCorr(b);
   add(`<div class="corr-saldo"><span>Saldo na corretora</span><b>${fmt(Number(C.saldo))}</b></div>`);
