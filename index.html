@@ -1279,7 +1279,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 14/12/2026 · modo andar (controle do Edu, Caixa ou Gerente com joystick e teclado); corretora; reclamação; rever lições · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 14/12/2026 · corretora com início (com renda fixa), carteira e negociar; reclamação; rever lições · 🎄</p>
   </div>
 </section>
 
@@ -8331,9 +8331,7 @@ function tocarMundo(e){
   ray.setFromCamera(ptr,cam);
   const h=ray.intersectObjects(alvos,false)[0];
   if(!h){ fecharPainel(); return; }
-  acionarAlvo(h.object.userData.alvo);
-}
-function acionarAlvo(a){
+  const a=h.object.userData.alvo;
   if(a==='pilha'){ if(pilhaValor>=1) coletar(); else abrirPainel('caixa'); }
   else if(a==='pdr') abrirPdr();
   else if(a==='santo') abrirSanto();
@@ -8352,7 +8350,6 @@ canvas.addEventListener('wheel',e=>{ e.preventDefault(); zoomCam(e.deltaY>0?1.1:
 window.addEventListener('keydown',e=>{
   if(!podeMexer()||/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||'')) return;
   const p=40, k=e.key.toLowerCase();
-  if(ANDAR.ativo&&/^(arrow|[wasd])/.test(k)) return;
   if(k==='arrowleft'||k==='a') moverCam(p,0); else if(k==='arrowright'||k==='d') moverCam(-p,0);
   else if(k==='arrowup'||k==='w') moverCam(0,p); else if(k==='arrowdown'||k==='s') moverCam(0,-p);
   else if(k==='+'||k==='=') zoomCam(0.9); else if(k==='-'||k==='_') zoomCam(1.1);
@@ -8725,139 +8722,6 @@ function atualizarEdu(dt){
   if(E.aceno>0){ E.aceno-=dt; u.bE.rotation.z=-2.15+Math.sin(performance.now()/150)*0.35; u.bE.rotation.x=-0.25; }
   else { u.bE.rotation.z+=(-0.14-u.bE.rotation.z)*Math.min(1,dt*8); u.bE.rotation.x*=Math.max(0,1-dt*8); }
 }
-
-// ================= Modo andar: o jogador controla o personagem (Edu, Caixa ou Gerente) =================
-const ANDAR={ativo:false,pers:'edu',g:null,pos:new THREE.Vector3(-0.6,0,-0.5),obst:null,teclas:{},joy:{x:0,y:0,id:null},passo:0,perto:null,ui:null};
-const ANDAR_NOMES={edu:'Edu',caixa:'Caixa',gerente:'Gerente'};
-const ANDAR_VEL=2.6, ANDAR_RAIO=0.3, TECLAS_ANDAR=['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'];
-function andarPersDisp(){ return ['edu','caixa'].concat(S.gerente?['gerente']:[]); }
-function andarMontar(tipo){
-  if(ANDAR.g) scene.remove(ANDAR.g);
-  ANDAR.g=montarPop(PRESETS[tipo]); ANDAR.g.position.copy(ANDAR.pos); ANDAR.g.visible=ANDAR.ativo; scene.add(ANDAR.g);
-}
-// os prédios viram caixas de colisão: quem tem mais de 0,9 de altura é parede; calçada e rua ficam livres
-function andarObstaculos(){
-  if(ANDAR.obst) return ANDAR.obst;
-  ANDAR.obst=[];
-  scene.children.forEach(o=>{
-    if(!o.visible||o.isLight||o.isCamera||(o.userData&&o.userData.pE)||o===ANDAR.g) return;
-    const b=new THREE.Box3().setFromObject(o);
-    if(b.isEmpty()||b.max.y-b.min.y<0.9||b.max.y<0.5) return;
-    ANDAR.obst.push(b);
-  });
-  return ANDAR.obst;
-}
-function andarLivre(x,z){
-  for(const b of andarObstaculos()){
-    const cx=Math.max(b.min.x,Math.min(x,b.max.x)), cz=Math.max(b.min.z,Math.min(z,b.max.z));
-    if((x-cx)*(x-cx)+(z-cz)*(z-cz)<ANDAR_RAIO*ANDAR_RAIO) return false;
-  }
-  return true;
-}
-function andarAcharLivre(){
-  if(andarLivre(ANDAR.pos.x,ANDAR.pos.z)) return;
-  for(let r=0.5;r<8;r+=0.5) for(let a=0;a<6.283;a+=0.5){
-    const x=ANDAR.pos.x+Math.cos(a)*r, z=ANDAR.pos.z+Math.sin(a)*r;
-    if(andarLivre(x,z)){ ANDAR.pos.set(x,0,z); return; }
-  }
-}
-function andarAlternar(){
-  ANDAR.ativo=!ANDAR.ativo; ANDAR.obst=null; ANDAR.teclas={}; ANDAR.joy={x:0,y:0,id:null};
-  if(ANDAR.ativo){
-    if(!ANDAR.g) andarMontar(ANDAR.pers);
-    andarAcharLivre(); ANDAR.g.position.copy(ANDAR.pos); ANDAR.g.visible=true;
-    alvoCam.set(ANDAR.pos.x,0,ANDAR.pos.z);
-  } else {
-    if(ANDAR.g) ANDAR.g.visible=false;
-    centralizarCam();
-  }
-  andarMostrarUI();
-}
-function andarTrocar(){
-  const L=andarPersDisp(), i=L.indexOf(ANDAR.pers);
-  ANDAR.pers=L[(i+1)%L.length];
-  andarMontar(ANDAR.pers);
-  andarMostrarUI();
-}
-function andarMostrarUI(){
-  const u=ANDAR.ui; if(!u) return;
-  const jogando=document.body.classList.contains('jogando');
-  u.bt.hidden=!jogando; u.bp.hidden=!(jogando&&ANDAR.ativo);
-  u.joy.style.display=(jogando&&ANDAR.ativo)?'block':'none';
-  u.bt.textContent=ANDAR.ativo?'🏠 Parar de andar':'🚶 Andar';
-  u.bp.textContent='👤 '+ANDAR_NOMES[ANDAR.pers]+' · trocar';
-  if(!ANDAR.ativo||!ANDAR.perto) u.ba.hidden=true;
-}
-function andarJoyMover(e){
-  const u=ANDAR.ui, r=u.joy.getBoundingClientRect(), R=r.width/2, dx=e.clientX-(r.left+R), dy=e.clientY-(r.top+R);
-  const m=Math.hypot(dx,dy)||1, n=Math.min(1,m/(R*0.7)), ux=dx/m, uy=dy/m;
-  ANDAR.joy.x=ux*n; ANDAR.joy.y=uy*n;
-  u.knob.style.transform='translate('+(ux*n*R*0.7)+'px,'+(uy*n*R*0.7)+'px)';
-}
-function atualizarAndar(dt){
-  if(!ANDAR.ui) return;
-  if(!ANDAR.ativo||!ANDAR.g){ if(ANDAR.ui.bt.hidden!==!document.body.classList.contains('jogando')) andarMostrarUI(); return; }
-  const t=ANDAR.teclas;
-  let ix=(t.d||t.arrowright?1:0)-(t.a||t.arrowleft?1:0)+ANDAR.joy.x;
-  let iz=(t.w||t.arrowup?1:0)-(t.s||t.arrowdown?1:0)-ANDAR.joy.y;
-  const m=Math.hypot(ix,iz), u=ANDAR.g.userData, p=ANDAR.pos;
-  if(m>0.05){
-    ix/=Math.max(1,m); iz/=Math.max(1,m);
-    // a frente é a direção para onde a câmera olha; a direita é a frente girada 90 graus
-    const F=new THREE.Vector3(-OFF.x,0,-OFF.z).normalize(), R=new THREE.Vector3(-F.z,0,F.x);
-    const vx=R.x*ix+F.x*iz, vz=R.z*ix+F.z*iz;
-    const dx=vx*ANDAR_VEL*dt, dz=vz*ANDAR_VEL*dt;
-    if(andarLivre(p.x+dx,p.z)) p.x+=dx;
-    if(andarLivre(p.x,p.z+dz)) p.z+=dz;
-    ANDAR.g.rotation.y=lerpAng(ANDAR.g.rotation.y,Math.atan2(vx,vz),0.25);
-    ANDAR.passo+=dt*11;
-    const s=Math.sin(ANDAR.passo);
-    u.pE.rotation.x=s*0.6; u.pD.rotation.x=-s*0.6; u.corpo.position.y=Math.abs(s)*0.05;
-  } else {
-    u.pE.rotation.x*=Math.max(0,1-dt*10); u.pD.rotation.x*=Math.max(0,1-dt*10); u.corpo.position.y=0;
-  }
-  ANDAR.g.position.set(p.x,0,p.z);
-  // a câmera segue o personagem, por trás e no mesmo ângulo de sempre
-  alvoCam.x+=(p.x-alvoCam.x)*Math.min(1,dt*5); alvoCam.z+=(p.z-alvoCam.z)*Math.min(1,dt*5);
-  cam.position.copy(alvoCam).addScaledVector(OFF,CAM_LONGE); cam.lookAt(alvoCam);
-  // o botão "Abrir" aparece quando o personagem chega perto de um prédio ou setor
-  let perto=null, dmin=1.2;
-  for(const a of alvos){
-    const b=new THREE.Box3().setFromObject(a);
-    const cx=Math.max(b.min.x,Math.min(p.x,b.max.x)), cz=Math.max(b.min.z,Math.min(p.z,b.max.z));
-    const d=Math.hypot(p.x-cx,p.z-cz);
-    if(d<dmin){ dmin=d; perto=a; }
-  }
-  ANDAR.perto=perto?perto.userData.alvo:null;
-  ANDAR.ui.ba.hidden=!ANDAR.perto;
-  if(ANDAR.perto) ANDAR.ui.ba.textContent='Abrir';
-  if(ANDAR.ui.bt.hidden!==!document.body.classList.contains('jogando')) andarMostrarUI();
-}
-(function andarInterface(){
-  const st=document.createElement('style');
-  st.textContent='#andarBtn,#andarPers,#andarAbrir{position:fixed;z-index:30;border:0;border-radius:999px;padding:10px 16px;font:700 15px system-ui,sans-serif;background:#FFF7E8;color:#2A1A12;box-shadow:0 3px 0 #2A1A12;cursor:pointer}'+
-    '#andarBtn{right:12px;top:150px}#andarPers{right:12px;top:208px}#andarAbrir{left:50%;transform:translateX(-50%);bottom:170px;background:#F2A516}'+
-    '#andarJoy{position:fixed;left:18px;bottom:18px;width:130px;height:130px;border-radius:50%;background:rgba(255,247,232,.35);border:3px solid #2A1A12;z-index:30;touch-action:none;display:none}'+
-    '#andarKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#FFF7E8;border:3px solid #2A1A12;pointer-events:none}';
-  document.head.appendChild(st);
-  const mk=(tag,id,txt)=>{ const e=document.createElement(tag); if(id) e.id=id; if(txt) e.textContent=txt; document.body.appendChild(e); return e; };
-  const bt=mk('button','andarBtn','🚶 Andar'), bp=mk('button','andarPers','👤 Edu · trocar'), ba=mk('button','andarAbrir','Abrir');
-  ba.hidden=true; bp.hidden=true;
-  const joy=mk('div','andarJoy'), knob=document.createElement('div'); knob.id='andarKnob'; joy.appendChild(knob);
-  ANDAR.ui={bt,bp,ba,joy,knob};
-  bt.addEventListener('click',e=>{ e.stopPropagation(); andarAlternar(); });
-  bp.addEventListener('click',e=>{ e.stopPropagation(); andarTrocar(); });
-  ba.addEventListener('click',e=>{ e.stopPropagation(); if(ANDAR.perto) acionarAlvo(ANDAR.perto); });
-  joy.addEventListener('pointerdown',e=>{ e.stopPropagation(); ANDAR.joy.id=e.pointerId; joy.setPointerCapture(e.pointerId); andarJoyMover(e); });
-  joy.addEventListener('pointermove',e=>{ if(ANDAR.joy.id===e.pointerId) andarJoyMover(e); });
-  const soltar=e=>{ if(ANDAR.joy.id===e.pointerId){ ANDAR.joy={x:0,y:0,id:null}; knob.style.transform=''; } };
-  joy.addEventListener('pointerup',soltar); joy.addEventListener('pointercancel',soltar);
-  window.addEventListener('keydown',e=>{
-    const k=e.key.toLowerCase();
-    if(ANDAR.ativo&&TECLAS_ANDAR.includes(k)&&!/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||'')){ ANDAR.teclas[k]=true; e.preventDefault(); }
-  });
-  window.addEventListener('keyup',e=>{ ANDAR.teclas[e.key.toLowerCase()]=false; });
-})();
 function laco(){
   requestAnimationFrame(laco);
   const dt=Math.min(relogio.getDelta(),0.05);
@@ -8887,7 +8751,6 @@ function laco(){
   atendentes.concat(edus).forEach((a,i)=>{ if(a.visible&&!(G.estado!=='livre'&&G.g===a)) a.userData.corpo.position.y=Math.abs(Math.sin(performance.now()/300+i))*0.03; });
   for(let i=confetes.length-1;i>=0;i--){const c=confetes[i];c.t+=dt;c.v.y-=6*dt;c.m.position.addScaledVector(c.v,dt);c.m.rotation.x+=c.r.x*dt;c.m.rotation.y+=c.r.y*dt;if(c.t>1.4||c.m.position.y<0.05){scene.remove(c.m);c.m.geometry.dispose();c.m.material.dispose();confetes.splice(i,1);}}
   posicionarSelos(); posicionarCobrancas(); posicionarMesas(); posicionarReceber(); posicionarPdr(); posicionarSanto(); posicionarSeg(); posicionarParc(); posicionarVit();
-  atualizarAndar(dt);
   renderer.render(scene,cam);
 }
 function renderPainelLeve(){
