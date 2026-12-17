@@ -2518,7 +2518,7 @@ function atualizarClientes(dt){
         olhar(c,new THREE.Vector3(0,0,-1));
         if(!(c.caixa===0&&caixaAusente())){ c.t+=dt; if(!c.pedeFiado&&!c.pedeSaque&&automatico(c.caixa)&&c.t>=tempoPagar()) cobrar(c,'auto'); }
         break;
-      case 'indoMesa': if(mover(c,dt)){ const a=c.assento; c.estado='sentado'; c.t=TEMPO_MESA; a.estado='ocupado'; a.copo.visible=true; c.g.rotation.y=Math.atan2(-a.lado,0); c.g.position.y=0.12; c.g.userData.pE.rotation.x=c.g.userData.pD.rotation.x=-1.35; c.g.userData.sacola.visible=false; } break;
+      case 'indoMesa': if(mover(c,dt)){ const a=c.assento; c.estado='sentado'; c.t=TEMPO_MESA; a.estado='ocupado'; a.copo.visible=true; if(c.pegou&&c.pegou.refri>0&&(S.limao||0)>0) S.limao--; c.g.rotation.y=Math.atan2(-a.lado,0); c.g.position.y=0.12; c.g.userData.pE.rotation.x=c.g.userData.pD.rotation.x=-1.35; c.g.userData.sacola.visible=false; } break;
       case 'sentado':{
         const a=c.assento; c.t-=dt; c.g.userData.corpo.position.y=Math.abs(Math.sin(c.t*2.5))*0.02;
         if(Math.random()<dt*0.5) pop(c.g.position.clone().setY(1.6),pega(['😋','🥤','🍿','😄']),'');
@@ -8722,11 +8722,44 @@ function atualizarEdu(dt){
   if(E.aceno>0){ E.aceno-=dt; u.bE.rotation.z=-2.15+Math.sin(performance.now()/150)*0.35; u.bE.rotation.x=-0.25; }
   else { u.bE.rotation.z+=(-0.14-u.bE.rotation.z)*Math.min(1,dt*8); u.bE.rotation.x*=Math.max(0,1-dt*8); }
 }
+
+// ================= Limão: o Edu vai ao sacolão a cada 20 minutos do jogo =================
+// Cada refrigerante consumido na mesa gasta 1 limão. A sacola traz 10 limões e custa R$ 15,00 (o valor não aparece na tela).
+const LIMAO={intervalo:20, sacola:10, preco:15, indo:false, g:null};
+function limaoAtualizar(){
+  if(!S||!document.body.classList.contains('jogando')) return;
+  const agora=horasJogo()*60;
+  if(S.limaoProx==null) S.limaoProx=agora+LIMAO.intervalo;
+  if(agora<S.limaoProx||LIMAO.indo) return;
+  S.limaoProx=agora+LIMAO.intervalo;
+  if((S.din||0)<LIMAO.preco) return;
+  viagemSacolao();
+}
+function viagemSacolao(){
+  const L=BAIRRO.lojas.find(l=>l.cor===0x4F9A2E); // o sacolão (verde)
+  if(!L) return;
+  if(!LIMAO.g){ LIMAO.g=pessoaV(VISUAL_PADRAO); LIMAO.g.visible=false; scene.add(LIMAO.g); }
+  const g=LIMAO.g, porta=V0(L.xd,Z_PORTA);
+  const ida=rota(FORA_PORTA,porta).concat([porta]), volta=rota(porta,FORA_PORTA).concat([FORA_PORTA.clone()]);
+  LIMAO.indo=true;
+  S.din-=LIMAO.preco; atualizarHUD();
+  toastMissao('🍋 O Edu foi ao sacolão buscar limão.');
+  const a=ator(g,[
+    {pos:FORA_PORTA.clone()},{vis:true,vel:1.3},{ir:ida},{vis:false},{espera:6},
+    {pos:porta.clone()},{vis:true},{fn:()=>{ if(g.userData.sacola) g.userData.sacola.visible=true; }},
+    {ir:volta},{fn:()=>{
+      g.visible=false; if(g.userData.sacola) g.userData.sacola.visible=false;
+      S.limao=(S.limao||0)+LIMAO.sacola; LIMAO.indo=false; atualizarHUD();
+      toastMissao('🍋 Limão na Adega: '+S.limao);
+      BAIRRO.atores=BAIRRO.atores.filter(x=>x!==a);
+    }}
+  ]);
+}
 function laco(){
   requestAnimationFrame(laco);
   const dt=Math.min(relogio.getDelta(),0.05);
   if(ENT.ativo){ if(!adegaPausada()) atualizarEntrega(dt); renderer.render(cenaEnt,camEnt); return; }
-  if(tempoPronto){ atualizarCeu(dt); tRel+=dt; if(tRel>0.5){ tRel=0; atualizarRelogio(); if(ruaPronta) atualizarVizinhos(); } if(ruaPronta) atualizarTransito(dt); atualizarArvore(dt); if(typeof balancarArvores==='function') balancarArvores(dt); if(grafPronto){ atualizarRealismo(dt); atualizarGuardaChuvas(dt); } }
+  if(tempoPronto){ atualizarCeu(dt); tRel+=dt; if(tRel>0.5){ tRel=0; atualizarRelogio(); limaoAtualizar(); if(ruaPronta) atualizarVizinhos(); } if(ruaPronta) atualizarTransito(dt); atualizarArvore(dt); if(typeof balancarArvores==='function') balancarArvores(dt); if(grafPronto){ atualizarRealismo(dt); atualizarGuardaChuvas(dt); } }
   if(document.body.classList.contains('jogando')&&!adegaPausada()){
     S.tempoJogo=(S.tempoJogo||0)+dt;
     proxCliente-=dt;
