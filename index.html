@@ -8731,8 +8731,14 @@ function limaoAtualizar(){
   const agora=horasJogo()*60;
   if(S.limaoProx==null) S.limaoProx=agora+LIMAO.intervalo;
   if(agora<S.limaoProx||LIMAO.indo) return;
+  // sem dinheiro no caixa: avisa (sem mostrar o preço) e tenta de novo logo depois
+  if((S.din||0)<LIMAO.preco){
+    S.limaoProx=agora+3;
+    if(!LIMAO.avisou){ LIMAO.avisou=true; toastMissao('🍋 O caixa está sem dinheiro para o Edu comprar limão. Ele tenta de novo daqui a pouco.'); }
+    return;
+  }
+  LIMAO.avisou=false;
   S.limaoProx=agora+LIMAO.intervalo;
-  if((S.din||0)<LIMAO.preco) return;
   viagemSacolao();
 }
 function viagemSacolao(){
