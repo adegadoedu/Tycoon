@@ -4530,7 +4530,9 @@ function abrirGestao(){
 }
 $('#btnGestaoFechar').addEventListener('click',()=>{ $('#telaGestao').hidden=true; });
 function abrirAvisos(){ const L=$('#avisosLista'); L.innerHTML=''; if(!AVISOS.length) L.innerHTML='<p class="txt">Nenhum aviso ainda.</p>';
-  AVISOS.forEach(a=>{ const d=document.createElement('div'); d.className='aviso-item'; d.textContent=a.t; const sm=document.createElement('small'); sm.textContent=a.h.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); d.appendChild(sm); L.appendChild(d); });
+  AVISOS.forEach(a=>{ const d=document.createElement('div'); d.className='aviso-item'; d.textContent=a.t; const sm=document.createElement('small'); sm.textContent=a.h.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); d.appendChild(sm);
+    if(a.gestao){ d.style.cursor='pointer'; d.addEventListener('click',()=>{ $('#telaAvisos').hidden=true; SOM.abrir(); abrirGestao(); }); }
+    L.appendChild(d); });
   avisosNovos=0; atualizarBtnAvisos(); $('#telaAvisos').hidden=false; SOM.abrir(); }
 $('#btnAvisos').addEventListener('click',abrirAvisos);
 $('#btnAvisosFechar').addEventListener('click',()=>{ $('#telaAvisos').hidden=true; });
@@ -4605,7 +4607,7 @@ $('#btnAlbum').addEventListener('click',abrirAlbum);
 $('#btnAlbumFechar').addEventListener('click',()=>{ $('#telaAlbum').hidden=true; });
 function toastMissao(t){ const a=$('#toastMissao'); registrarAviso(t); a.textContent=t; a.dataset.gestao=''; a.hidden=false; toastAgendar(toastTempo(t)); }
 // aviso de chegada: tocar nele abre a gestão de estoque para dar entrada
-function toastChegada(t){ toastMissao(t); const a=$('#toastMissao'); a.dataset.gestao='1'; }
+function toastChegada(t){ toastMissao(t); const a=$('#toastMissao'); a.dataset.gestao='1'; if(AVISOS[0]) AVISOS[0].gestao=true; }
 (function(){ const a=document.getElementById('toastMissao'); if(!a) return; a.addEventListener('click',()=>{ if(a.dataset.gestao==='1'){ toastFechar(); SOM.abrir(); abrirGestao(); } }); })();
 (function(){ const a=document.getElementById('toastMissao'); if(!a) return;
   a.addEventListener('pointerdown',()=>{ toastPausado=true; clearTimeout(tToastMissao); });
