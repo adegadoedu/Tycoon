@@ -8725,7 +8725,7 @@ function atualizarEdu(dt){
 
 // ================= Limão: o Edu vai ao sacolão a cada 20 minutos do jogo =================
 // Cada refrigerante consumido na mesa gasta 1 limão. A sacola traz 10 limões e custa R$ 15,00 (o valor não aparece na tela).
-const LIMAO={intervalo:20, sacola:10, preco:15, indo:false, g:null};
+const LIMAO={intervalo:720, sacola:10, preco:15, indo:false, g:null}; // intervalo em minutos de jogo (1 hora de jogo = 150 s reais): 720 min = 30 min reais
 function limaoAtualizar(){
   if(!S||!document.body.classList.contains('jogando')) return;
   const agora=horasJogo()*60;
