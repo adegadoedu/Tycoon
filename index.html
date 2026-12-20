@@ -2879,13 +2879,35 @@ async function garantirRegistro(){
 }
 let ultimoEnvio='';
 let ultimoSalvo=0;
+// Progresso da conta: ao abrir o jogo, o aparelho compara a cópia local com a da nuvem e mantém a MELHOR
+// (maior faturamento total; em empate, mais tempo de jogo). Nada é enviado à nuvem antes dessa comparação.
+let progressoConferido=!(S&&S.perfil&&S.perfil.id&&rankingAtivo());
+const pontosProgresso=e=>(e.total||0)+(e.totalBase||0);
+const nuvemMelhor=(nuvem,local)=>{
+  const a=pontosProgresso(nuvem), b=pontosProgresso(local);
+  if(a!==b) return a>b;
+  return (nuvem.tempoJogo||0)>(local.tempoJogo||0);
+};
+async function conferirProgressoNuvem(){
+  if(progressoConferido) return;
+  try{
+    const nuvem=await rpc('carregar_progresso',{p_id:S.perfil.id,p_token:S.perfil.token});
+    if(nuvem&&nuvem.est&&nuvemMelhor(nuvem,S)){
+      // a nuvem tem o melhor progresso: ela passa a valer aqui e o jogo recarrega com ela
+      trocandoConta=true;   // impede que a página regrave o progresso antigo ao recarregar
+      nuvem.perfil=S.perfil; localStorage.setItem(CHAVE,JSON.stringify(nuvem)); location.reload(); return;
+    }
+    progressoConferido=true;
+    if(S.perfil&&S.perfil.id) await salvarNuvem(true);   // o aparelho tinha o melhor: envia para a nuvem
+  }catch(e){ /* sem conexão: continua bloqueado, nada é enviado à nuvem */ }
+}
 async function salvarNuvem(forcar){
-  if(!rankingAtivo()||!S.perfil||!S.perfil.id||trocandoConta) return;
+  if(!rankingAtivo()||!S.perfil||!S.perfil.id||trocandoConta||!progressoConferido) return;
   const agora=Date.now(); if(!forcar&&agora-ultimoSalvo<30000) return;
   try{ await rpc('salvar_progresso',{p_id:S.perfil.id,p_token:S.perfil.token,p_estado:S}); ultimoSalvo=agora; }catch(e){}
 }
 async function sincronizar(forcar){
-  if(!rankingAtivo()||!S.perfil) return;
+  if(!rankingAtivo()||!S.perfil||!progressoConferido) return;
   checarMes();
   if(!S.perfil.id){ await garantirRegistro(); if(!S.perfil.id) return; }
   if(!S.falido){
@@ -8819,7 +8841,7 @@ if(S.falido){ $('#telaInicio').hidden=true; mostrarFalencia(); conferirReabertur
 else if(!S.perfil){ mostrarCadastro(); }
 else if(S.saiu){ $('#telaInicio').hidden=true; mostrarSaiu(); }
 else if(!S.viuInicio){ $('#telaInicio').hidden=false; }
-else if(S.viuInicio){ $('#telaInicio').hidden=true; if(!verificarOffline()) document.body.classList.add('jogando'); sincronizar(); setTimeout(()=>{ if(S.certificado) mostrarCertificado(); else if(S.perfil&&!S.perfil.visual&&!S.falido) abrirPersonagem({primeiraVez:true,depois:pedirSenhaSeNecessario}); else pedirSenhaSeNecessario(); },1200); }
+else if(S.viuInicio){ $('#telaInicio').hidden=true; if(!verificarOffline()) document.body.classList.add('jogando'); conferirProgressoNuvem().then(()=>sincronizar()); setTimeout(()=>{ if(S.certificado) mostrarCertificado(); else if(S.perfil&&!S.perfil.visual&&!S.falido) abrirPersonagem({primeiraVez:true,depois:pedirSenhaSeNecessario}); else pedirSenhaSeNecessario(); },1200); }
 aplicarVisualJogador();
 setTimeout(()=>{ laco(); const c=document.getElementById('carregandoAdega'); if(c) c.remove(); copiaSeguranca(); setInterval(copiaSeguranca,5*60*1000); },0);   // começa quando o jogo inteiro já foi lido
 // versão nova: de tempos em tempos o jogo confere se o site tem versão mais nova e oferece atualizar
