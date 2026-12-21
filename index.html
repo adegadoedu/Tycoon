@@ -38,6 +38,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .pilula{background:var(--painel);color:var(--texto);border:3px solid var(--contorno);border-radius:999px;box-shadow:0 4px 0 var(--contorno);padding:4px 12px;font-weight:900;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .pilula svg{width:24px;height:24px;flex:none}
 
+#semConexao:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center}
 .hud{position:fixed;top:0;left:0;right:0;z-index:5;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 0;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
 .hud>*{pointer-events:auto}
 .linha-hud{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;max-width:30rem}
@@ -792,7 +793,7 @@ body:not(.jogando) .alerta{display:none}
 <div class="alerta" id="alertaEstoque" hidden role="status"><span id="alertaTxt"></span><button type="button" id="alertaBtn"></button></div>
 <div class="painel" id="painel" aria-live="polite"><div class="caixa painel-caixa"><button class="fechar" id="btnFechar" type="button" aria-label="Fechar">✕</button><div class="painel-rolar" id="painelCaixa"></div></div></div>
 
-<div id="semConexao" hidden style="position:fixed;inset:0;z-index:9999;background:rgba(20,12,8,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-weight:800">
+<div id="semConexao" hidden style="position:fixed;inset:0;z-index:9999;background:rgba(20,12,8,.94);color:#fff;gap:14px;padding:24px;text-align:center;font-weight:800">
   <p style="font-size:1.2rem;margin:0">Sem conexão com a internet</p>
   <p style="margin:0;font-weight:700;max-width:380px">Para jogar, a Adega precisa da internet. Seu progresso fica guardado na sua conta, não no aparelho.</p>
   <button class="btn" type="button" id="btnTentarDeNovo">Tentar de novo</button>
