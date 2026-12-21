@@ -658,7 +658,8 @@ body:not(.jogando) .alerta{display:none}
 
 /* barra do topo compacta em celulares (fica no fim para ter prioridade) */
 @media (max-width:440px){
-  .hud .linha-hud{gap:4px}
+  .hud{padding-left:6px;padding-right:6px}
+  .hud .linha-hud{gap:4px;flex-wrap:wrap;justify-content:center;max-width:100%}
   .hud .linha-hud .pilula,.hud #btnRanking,.hud #btnPersonagem,.hud #btnMotoca,.hud #btnMapa,.hud #btnMusica,.hud #btnSair{padding:3px 6px;font-size:1rem}
   .hud #dinheiro{font-size:1.05rem;padding:3px 8px 3px 6px;gap:4px}
   .hud #dinheiro .tk{display:none}
@@ -791,6 +792,11 @@ body:not(.jogando) .alerta{display:none}
 <div class="alerta" id="alertaEstoque" hidden role="status"><span id="alertaTxt"></span><button type="button" id="alertaBtn"></button></div>
 <div class="painel" id="painel" aria-live="polite"><div class="caixa painel-caixa"><button class="fechar" id="btnFechar" type="button" aria-label="Fechar">✕</button><div class="painel-rolar" id="painelCaixa"></div></div></div>
 
+<div id="semConexao" hidden style="position:fixed;inset:0;z-index:9999;background:rgba(20,12,8,.94);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font-weight:800">
+  <p style="font-size:1.2rem;margin:0">Sem conexão com a internet</p>
+  <p style="margin:0;font-weight:700;max-width:380px">Para jogar, a Adega precisa da internet. Seu progresso fica guardado na sua conta, não no aparelho.</p>
+  <button class="btn" type="button" id="btnTentarDeNovo">Tentar de novo</button>
+</div>
 <section class="tela" id="telaCadastro" hidden>
   <div class="caixa">
     <h1 class="titulo grande centro">Adega do Edu</h1>
@@ -1422,8 +1428,49 @@ body:not(.jogando) .alerta{display:none}
 
 </script>
 <script>
-(function(){
+// Conta: o progresso vem sempre da nuvem antes de o jogo abrir. O aparelho guarda só o acesso (perfil).
+// Quem jogava antes com progresso só no aparelho: o progresso é mesclado com a nuvem (nada se perde) e só então sai do aparelho.
+window.CONTA_PRONTA=(async function(){
+  const URL_SB='https://pigxqmdmhnagghdzwvmu.supabase.co', CH_SB='sb_publishable_kUvkWcIttr3dcKMyab3dOA_2jW0taoi';
+  const CONTA='adegaEdu.conta', LEGADO='adegaEdu.tycoon.v2';
+  const rpc=async(nome,corpo)=>{ const r=await fetch(URL_SB+'/rest/v1/rpc/'+nome,{method:'POST',headers:{'Content-Type':'application/json','apikey':CH_SB},body:JSON.stringify(corpo)}); const t=await r.text(); if(!r.ok) throw new Error(t||String(r.status)); return t?JSON.parse(t):null; };
+  const pts=e=>(e.total||0)+(e.totalBase||0);
+  const mesclar=(n,l)=>{
+    const melhor=pts(n)!==pts(l)?pts(n)>pts(l):(n.tempoJogo||0)>(l.tempoJogo||0);
+    const m=JSON.parse(JSON.stringify(melhor?n:l));
+    m.din=Math.max(n.din||0,l.din||0);
+    ['caixas','operadores','letreiro'].forEach(k=>{ m[k]=Math.max(n[k]||0,l[k]||0); });
+    m.mesas=Object.assign({},(melhor?n:l).mesas||{});
+    m.mesas.n=Math.max((n.mesas&&n.mesas.n)||0,(l.mesas&&l.mesas.n)||0);
+    m.mesas.nivel=Math.max((n.mesas&&n.mesas.nivel)||1,(l.mesas&&l.mesas.nivel)||1);
+    Object.keys(m.est||{}).forEach(id=>{ m.est[id].nivel=Math.max(((n.est&&n.est[id])||{}).nivel||1,((l.est&&l.est[id])||{}).nivel||1); });
+    return m;
+  };
+  let perfil=null, legado=null;
+  try{ const c=JSON.parse(localStorage.getItem(CONTA)||'null'); if(c&&c.perfil) perfil=c.perfil; }catch(e){}
+  try{ legado=JSON.parse(localStorage.getItem(LEGADO)||'null'); }catch(e){ legado=null; }
+  if(!perfil&&legado&&legado.perfil&&legado.perfil.id) perfil=legado.perfil;
+  if(!perfil) return {status:'novo',S:null};
+  if(!perfil.id) return {status:'ok',S:null};   // cadastro ainda não criado na nuvem: segue o cadastro normal
+  let nuvem=null;
+  try{ nuvem=await rpc('carregar_progresso',{p_id:perfil.id,p_token:perfil.token}); }
+  catch(e){ return /jogador_invalido/.test(String(e.message))?{status:'login'}:{status:'offline'}; }
+  const base=nuvem&&nuvem.est?nuvem:null;
+  let S=null;
+  if(legado&&legado.est){
+    S=base?mesclar(base,legado):legado; S.perfil=perfil;
+    try{ await rpc('salvar_progresso',{p_id:perfil.id,p_token:perfil.token,p_estado:S}); }catch(e){ return {status:'offline'}; }
+    try{ localStorage.removeItem(LEGADO); localStorage.removeItem(LEGADO+'.ok'); }catch(e){}
+  } else if(base){ S=base; S.perfil=perfil; }
+  try{ localStorage.setItem(CONTA,JSON.stringify({perfil})); }catch(e){}
+  return {status:'ok',S};
+})();
+</script>
+<script>
+(async function(){
 'use strict';
+const PRE=await window.CONTA_PRONTA;
+const PRE_OK=PRE.status==='ok';
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pega=a=>a[Math.floor(Math.random()*a.length)];
@@ -1498,12 +1545,11 @@ function converterT1(a,t2){
   else if(t2){ N.total=(N.total||0)+(+t2.total||0); }
   return N;
 }
-let S;
-try{S=JSON.parse(localStorage.getItem(CHAVE));}catch(e){}
+let S=PRE.S||null;   // o progresso vem da nuvem (ver CONTA_PRONTA); nada é lido do navegador
 (function(){
   let ant=null, trocou=false; try{ trocou=!!localStorage.getItem('adegaEdu.trocar'); localStorage.removeItem('adegaEdu.trocar'); }catch(e){}
   if(trocou){ S=estadoNovo(); S.convertidoT1=true; }   // "Entrar com outro apelido": começa limpo, sem puxar o save antigo deste aparelho
-  try{ if(!trocou) ant=JSON.parse(localStorage.getItem(CHAVE_T1)); }catch(e){}
+  // (a versão antiga do aparelho não é mais lida: o progresso vem da conta)
   const temT1=ant&&ant.est, mesmo=(a,b)=>!a||!b||!a.perfil||!b.perfil||!a.perfil.id||!b.perfil.id||a.perfil.id===b.perfil.id;
   if(!S||!S.est||S.temporada!==TEMPORADA){
     S=temT1?converterT1(ant):estadoNovo(); if(temT1) S.avisoT2=true;
@@ -1529,7 +1575,7 @@ if(!S.mesasExtra) S.mesasExtra={}; if(typeof S.tempoJogo!=='number') S.tempoJogo
 IDS.forEach(id=>{const e=S.est[id]; if(e.estoque===undefined){e.estoque=20+2*(e.nivel-1); e.pedido=0;}}); if(S.pedidos===undefined) S.pedidos=0;
 S.caixas=Math.min(S.caixas,2); S.operadores=Math.min(S.operadores,S.caixas);
 var trocandoConta=false;
-function salvar(){if(trocandoConta)return;S.salvo=Date.now();try{S.pendente=valorPendente();}catch(e){}if(typeof taxaPorMin==='function'){const t=taxaPorMin();if(t>0)S.taxa=t;}try{localStorage.setItem(CHAVE,JSON.stringify(S));}catch(e){}}
+function salvar(){if(trocandoConta)return;S.salvo=Date.now();try{S.pendente=valorPendente();}catch(e){}if(typeof taxaPorMin==='function'){const t=taxaPorMin();if(t>0)S.taxa=t;}if(S&&S.perfil){try{localStorage.setItem('adegaEdu.conta',JSON.stringify({perfil:S.perfil}));}catch(e){}}}
 
 const multPrest=()=>1+0.25*((S&&S.prest)||0);
 // Margem de exemplo de cada setor (média de 20%, como numa adega de bairro). Custos reais da loja nunca entram no jogo.
@@ -2881,29 +2927,50 @@ let ultimoEnvio='';
 let ultimoSalvo=0;
 // Progresso da conta: ao abrir o jogo, o aparelho compara a cópia local com a da nuvem e mantém a MELHOR
 // (maior faturamento total; em empate, mais tempo de jogo). Nada é enviado à nuvem antes dessa comparação.
-let progressoConferido=!(S&&S.perfil&&S.perfil.id&&rankingAtivo());
+let progressoConferido=PRE_OK;   // só envia progresso à nuvem quando a conta foi carregada da nuvem
+function mostrarBloqueio(status){ if(status==='login'){ $('#telaLogin').hidden=false; return; } const d=$('#semConexao'); if(d) d.hidden=false; }
+const btnTentar=$('#btnTentarDeNovo'); if(btnTentar) btnTentar.addEventListener('click',()=>location.reload());
 const pontosProgresso=e=>(e.total||0)+(e.totalBase||0);
 const nuvemMelhor=(nuvem,local)=>{
   const a=pontosProgresso(nuvem), b=pontosProgresso(local);
   if(a!==b) return a>b;
   return (nuvem.tempoJogo||0)>(local.tempoJogo||0);
 };
+// Nada se perde: a base é a cópia com mais faturamento; saldo (din), caixas, operadores, letreiro,
+// mesas e os níveis de cada setor ficam sempre com o MAIOR valor entre a nuvem e o aparelho.
+const CAMPOS_NIVEL=['caixas','operadores','letreiro'];
+function progressoMesclado(nuvem,local){
+  const base=nuvemMelhor(nuvem,local)?nuvem:local;
+  const m=JSON.parse(JSON.stringify(base));
+  m.din=Math.max(nuvem.din||0,local.din||0);
+  CAMPOS_NIVEL.forEach(k=>{ m[k]=Math.max(nuvem[k]||0,local[k]||0); });
+  m.mesas=Object.assign({},base.mesas||{});
+  m.mesas.n=Math.max((nuvem.mesas&&nuvem.mesas.n)||0,(local.mesas&&local.mesas.n)||0);
+  m.mesas.nivel=Math.max((nuvem.mesas&&nuvem.mesas.nivel)||1,(local.mesas&&local.mesas.nivel)||1);
+  IDS.forEach(id=>{ if(!m.est||!m.est[id]) return; const a=nuvem.est&&nuvem.est[id], b=local.est&&local.est[id]; m.est[id].nivel=Math.max((a&&a.nivel)||1,(b&&b.nivel)||1); });
+  return m;
+}
+const indicadoresProgresso=e=>[pontosProgresso(e),e.din||0,e.caixas||0,e.operadores||0,e.letreiro||0,(e.mesas&&e.mesas.n)||0,(e.mesas&&e.mesas.nivel)||0,IDS.map(id=>(e.est&&e.est[id]&&e.est[id].nivel)||0).join(',')].join('|');
 async function conferirProgressoNuvem(){
+  return;   // substituído por CONTA_PRONTA (o progresso já vem da nuvem antes do jogo abrir)
   if(progressoConferido) return;
   try{
     const nuvem=await rpc('carregar_progresso',{p_id:S.perfil.id,p_token:S.perfil.token});
-    if(nuvem&&nuvem.est&&nuvemMelhor(nuvem,S)){
-      // a nuvem tem o melhor progresso: ela passa a valer aqui e o jogo recarrega com ela
-      trocandoConta=true;   // impede que a página regrave o progresso antigo ao recarregar
-      nuvem.perfil=S.perfil; localStorage.setItem(CHAVE,JSON.stringify(nuvem)); location.reload(); return;
+    if(nuvem&&nuvem.est){
+      const m=progressoMesclado(nuvem,S);
+      if(indicadoresProgresso(m)!==indicadoresProgresso(S)){
+        // alguma coisa mudou com a mescla: aplica e recarrega com o progresso completo
+        trocandoConta=true;   // impede que a página regrave o progresso antigo ao recarregar
+        m.perfil=S.perfil; localStorage.setItem(CHAVE,JSON.stringify(m)); location.reload(); return;
+      }
     }
     progressoConferido=true;
-    if(S.perfil&&S.perfil.id) await salvarNuvem(true);   // o aparelho tinha o melhor: envia para a nuvem
+    if(S.perfil&&S.perfil.id) await salvarNuvem(true);   // envia o progresso completo para a nuvem
   }catch(e){ /* sem conexão: continua bloqueado, nada é enviado à nuvem */ }
 }
 async function salvarNuvem(forcar){
   if(!rankingAtivo()||!S.perfil||!S.perfil.id||trocandoConta||!progressoConferido) return;
-  const agora=Date.now(); if(!forcar&&agora-ultimoSalvo<30000) return;
+  const agora=Date.now(); if(!forcar&&agora-ultimoSalvo<8000) return;
   try{ await rpc('salvar_progresso',{p_id:S.perfil.id,p_token:S.perfil.token,p_estado:S}); ultimoSalvo=agora; }catch(e){}
 }
 async function sincronizar(forcar){
@@ -3029,7 +3096,7 @@ $('#btnEntrar').addEventListener('click',async()=>{
     novo.viuInicio=true; novo.convertidoT1=true; novo.saiu=false; novo.salvo=Date.now();
     if(l.falido){ novo.falido=true; novo.falidoApelido=l.apelido; } else if(novo.falido){ novo.falido=false; delete novo.falidoApelido; }
     trocandoConta=true;
-    localStorage.setItem(CHAVE,JSON.stringify(novo));
+    localStorage.setItem('adegaEdu.conta',JSON.stringify({perfil:novo.perfil}));   // só o acesso; o progresso vem da nuvem ao recarregar
     location.reload();
   }catch(e){ err.textContent='Sem conexão com a internet. Tente de novo.'; }
   finally{ btn.disabled=false; btn.textContent=txt; $('#logSenha').value=''; }
@@ -3054,7 +3121,7 @@ $('#btnSalvarSenha').addEventListener('click',async()=>{
 // ---------- Trocar de jogador ----------
 $('#btnTrocarConta').addEventListener('click',async()=>{
   try{ await sincronizar(true); }catch(e){}
-  trocandoConta=true; try{ localStorage.removeItem(CHAVE); localStorage.removeItem(CHAVE+'.ok'); localStorage.setItem('adegaEdu.trocar','1'); }catch(e){}
+  trocandoConta=true; try{ localStorage.removeItem('adegaEdu.conta'); localStorage.removeItem(CHAVE); localStorage.setItem('adegaEdu.trocar','1'); }catch(e){}
   location.reload();
 });
 
@@ -4264,7 +4331,6 @@ async function aceitarProposta(i){
   N.din=Math.round(c.capital*(1+0.25*N.prest));
   if(c.brinde==='operador') N.operadores=1;
   trocandoConta=true;
-  try{ localStorage.setItem(CHAVE,JSON.stringify(N)); }catch(e){}
   S=N; try{ await salvarNuvem(true); }catch(e){}
   location.reload();
 }
@@ -8765,9 +8831,12 @@ function limaoAtualizar(){
   S.limaoProx=agora+LIMAO.intervalo;
   viagemSacolao();
 }
+// durante a viagem, a câmera acompanha o Edu (ida, entrada no sacolão e volta); no fim, volta para onde estava
+function limaoCamera(){ const g=LIMAO.g; if(!g) return; alvoCam.x=g.position.x; alvoCam.z=g.position.z; posCam(); }
 function viagemSacolao(){
   const L=BAIRRO.lojas.find(l=>l.cor===0x4F9A2E); // o sacolão (verde)
   if(!L) return;
+  LIMAO.camAnt=alvoCam.clone();
   if(!LIMAO.g){ LIMAO.g=pessoaV(VISUAL_PADRAO); LIMAO.g.visible=false; scene.add(LIMAO.g); }
   const g=LIMAO.g, porta=V0(L.xd,Z_PORTA);
   const ida=rota(FORA_PORTA,porta).concat([porta]), volta=rota(porta,FORA_PORTA).concat([FORA_PORTA.clone()]);
@@ -8780,6 +8849,7 @@ function viagemSacolao(){
     {ir:volta},{fn:()=>{
       g.visible=false; if(g.userData.sacola) g.userData.sacola.visible=false;
       S.limao=(S.limao||0)+LIMAO.sacola; LIMAO.indo=false; atualizarHUD();
+      if(LIMAO.camAnt){ alvoCam.copy(LIMAO.camAnt); posCam(); }
       toastMissao('🍋 Limão na Adega: '+S.limao);
       BAIRRO.atores=BAIRRO.atores.filter(x=>x!==a);
     }}
@@ -8789,7 +8859,7 @@ function laco(){
   requestAnimationFrame(laco);
   const dt=Math.min(relogio.getDelta(),0.05);
   if(ENT.ativo){ if(!adegaPausada()) atualizarEntrega(dt); renderer.render(cenaEnt,camEnt); return; }
-  if(tempoPronto){ atualizarCeu(dt); tRel+=dt; if(tRel>0.5){ tRel=0; atualizarRelogio(); limaoAtualizar(); if(ruaPronta) atualizarVizinhos(); } if(ruaPronta) atualizarTransito(dt); atualizarArvore(dt); if(typeof balancarArvores==='function') balancarArvores(dt); if(grafPronto){ atualizarRealismo(dt); atualizarGuardaChuvas(dt); } }
+  if(tempoPronto){ atualizarCeu(dt); tRel+=dt; if(tRel>0.5){ tRel=0; atualizarRelogio(); limaoAtualizar(); if(ruaPronta) atualizarVizinhos(); } if(LIMAO.indo) limaoCamera(); if(ruaPronta) atualizarTransito(dt); atualizarArvore(dt); if(typeof balancarArvores==='function') balancarArvores(dt); if(grafPronto){ atualizarRealismo(dt); atualizarGuardaChuvas(dt); } }
   if(document.body.classList.contains('jogando')&&!adegaPausada()){
     S.tempoJogo=(S.tempoJogo||0)+dt;
     proxCliente-=dt;
@@ -8837,11 +8907,12 @@ if(document.fonts&&document.fonts.load){ document.fonts.load('150px "Lilita One"
 atualizarEstacoes(); atualizarMesas(); atualizarEquipe(); IDS.forEach(atualizarProdutos); atualizarHUD();
 if(S.pendente){ const p=S.pendente; S.pendente=null; if(p.fat>0){ S.din+=p.fat; S.total+=p.fat; } if(p.caixa>0) S.din+=p.caixa; salvar(); }
 if(S.mes===undefined){ S.mes=mesAtual(); S.totalInicioMes=S.total; }
-if(S.falido){ $('#telaInicio').hidden=true; mostrarFalencia(); conferirReabertura(); }
+if(!PRE_OK){ mostrarBloqueio(PRE.status); }
+else if(S.falido){ $('#telaInicio').hidden=true; mostrarFalencia(); conferirReabertura(); }
 else if(!S.perfil){ mostrarCadastro(); }
 else if(S.saiu){ $('#telaInicio').hidden=true; mostrarSaiu(); }
 else if(!S.viuInicio){ $('#telaInicio').hidden=false; }
-else if(S.viuInicio){ $('#telaInicio').hidden=true; if(!verificarOffline()) document.body.classList.add('jogando'); conferirProgressoNuvem().then(()=>sincronizar()); setTimeout(()=>{ if(S.certificado) mostrarCertificado(); else if(S.perfil&&!S.perfil.visual&&!S.falido) abrirPersonagem({primeiraVez:true,depois:pedirSenhaSeNecessario}); else pedirSenhaSeNecessario(); },1200); }
+else if(S.viuInicio){ $('#telaInicio').hidden=true; if(!verificarOffline()) document.body.classList.add('jogando'); if(PRE_OK) sincronizar(); setTimeout(()=>{ if(S.certificado) mostrarCertificado(); else if(S.perfil&&!S.perfil.visual&&!S.falido) abrirPersonagem({primeiraVez:true,depois:pedirSenhaSeNecessario}); else pedirSenhaSeNecessario(); },1200); }
 aplicarVisualJogador();
 setTimeout(()=>{ laco(); const c=document.getElementById('carregandoAdega'); if(c) c.remove(); copiaSeguranca(); setInterval(copiaSeguranca,5*60*1000); },0);   // começa quando o jogo inteiro já foi lido
 // versão nova: de tempos em tempos o jogo confere se o site tem versão mais nova e oferece atualizar
@@ -8859,7 +8930,7 @@ async function conferirVersao(){
 setTimeout(conferirVersao,20000); setInterval(conferirVersao,10*60*1000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) conferirVersao(); });
 // cópia de segurança: guarda o último progresso que abriu bem (usada pela tela de erro da abertura)
-function copiaSeguranca(){ setTimeout(()=>{ try{ const v=localStorage.getItem(CHAVE); if(v) localStorage.setItem(CHAVE+'.ok',v); }catch(e){} },8000); }
+function copiaSeguranca(){ /* sem cópia de progresso no navegador: o progresso fica na conta */ }
 if(location.hash==='#mapa'){ // voltou do Motoca pelo mapa
   try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){}
   if(S.perfil&&S.viuInicio&&!S.falido&&!S.saiu) setTimeout(()=>{ if(document.body.classList.contains('jogando')&&!algumaTelaAberta()) abrirMapa({quieto:true}); },400);
