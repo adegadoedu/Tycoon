@@ -1459,8 +1459,9 @@ window.CONTA_PRONTA=(async function(){
   let S=null;
   if(legado&&legado.est){
     S=base?mesclar(base,legado):legado; S.perfil=perfil;
-    try{ await rpc('salvar_progresso',{p_id:perfil.id,p_token:perfil.token,p_estado:S}); }catch(e){ return {status:'offline'}; }
-    try{ localStorage.removeItem(LEGADO); localStorage.removeItem(LEGADO+'.ok'); }catch(e){}
+    // se o envio falhar (ex.: progresso grande demais para a nuvem), o jogo abre com o progresso na memória
+    // e a cópia do aparelho só é apagada depois que a nuvem confirmar
+    try{ await rpc('salvar_progresso',{p_id:perfil.id,p_token:perfil.token,p_estado:S}); try{ localStorage.removeItem(LEGADO); localStorage.removeItem(LEGADO+'.ok'); }catch(e){} }catch(e){ console.warn('envio do progresso falhou:',e.message); }
   } else if(base){ S=base; S.perfil=perfil; }
   try{ localStorage.setItem(CONTA,JSON.stringify({perfil})); }catch(e){}
   return {status:'ok',S};
