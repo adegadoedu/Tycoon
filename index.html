@@ -1471,7 +1471,7 @@ window.CONTA_PRONTA=(async function(){
 (async function(){
 'use strict';
 const PRE=await window.CONTA_PRONTA;
-const PRE_OK=PRE.status==='ok';
+const PRE_BLOQUEADO=PRE.status==='offline'||PRE.status==='login';   // só bloqueia quando a conta existe e não pôde ser carregada
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pega=a=>a[Math.floor(Math.random()*a.length)];
@@ -2928,7 +2928,7 @@ let ultimoEnvio='';
 let ultimoSalvo=0;
 // Progresso da conta: ao abrir o jogo, o aparelho compara a cópia local com a da nuvem e mantém a MELHOR
 // (maior faturamento total; em empate, mais tempo de jogo). Nada é enviado à nuvem antes dessa comparação.
-let progressoConferido=PRE_OK;   // só envia progresso à nuvem quando a conta foi carregada da nuvem
+let progressoConferido=!PRE_BLOQUEADO;   // só envia progresso à nuvem quando a conta foi carregada da nuvem
 function mostrarBloqueio(status){ if(status==='login'){ $('#telaLogin').hidden=false; return; } const d=$('#semConexao'); if(d) d.hidden=false; }
 const btnTentar=$('#btnTentarDeNovo'); if(btnTentar) btnTentar.addEventListener('click',()=>location.reload());
 const pontosProgresso=e=>(e.total||0)+(e.totalBase||0);
@@ -8908,12 +8908,12 @@ if(document.fonts&&document.fonts.load){ document.fonts.load('150px "Lilita One"
 atualizarEstacoes(); atualizarMesas(); atualizarEquipe(); IDS.forEach(atualizarProdutos); atualizarHUD();
 if(S.pendente){ const p=S.pendente; S.pendente=null; if(p.fat>0){ S.din+=p.fat; S.total+=p.fat; } if(p.caixa>0) S.din+=p.caixa; salvar(); }
 if(S.mes===undefined){ S.mes=mesAtual(); S.totalInicioMes=S.total; }
-if(!PRE_OK){ mostrarBloqueio(PRE.status); }
+if(PRE_BLOQUEADO){ mostrarBloqueio(PRE.status); }
 else if(S.falido){ $('#telaInicio').hidden=true; mostrarFalencia(); conferirReabertura(); }
 else if(!S.perfil){ mostrarCadastro(); }
 else if(S.saiu){ $('#telaInicio').hidden=true; mostrarSaiu(); }
 else if(!S.viuInicio){ $('#telaInicio').hidden=false; }
-else if(S.viuInicio){ $('#telaInicio').hidden=true; if(!verificarOffline()) document.body.classList.add('jogando'); if(PRE_OK) sincronizar(); setTimeout(()=>{ if(S.certificado) mostrarCertificado(); else if(S.perfil&&!S.perfil.visual&&!S.falido) abrirPersonagem({primeiraVez:true,depois:pedirSenhaSeNecessario}); else pedirSenhaSeNecessario(); },1200); }
+else if(S.viuInicio){ $('#telaInicio').hidden=true; if(!verificarOffline()) document.body.classList.add('jogando'); if(!PRE_BLOQUEADO) sincronizar(); setTimeout(()=>{ if(S.certificado) mostrarCertificado(); else if(S.perfil&&!S.perfil.visual&&!S.falido) abrirPersonagem({primeiraVez:true,depois:pedirSenhaSeNecessario}); else pedirSenhaSeNecessario(); },1200); }
 aplicarVisualJogador();
 setTimeout(()=>{ laco(); const c=document.getElementById('carregandoAdega'); if(c) c.remove(); copiaSeguranca(); setInterval(copiaSeguranca,5*60*1000); },0);   // começa quando o jogo inteiro já foi lido
 // versão nova: de tempos em tempos o jogo confere se o site tem versão mais nova e oferece atualizar
