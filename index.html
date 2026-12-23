@@ -384,6 +384,9 @@ body:not(.jogando) .btn-papo{display:none}
 .papo-aviso{margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#DDF5E6;color:#1F4D3A;font-weight:900;font-size:.9rem}
 .papo-aviso.erro{background:#FDE2DF;color:#9E2A20}
 .papo-rodape{margin-top:8px}
+.papo-acoes{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.papo-citacao{font-weight:800;font-size:.8rem;color:var(--sub);border-left:3px solid var(--contorno);padding-left:6px;margin-bottom:3px;word-wrap:break-word;overflow-wrap:anywhere}
+.papo-respondendo{display:flex;align-items:center;gap:8px;margin:0 0 6px}
 .papo-frases{display:flex;flex-wrap:wrap;gap:6px;max-height:24dvh;overflow-y:auto}
 .papo-frases button{border:2px solid var(--contorno);border-radius:999px;background:var(--painel);color:var(--texto);font:800 .85rem 'Nunito',sans-serif;padding:7px 10px}
 .papo-rodape textarea,.papo-linha input{width:100%;font:800 1rem 'Nunito',sans-serif;border:3px solid var(--contorno);border-radius:12px;padding:10px;background:var(--campo,#FFF6D6);color:#2A1A12;resize:none}
@@ -797,6 +800,11 @@ body:not(.jogando) .alerta{display:none}
   <p style="font-size:1.2rem;margin:0">Sem conexão com a internet</p>
   <p style="margin:0;font-weight:700;max-width:380px">Para jogar, a Adega precisa da internet. Seu progresso fica guardado na sua conta, não no aparelho.</p>
   <button class="btn" type="button" id="btnTentarDeNovo">Tentar de novo</button>
+</div>
+<div id="contaEmUso" hidden style="position:fixed;inset:0;z-index:9999;background:rgba(20,12,8,.94);color:#fff;gap:14px;padding:24px;text-align:center;font-weight:800">
+  <p style="font-size:1.2rem;margin:0">Esta conta está aberta em outro lugar</p>
+  <p style="margin:0;font-weight:700;max-width:380px">Cada conta joga em um único aparelho ou navegador por vez. Feche o jogo no outro lugar (ou espere 2 minutos sem usá-lo) e tente de novo.</p>
+  <button class="btn" type="button" id="btnTentarEmUso">Tentar de novo</button>
 </div>
 <section class="tela" id="telaCadastro" hidden>
   <div class="caixa">
@@ -1450,18 +1458,19 @@ window.CONTA_PRONTA=(async function(){
   try{ const c=JSON.parse(localStorage.getItem(CONTA)||'null'); if(c&&c.perfil) perfil=c.perfil; }catch(e){}
   try{ legado=JSON.parse(localStorage.getItem(LEGADO)||'null'); }catch(e){ legado=null; }
   if(!perfil&&legado&&legado.perfil&&legado.perfil.id) perfil=legado.perfil;
+  window.SESSAO_ID=(()=>{ const novo=()=>{ if(window.crypto&&crypto.randomUUID) return crypto.randomUUID(); const b=crypto.getRandomValues(new Uint8Array(16)); b[6]=(b[6]&15)|64; b[8]=(b[8]&63)|128; const h=[...b].map(x=>x.toString(16).padStart(2,'0')).join(''); return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20); }; try{ let v=sessionStorage.getItem('adegaEdu.sessao'); if(!v){ v=novo(); sessionStorage.setItem('adegaEdu.sessao',v); } return v; }catch(e){ return novo(); } })();
   if(!perfil) return {status:'novo',S:null};
   if(!perfil.id) return {status:'ok',S:null};   // cadastro ainda não criado na nuvem: segue o cadastro normal
   let nuvem=null;
-  try{ nuvem=await rpc('carregar_progresso',{p_id:perfil.id,p_token:perfil.token}); }
-  catch(e){ return /jogador_invalido/.test(String(e.message))?{status:'login'}:{status:'offline'}; }
+  try{ nuvem=await rpc('carregar_progresso',{p_id:perfil.id,p_token:perfil.token,p_sid:window.SESSAO_ID}); }
+  catch(e){ if(/conta_em_uso/.test(String(e.message))) return {status:'em_uso'}; return /jogador_invalido/.test(String(e.message))?{status:'login'}:{status:'offline'}; }
   const base=nuvem&&nuvem.est?nuvem:null;
   let S=null;
   if(legado&&legado.est){
     S=base?mesclar(base,legado):legado; S.perfil=perfil;
     // se o envio falhar (ex.: progresso grande demais para a nuvem), o jogo abre com o progresso na memória
     // e a cópia do aparelho só é apagada depois que a nuvem confirmar
-    try{ await rpc('salvar_progresso',{p_id:perfil.id,p_token:perfil.token,p_estado:S}); try{ localStorage.removeItem(LEGADO); localStorage.removeItem(LEGADO+'.ok'); }catch(e){} }catch(e){ console.warn('envio do progresso falhou:',e.message); }
+    try{ await rpc('salvar_progresso',{p_id:perfil.id,p_token:perfil.token,p_estado:S,p_sid:window.SESSAO_ID}); try{ localStorage.removeItem(LEGADO); localStorage.removeItem(LEGADO+'.ok'); }catch(e){} }catch(e){ if(/conta_em_uso/.test(String(e.message))) return {status:'em_uso',S:null}; console.warn('envio do progresso falhou:',e.message); }
   } else if(base){ S=base; S.perfil=perfil; }
   try{ localStorage.setItem(CONTA,JSON.stringify({perfil})); }catch(e){}
   return {status:'ok',S};
@@ -1471,7 +1480,7 @@ window.CONTA_PRONTA=(async function(){
 (async function(){
 'use strict';
 const PRE=await window.CONTA_PRONTA;
-const PRE_BLOQUEADO=PRE.status==='offline'||PRE.status==='login';   // só bloqueia quando a conta existe e não pôde ser carregada
+const PRE_BLOQUEADO=PRE.status==='offline'||PRE.status==='login'||PRE.status==='em_uso';   // só bloqueia quando a conta existe e não pôde ser carregada
 const $=s=>document.querySelector(s);
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const pega=a=>a[Math.floor(Math.random()*a.length)];
@@ -2929,8 +2938,9 @@ let ultimoSalvo=0;
 // Progresso da conta: ao abrir o jogo, o aparelho compara a cópia local com a da nuvem e mantém a MELHOR
 // (maior faturamento total; em empate, mais tempo de jogo). Nada é enviado à nuvem antes dessa comparação.
 let progressoConferido=!PRE_BLOQUEADO;   // só envia progresso à nuvem quando a conta foi carregada da nuvem
-function mostrarBloqueio(status){ if(status==='login'){ $('#telaLogin').hidden=false; return; } const d=$('#semConexao'); if(d) d.hidden=false; }
+function mostrarBloqueio(status){ if(status==='login'){ $('#telaLogin').hidden=false; return; } const d=$(status==='em_uso'?'#contaEmUso':'#semConexao'); if(d) d.hidden=false; }
 const btnTentar=$('#btnTentarDeNovo'); if(btnTentar) btnTentar.addEventListener('click',()=>location.reload());
+const btnTentarEmUso=$('#btnTentarEmUso'); if(btnTentarEmUso) btnTentarEmUso.addEventListener('click',()=>location.reload());
 const pontosProgresso=e=>(e.total||0)+(e.totalBase||0);
 const nuvemMelhor=(nuvem,local)=>{
   const a=pontosProgresso(nuvem), b=pontosProgresso(local);
@@ -2956,7 +2966,7 @@ async function conferirProgressoNuvem(){
   return;   // substituído por CONTA_PRONTA (o progresso já vem da nuvem antes do jogo abrir)
   if(progressoConferido) return;
   try{
-    const nuvem=await rpc('carregar_progresso',{p_id:S.perfil.id,p_token:S.perfil.token});
+    const nuvem=await rpc('carregar_progresso',{p_id:S.perfil.id,p_token:S.perfil.token,p_sid:window.SESSAO_ID});
     if(nuvem&&nuvem.est){
       const m=progressoMesclado(nuvem,S);
       if(indicadoresProgresso(m)!==indicadoresProgresso(S)){
@@ -2972,7 +2982,19 @@ async function conferirProgressoNuvem(){
 async function salvarNuvem(forcar){
   if(!rankingAtivo()||!S.perfil||!S.perfil.id||trocandoConta||!progressoConferido) return;
   const agora=Date.now(); if(!forcar&&agora-ultimoSalvo<8000) return;
-  try{ await rpc('salvar_progresso',{p_id:S.perfil.id,p_token:S.perfil.token,p_estado:S}); ultimoSalvo=agora; }catch(e){}
+  try{ await rpc('salvar_progresso',{p_id:S.perfil.id,p_token:S.perfil.token,p_estado:S,p_sid:window.SESSAO_ID}); ultimoSalvo=agora; }
+  catch(e){ if(/conta_em_uso/.test(String(e.message))) derrubarSessao(); }
+}
+// Uma conta, um lugar aberto: a aba renova a sessão a cada 45 s e para tudo se outra aba/aparelho assumir
+let tSessao=null;
+function derrubarSessao(){
+  progressoConferido=false; clearInterval(tSessao); tSessao=null;
+  const d=$('#contaEmUso'); if(d) d.hidden=false;
+}
+function iniciarSessao(){
+  if(tSessao||!S.perfil||!S.perfil.id) return;
+  const renovar=async()=>{ if(!progressoConferido) return; try{ await rpc('sessao_renovar',{p_id:S.perfil.id,p_token:S.perfil.token,p_sid:window.SESSAO_ID}); }catch(e){ if(/conta_em_uso/.test(String(e.message))) derrubarSessao(); } };
+  tSessao=setInterval(renovar,45000);
 }
 async function sincronizar(forcar){
   if(!rankingAtivo()||!S.perfil||!progressoConferido) return;
@@ -3122,6 +3144,7 @@ $('#btnSalvarSenha').addEventListener('click',async()=>{
 // ---------- Trocar de jogador ----------
 $('#btnTrocarConta').addEventListener('click',async()=>{
   try{ await sincronizar(true); }catch(e){}
+  try{ if(S.perfil&&S.perfil.id) await rpc('sessao_sair',{p_id:S.perfil.id,p_token:S.perfil.token,p_sid:window.SESSAO_ID}); }catch(e){}
   trocandoConta=true; try{ localStorage.removeItem('adegaEdu.conta'); localStorage.removeItem(CHAVE); localStorage.setItem('adegaEdu.trocar','1'); }catch(e){}
   location.reload();
 });
@@ -7926,50 +7949,56 @@ $('#btnMapa').addEventListener('click',()=>abrirMapa());
 $('#btnMapaFechar').addEventListener('click',fecharMapa);
 $('#btnMapaCat').addEventListener('click',()=>irDoMapa(()=>abrirCatalogo()));
 
-// ================= Papo da Adega (conversa rápida, ideias e chat) =================
+// ================= Papo da Adega (conversa rápida e chat) =================
 const FRASES_PAPO=['Boa noite, turma! 👋','Bom dia, pessoal! ☀️','Bati 1 milhão! 🎉','Bora pro top 10! 🏆','Entrega perfeita! 🛵','Quem tá jogando agora? 🙋',
   'Peguei meu cupom! 🎟️','Minha adega tá bombando! 🔥','Estoque cheio, tudo certo! 📦','Alguém tem uma dica? 🤔','Valeu, pessoal! 🙏','Rumo ao nível 25! 🚀',
   'Contratei o gerente! 👔','Que corrida difícil! 😅','Até amanhã! 😴','Partiu Adega do Edu! 🧊'];
 const MSG_PAPO={devagar:'Calma! Espere alguns segundos antes de enviar de novo.',sem_links:'Não é permitido enviar links, @, telefones ou redes sociais.',
   silenciado:'Você está silenciado pela moderação e não pode enviar mensagens agora.',muitas_pendentes:'Você já tem 3 ideias aguardando aprovação. Espere a Adega revisar.',
-  texto_invalido:'Escreva uma mensagem (ideias: de 5 a 280 letras; chat: até 150).',chat_desligado:'O chat livre ainda não está aberto.',
+  texto_invalido:'Escreva uma mensagem (até 150 letras).',chat_desligado:'O chat livre ainda não está aberto.',
   fora_horario:'O chat livre está fora do horário de funcionamento.',chat_bloqueado:'Complete 8 tarefas para liberar o chat livre.',chat_maiores:'O chat livre é só para maiores de 18 anos.'};
-let abaPapo='rapido', dadosPapo=null, tPapo=0, chaveRodape='';
+let abaPapo='rapido', dadosPapo=null, tPapo=0, chaveRodape='', respondePapo=null;
 const papoOnline=()=>rankingAtivo()&&S.perfil&&S.perfil.id;
 const horaPapo=t=>{ const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
-function msgPapo(m,texto,extra){
+function msgPapo(m,texto,extra,citacao){
   const li=document.createElement('div'); li.className='papo-msg'+(m.eu?' eu':'');
   const u=m.visual?rostoURL(m.visual):''; if(u){ const im=document.createElement('img'); im.className='rosto'; im.alt=''; im.src=u; li.appendChild(im); }
   else { const sp=document.createElement('span'); sp.className='rosto vazio'; sp.textContent='🙂'; li.appendChild(sp); }
   const c=document.createElement('div'); c.className='papo-corpo';
   const n=document.createElement('div'); n.className='papo-nome'; n.textContent=m.apelido+(m.eu?' (você)':''); const h=document.createElement('span'); h.className='papo-hora'; h.textContent=horaPapo(m.criado_em); n.appendChild(h);
   const t=document.createElement('div'); t.className='papo-texto'; t.textContent=texto;
+  if(citacao){ const q=document.createElement('div'); q.className='papo-citacao'; q.textContent=citacao; c.appendChild(q); }
   c.append(n,t); li.appendChild(c); if(extra) li.appendChild(extra); return li;
 }
 function avisoPapo(t,erro){ const a=$('#papoAviso'); a.textContent=t; a.className='papo-aviso'+(erro?' erro':''); a.hidden=!t; }
 let chaveLista='';
 function renderListaPapo(){
   const L=$('#papoLista'), d=dadosPapo; if(!d) return;
-  const ch=abaPapo+'|'+JSON.stringify(abaPapo==='rapido'?d.rapido:abaPapo==='ideias'?d.ideias:[d.status.ligado,d.chat]);
+  const ch=abaPapo+'|'+JSON.stringify(abaPapo==='rapido'?d.rapido:[d.status.ligado,d.chat]);
   if(ch===chaveLista) return; chaveLista=ch;
   const noFim=L.scrollHeight-L.scrollTop-L.clientHeight<40; L.innerHTML='';
   if(abaPapo==='rapido'){
     if(!d.rapido.length) L.innerHTML='<p class="papo-vazio">Ninguém mandou mensagem ainda. Seja o primeiro! 👇</p>';
     d.rapido.forEach(m=>L.appendChild(msgPapo(m,FRASES_PAPO[m.frase]||'')));
   }
-  if(abaPapo==='ideias'){
-    if(!d.ideias.length) L.innerHTML='<p class="papo-vazio">Ainda não há ideias publicadas. Mande a sua: ela aparece aqui depois que a Adega aprovar.</p>';
-    d.ideias.forEach(m=>{ const b=document.createElement('button'); b.type='button'; b.className='papo-curtir'+(m.curti?' ativo':''); b.textContent='👍 '+m.curtidas;
-      b.addEventListener('click',()=>acaoPapo('papo_curtir',{p_ideia:m.id})); L.appendChild(msgPapo(m,m.texto,b)); });
-  }
   if(abaPapo==='chat'){
     const s=d.status;
-    if(!s.ligado) L.innerHTML='<p class="papo-vazio">🗨️ O chat livre abre em breve! Enquanto isso, use a conversa rápida e mande suas ideias.</p>';
+    if(!s.ligado) L.innerHTML='<p class="papo-vazio">🗨️ O chat livre abre em breve! Enquanto isso, use a conversa rápida.</p>';
     else {
       if(!d.chat.length) L.innerHTML='<p class="papo-vazio">Nenhuma mensagem nos últimos dias.</p>';
-      d.chat.forEach(m=>{ let b=null; if(!m.eu){ b=document.createElement('button'); b.type='button'; b.className='papo-denunciar'; b.title='Denunciar mensagem';
-          b.textContent=m.denunciei?'Denunciada':'⚑'; b.disabled=m.denunciei; b.addEventListener('click',()=>{ if(confirm('Denunciar esta mensagem para a moderação?')) acaoPapo('papo_denunciar',{p_msg:m.id},'Mensagem denunciada. Obrigado por ajudar a manter o respeito!'); }); }
-        L.appendChild(msgPapo(m,m.texto,b)); });
+      const porId=new Map(d.chat.map(x=>[x.id,x]));
+      d.chat.forEach(m=>{
+        const acoes=document.createElement('div'); acoes.className='papo-acoes';
+        const r=document.createElement('button'); r.type='button'; r.className='papo-curtir'; r.textContent='↩ Responder';
+        r.addEventListener('click',()=>{ respondePapo={id:m.id,apelido:m.apelido}; chaveRodape=''; renderRodapePapo(); const tx=$('#papoTexto'); if(tx) tx.focus(); });
+        acoes.appendChild(r);
+        if(!m.eu){ const b=document.createElement('button'); b.type='button'; b.className='papo-denunciar'; b.title='Denunciar mensagem';
+          b.textContent=m.denunciei?'Denunciada':'⚑'; b.disabled=m.denunciei; b.addEventListener('click',()=>{ if(confirm('Denunciar esta mensagem para a moderação?')) acaoPapo('papo_denunciar',{p_msg:m.id},'Mensagem denunciada. Obrigado por ajudar a manter o respeito!'); });
+          acoes.appendChild(b); }
+        const orig=m.responde_a?porId.get(m.responde_a):null;
+        const cit=m.responde_a?(orig?'↪ '+orig.apelido+': '+orig.texto.slice(0,60)+(orig.texto.length>60?'…':''):'↪ mensagem apagada'):'';
+        L.appendChild(msgPapo(m,m.texto,acoes,cit));
+      });
     }
   }
   if(abaPapo!=='ideias'&&(noFim||!L.dataset.rolou)){ L.scrollTop=L.scrollHeight; L.dataset.rolou='1'; }
@@ -7984,13 +8013,8 @@ function renderRodapePapo(){
     FRASES_PAPO.forEach((f,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=f; b.addEventListener('click',()=>acaoPapo('papo_enviar_rapido',{p_frase:i})); g.appendChild(b); });
     R.appendChild(g);
   }
-  if(abaPapo==='ideias'){
-    R.innerHTML='<textarea id="papoIdeia" maxlength="280" rows="2" placeholder="Sua ideia para o jogo ou para a Adega do Edu (até 280 letras)"></textarea><button class="btn peq" id="papoEnviarIdeia" type="button">Enviar ideia</button>'+
-      (d.pendentes?`<p class="papo-nota">⏳ Você tem ${d.pendentes} ${d.pendentes===1?'ideia':'ideias'} aguardando aprovação.</p>`:'<p class="papo-nota">As ideias aparecem para todos depois que a Adega aprovar.</p>');
-    $('#papoEnviarIdeia').addEventListener('click',async()=>{ const t=$('#papoIdeia').value; if(await acaoPapo('papo_enviar_ideia',{p_texto:t},'Ideia enviada! Ela aparece aqui depois que a Adega aprovar. 💡')){ $('#papoIdeia').value=''; } });
-  }
   if(abaPapo==='chat'){
-    if(s.menor){ R.innerHTML='<p class="papo-nota">🧒 O chat livre é só para maiores de 18 anos. Você pode usar as frases rápidas e mandar suas ideias para a Adega!</p>'; return; }
+    if(s.menor){ R.innerHTML='<p class="papo-nota">🧒 O chat livre é só para maiores de 18 anos. Você pode usar as frases rápidas.</p>'; return; }
     if(!s.ligado) return;
     let bloq='';
     if(!s.aberto) bloq=`⏰ O chat funciona das ${s.inicio}h às ${s.fim}h.`;
@@ -8003,7 +8027,10 @@ function renderRodapePapo(){
       return;
     }
     R.innerHTML='<div class="papo-linha"><input id="papoTexto" maxlength="150" placeholder="Escreva uma mensagem…" autocomplete="off"><button class="btn peq" id="papoEnviarChat" type="button">Enviar</button></div>';
-    const enviar=async()=>{ const t=$('#papoTexto').value; if(await acaoPapo('papo_enviar_chat',{p_texto:t})) $('#papoTexto').value=''; };
+    if(respondePapo){ const p=document.createElement('p'); p.className='papo-nota papo-respondendo'; p.textContent='↩ Respondendo a '+respondePapo.apelido+' '; const x=document.createElement('button'); x.type='button'; x.className='papo-denunciar'; x.id='papoCancelarResp'; x.textContent='✕'; p.appendChild(x); R.prepend(p);
+      x.addEventListener('click',()=>{ respondePapo=null; chaveRodape=''; renderRodapePapo(); }); }
+    const enviar=async()=>{ const t=$('#papoTexto').value; const args={p_texto:t}; if(respondePapo) args.p_responde=respondePapo.id;
+      if(await acaoPapo('papo_enviar_chat',args)){ $('#papoTexto').value=''; respondePapo=null; chaveRodape=''; renderRodapePapo(); } };
     $('#papoEnviarChat').addEventListener('click',enviar);
     $('#papoTexto').addEventListener('keydown',e=>{ if(e.key==='Enter') enviar(); });
   }
@@ -8030,7 +8057,7 @@ function abrirPapo(){
 }
 $('#btnPapo').addEventListener('click',()=>{ SOM.abrir(); abrirPapo(); });
 $('#btnPapoFechar').addEventListener('click',()=>{ $('#telaPapo').hidden=true; clearInterval(tPapo); });
-document.querySelectorAll('.papo-abas button').forEach(b=>b.addEventListener('click',()=>{ abaPapo=b.dataset.aba; chaveRodape=''; chaveLista=''; $('#papoLista').dataset.rolou=''; avisoPapo(''); renderPapo(); }));
+document.querySelectorAll('.papo-abas button').forEach(b=>b.addEventListener('click',()=>{ abaPapo=b.dataset.aba; respondePapo=null; chaveRodape=''; chaveLista=''; $('#papoLista').dataset.rolou=''; avisoPapo(''); renderPapo(); }));
 
 // ================= Sair do jogo =================
 function mostrarSaiu(){
@@ -8913,7 +8940,7 @@ else if(S.falido){ $('#telaInicio').hidden=true; mostrarFalencia(); conferirReab
 else if(!S.perfil){ mostrarCadastro(); }
 else if(S.saiu){ $('#telaInicio').hidden=true; mostrarSaiu(); }
 else if(!S.viuInicio){ $('#telaInicio').hidden=false; }
-else if(S.viuInicio){ $('#telaInicio').hidden=true; if(!verificarOffline()) document.body.classList.add('jogando'); if(!PRE_BLOQUEADO) sincronizar(); setTimeout(()=>{ if(S.certificado) mostrarCertificado(); else if(S.perfil&&!S.perfil.visual&&!S.falido) abrirPersonagem({primeiraVez:true,depois:pedirSenhaSeNecessario}); else pedirSenhaSeNecessario(); },1200); }
+else if(S.viuInicio){ $('#telaInicio').hidden=true; if(!verificarOffline()) document.body.classList.add('jogando'); if(!PRE_BLOQUEADO){ sincronizar(); iniciarSessao(); } setTimeout(()=>{ if(S.certificado) mostrarCertificado(); else if(S.perfil&&!S.perfil.visual&&!S.falido) abrirPersonagem({primeiraVez:true,depois:pedirSenhaSeNecessario}); else pedirSenhaSeNecessario(); },1200); }
 aplicarVisualJogador();
 setTimeout(()=>{ laco(); const c=document.getElementById('carregandoAdega'); if(c) c.remove(); copiaSeguranca(); setInterval(copiaSeguranca,5*60*1000); },0);   // começa quando o jogo inteiro já foi lido
 // versão nova: de tempos em tempos o jogo confere se o site tem versão mais nova e oferece atualizar
