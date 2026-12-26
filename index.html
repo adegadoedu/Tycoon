@@ -1293,7 +1293,7 @@ body:not(.jogando) .alerta{display:none}
     <p class="txt">Os clientes entram sozinhos, pegam as bebidas e vão para o caixa. Toque no balão amarelo para cobrar: quanto mais rápido, maior a gorjeta. Depois, melhore as geladeiras, mantenha o estoque abastecido com o fornecedor e transforme a adega na maior do bairro.</p>
     <p class="txt" style="color:var(--sub);font-size:.9rem">Arraste o dedo para andar pela loja. Toque nas etiquetas para melhorar cada parte.</p>
     <button class="btn" id="btnComecar">Abrir a adega</button>
-    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 24/12/2026 · corretora com início (com renda fixa), carteira e negociar; reclamação; rever lições · 🎄</p>
+    <p style="color:var(--sub);font-size:.72rem;margin-top:10px">Versão 26/12/2026 · corretora com início (com renda fixa), carteira e negociar; reclamação; rever lições · 🎄</p>
   </div>
 </section>
 
@@ -4339,6 +4339,14 @@ function renderVenda(){
 function abrirVenda(){ renderVenda(); $('#telaVenda').hidden=false; SOM.abrir(); }
 $('#btnVenda').addEventListener('click',abrirVenda);
 $('#btnVendaFechar').addEventListener('click',()=>{ $('#telaVenda').hidden=true; });
+// Missões ainda não cumpridas passam para o tamanho da adega nova; as cumpridas ficam com o prêmio já ganho.
+function missoesAdegaNova(){
+  const M=S.missoes; if(!M||!M.lista) return; const base=valorEst('refri')*10*(M.fator||1);
+  M.lista.forEach(m=>{ if(m.pega||m.prog>=m.n) return;
+    const da=m.tipo==='vender'?(S.est[m.setor]&&S.est[m.setor].aberta):m.tipo==='mesa'?S.mesas.n>0:m.tipo==='entrega'?entregasLiberadas():m.tipo==='cobrarManual'?S.caixas>(S.operadores||0):true;
+    if(!da){ if(m.tipo==='vender') m.setor='refri'; else Object.assign(m,{tipo:'cobrar',setor:null,n:95,prog:0}); }
+    m.premio=Math.min(m.premio,Math.max(m.evento?40:10,Math.round(base*(m.evento?4:1.5)))); });
+}
 async function aceitarProposta(i){
   const p=S.venda.propostas[i], c=COMPRADORES.find(x=>x.nome===p.nome), pts=pontosVenda(p.valor);
   if(!confirm(`Vender a sua adega para ${p.nome} por ${fmt(p.valor)}?\n\nVocê começa uma nova adega do zero, com bônus permanente de +${bonusPct(pts)}%. Esta decisão não pode ser desfeita.`)) return;
@@ -4352,10 +4360,14 @@ async function aceitarProposta(i){
   Object.assign(N,{perfil:ant.perfil,viuInicio:true,mes:ant.mes,totalBase:(ant.totalBase||0)+ant.total,totalInicioMes:-fatMes(),
     conclusaoMes:ant.conclusaoMes,regrasChat:ant.regrasChat,entregas:ant.entregas,apelidosFalidos:ant.apelidosFalidos,
     nivelJ:ant.nivelJ,xp:ant.xp,metas:ant.metas,vendas:(ant.vendas||[]).concat([venda]),adegaNum:num+1,certificado:venda,convertidoT1:true});
+  if(ant.godot) N.godot=ant.godot;   // o jogo novo (Godot) guarda o progresso na mesma conta: vender a adega daqui não apaga a de lá
+  if(ant.checkin) N.checkin=ant.checkin;   // o check-in é da pessoa, não da adega: vender não libera outro no mesmo dia
+  // o que também é da pessoa: desafio da semana, missões do dia (com a hora da próxima rodada) e álbum
+  ['des','missoes','rodadasDia','album'].forEach(k=>{ if(ant[k]) N[k]=ant[k]; });
   N.din=Math.round(c.capital*(1+0.25*N.prest));
   if(c.brinde==='operador') N.operadores=1;
   trocandoConta=true;
-  S=N; try{ await salvarNuvem(true); }catch(e){}
+  S=N; missoesAdegaNova(); try{ await salvarNuvem(true); }catch(e){}
   location.reload();
 }
 // ---------- Certificado de venda ----------
